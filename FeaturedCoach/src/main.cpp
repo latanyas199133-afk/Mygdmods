@@ -517,6 +517,35 @@ namespace featured_coach {
         return result;
     }
 
+    void appendSectionStyleHints(std::string& out, Stats const& s) {
+        out += "\nSECTION-BY-SECTION PALETTE STYLE HINTS — EXPERIMENTAL\n";
+        out += "These are local color-palette hints only; they do not recognize scenery, gameplay, or visual objects.\n";
+        int sectionsWithHints = 0;
+        for (size_t index = 0; index < s.sections.size(); ++index) {
+            Stats local;
+            local.objects = s.sections[index];
+            local.baseColorChannels = s.sectionBaseColorChannels[index];
+            local.detailColorChannels = s.sectionDetailColorChannels[index];
+            std::set<int> usedChannels;
+            for (auto const& [id, count] : local.baseColorChannels) usedChannels.insert(id);
+            for (auto const& [id, count] : local.detailColorChannels) usedChannels.insert(id);
+            for (int id : usedChannels) {
+                if (auto it = s.activeChannelColors.find(id); it != s.activeChannelColors.end()) local.activeChannelColors[id] = it->second;
+                if (auto it = s.activeChannelOpacities.find(id); it != s.activeChannelOpacities.end()) local.activeChannelOpacities[id] = it->second;
+            }
+            auto hints = detectStyles(local);
+            if (hints.empty() || hints.front().score < 12.f) {
+                out += fmt::format("  Section {}: not enough local palette evidence\n", index + 1);
+                continue;
+            }
+            ++sectionsWithHints;
+            out += fmt::format("  Section {}: {} ({:.0f}/100 palette hint)", index + 1, hints.front().name, hints.front().score);
+            if (hints.size() > 1 && hints[1].score >= 12.f && hints[1].score >= hints.front().score * .7f) out += fmt::format(" + {} ({:.0f})", hints[1].name, hints[1].score);
+            out += "\n";
+        }
+        if (sectionsWithHints >= 2) out += "  Compare neighboring sections: intentional palette shifts can communicate a new area; accidental shifts may feel disconnected.\n";
+        out += "  Sections without enough referenced colors are left unclassified rather than guessed.\n";
+    }
     void appendStyleEngine(std::string& out, Stats const& s) {
         auto styles = detectStyles(s);
         out += "\nDETECTED LEVEL STYLE — EXPERIMENTAL\n";
@@ -822,6 +851,7 @@ namespace featured_coach {
         }
 
         appendStyleEngine(out, s);
+        appendSectionStyleHints(out, s);
 
         out += "\nPALETTE BY LEVEL SECTION\n";
         out += "Segment | Base channels | Detail channels | Palette note\n";
