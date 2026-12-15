@@ -1337,6 +1337,8 @@ namespace featured_coach {
     }
 }
 
+static bool g_featuredCoachMenuOpen = false;
+static CCLabelBMFont* g_featuredCoachMenuLabel = nullptr;
 static FLAlertLayer* g_pendingCleanupAlert = nullptr;
 static FLAlertLayer* g_pendingSkyAlert = nullptr;
 static FLAlertLayer* g_pendingNatureAlert = nullptr;
@@ -1349,86 +1351,90 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 
         auto menu = CCMenu::create();
         menu->setID("featured-coach-menu"_spr);
-        auto size = CCDirector::sharedDirector()->getWinSize();
-        menu->setPosition({size.width - 66.f, size.height - 42.f});
         menu->setZOrder(10000);
 
-        auto tile = CCLayerColor::create({48, 132, 103, 245}, 120.f, 28.f);
-        auto label = CCLabelBMFont::create("FEATURE COACH", "bigFont.fnt");
-        label->setScale(.255f);
-        label->setPosition({60.f, 14.f});
-        tile->addChild(label);
+        // Keep the editor overlay compact: one always-visible launcher opens a
+        // responsive action menu. The vertical spacing is derived from the
+        // current viewport so the final action remains on-screen on short phones.
+        auto size = CCDirector::sharedDirector()->getWinSize();
+        const float menuWidth = std::min(156.f, std::max(108.f, size.width - 16.f));
+        const float rowStep = std::min(29.f, std::max(17.f, (size.height - 52.f) / 7.f));
+        const float tileHeight = std::max(15.f, rowStep * 0.82f);
+        const float centerX = std::clamp(size.width - menuWidth / 2.f - 8.f,
+            menuWidth / 2.f + 8.f, size.width - menuWidth / 2.f - 8.f);
+        menu->setPosition({centerX, size.height - rowStep / 2.f - 8.f});
 
-        auto button = CCMenuItemSpriteExtra::create(
-            tile, this, menu_selector(FeaturedCoachEditorUI::runFeatureCheck)
-        );
-        button->setID("featured-coach-button"_spr);
-        menu->addChild(button);
+        auto makeButton = [&](char const* title, ccColor4B color, SEL_MenuHandler callback,
+                              char const* id, float y, float textScale) {
+            auto tile = CCLayerColor::create(color, menuWidth, tileHeight);
+            auto label = CCLabelBMFont::create(title, "bigFont.fnt");
+            label->setScale(std::min(textScale, (menuWidth - 10.f) /
+                std::max(1.f, label->getContentSize().width)));
+            label->setPosition({menuWidth / 2.f, tileHeight / 2.f});
+            tile->addChild(label);
+            auto item = CCMenuItemSpriteExtra::create(tile, this, callback);
+            item->setID(id);
+            item->setPosition({0.f, y});
+            menu->addChild(item);
+            return item;
+        };
 
-        auto fixTile = CCLayerColor::create({160, 105, 48, 245}, 120.f, 24.f);
-        auto fixLabel = CCLabelBMFont::create("AUTO FIX DUPLICATES", "bigFont.fnt");
-        fixLabel->setScale(.205f);
-        fixLabel->setPosition({60.f, 12.f});
-        fixTile->addChild(fixLabel);
-        auto fixButton = CCMenuItemSpriteExtra::create(
-            fixTile, this, menu_selector(FeaturedCoachEditorUI::onAutoFixDuplicates)
+        auto launcherTile = CCLayerColor::create({48, 132, 103, 245}, menuWidth, tileHeight);
+        auto launcherLabel = CCLabelBMFont::create("FEATURED COACH  +", "bigFont.fnt");
+        launcherLabel->setScale(std::min(.27f, (menuWidth - 10.f) /
+            std::max(1.f, launcherLabel->getContentSize().width)));
+        launcherLabel->setPosition({menuWidth / 2.f, tileHeight / 2.f});
+        launcherTile->addChild(launcherLabel);
+        auto launcher = CCMenuItemSpriteExtra::create(
+            launcherTile, this, menu_selector(FeaturedCoachEditorUI::toggleFeaturedCoachMenu)
         );
-        fixButton->setID("featured-coach-auto-fix"_spr);
-        fixButton->setPosition({0.f, -29.f});
-        menu->addChild(fixButton);
+        launcher->setID("featured-coach-toggle"_spr);
+        launcher->setPosition({0.f, 0.f});
+        menu->addChild(launcher);
+        g_featuredCoachMenuLabel = launcherLabel;
+        g_featuredCoachMenuOpen = false;
 
-        auto skyTile = CCLayerColor::create({62, 112, 156, 245}, 120.f, 24.f);
-        auto skyLabel = CCLabelBMFont::create("AUTO ADD SKY ACCENTS", "bigFont.fnt");
-        skyLabel->setScale(.205f);
-        skyLabel->setPosition({60.f, 12.f});
-        skyTile->addChild(skyLabel);
-        auto skyButton = CCMenuItemSpriteExtra::create(
-            skyTile, this, menu_selector(FeaturedCoachEditorUI::onAutoDecorateSky)
-        );
-        skyButton->setID("featured-coach-sky-accents"_spr);
-        skyButton->setPosition({0.f, -58.f});
-        menu->addChild(skyButton);
+        auto audit = makeButton("LEVEL AUDIT", {48, 132, 103, 245},
+            menu_selector(FeaturedCoachEditorUI::runFeatureCheck),
+            "featured-coach-button"_spr, -rowStep, .24f);
+        auto fix = makeButton("AUTO FIX DUPLICATES", {160, 105, 48, 245},
+            menu_selector(FeaturedCoachEditorUI::onAutoFixDuplicates),
+            "featured-coach-auto-fix"_spr, -rowStep * 2.f, .205f);
+        auto sky = makeButton("ADD SKY ACCENTS", {62, 112, 156, 245},
+            menu_selector(FeaturedCoachEditorUI::onAutoDecorateSky),
+            "featured-coach-sky-accents"_spr, -rowStep * 3.f, .22f);
+        auto style = makeButton("CHANGE LEVEL STYLE", {105, 82, 145, 245},
+            menu_selector(FeaturedCoachEditorUI::onCycleStyle),
+            "featured-coach-style-override"_spr, -rowStep * 4.f, .205f);
+        auto nature = makeButton("NATURE ACCENTS", {76, 132, 88, 245},
+            menu_selector(FeaturedCoachEditorUI::onAutoNatureDecorate),
+            "featured-coach-nature-accents"_spr, -rowStep * 5.f, .22f);
+        auto build = makeButton("AUTO BUILD LEVEL", {174, 91, 58, 245},
+            menu_selector(FeaturedCoachEditorUI::onAutoBuild),
+            "featured-coach-auto-build"_spr, -rowStep * 6.f, .22f);
 
-        auto styleTile = CCLayerColor::create({105, 82, 145, 245}, 120.f, 24.f);
-        auto styleLabel = CCLabelBMFont::create("CYCLE LEVEL STYLE", "bigFont.fnt");
-        styleLabel->setScale(.205f);
-        styleLabel->setPosition({60.f, 12.f});
-        styleTile->addChild(styleLabel);
-        auto styleButton = CCMenuItemSpriteExtra::create(
-            styleTile, this, menu_selector(FeaturedCoachEditorUI::onCycleStyle)
-        );
-        styleButton->setID("featured-coach-style-override"_spr);
-        styleButton->setPosition({0.f, -87.f});
-        menu->addChild(styleButton);
-
-        auto natureTile = CCLayerColor::create({76, 132, 88, 245}, 120.f, 24.f);
-        auto natureLabel = CCLabelBMFont::create("NATURE STYLE ACCENTS", "bigFont.fnt");
-        natureLabel->setScale(.195f);
-        natureLabel->setPosition({60.f, 12.f});
-        natureTile->addChild(natureLabel);
-        auto natureButton = CCMenuItemSpriteExtra::create(
-            natureTile, this, menu_selector(FeaturedCoachEditorUI::onAutoNatureDecorate)
-        );
-        natureButton->setID("featured-coach-nature-accents"_spr);
-        natureButton->setPosition({0.f, -116.f});
-        menu->addChild(natureButton);
-
-        auto buildTile = CCLayerColor::create({174, 91, 58, 245}, 120.f, 24.f);
-        auto buildLabel = CCLabelBMFont::create("AUTO BUILD FULL LEVEL", "bigFont.fnt");
-        buildLabel->setScale(.205f);
-        buildLabel->setPosition({60.f, 12.f});
-        buildTile->addChild(buildLabel);
-        auto buildButton = CCMenuItemSpriteExtra::create(
-            buildTile, this, menu_selector(FeaturedCoachEditorUI::onAutoBuild)
-        );
-        buildButton->setID("featured-coach-auto-build"_spr);
-        buildButton->setPosition({0.f, -145.f});
-        menu->addChild(buildButton);
+        for (auto item : {audit, fix, sky, style, nature, build}) item->setVisible(false);
 
         this->addChild(menu, 10000);
         return true;
     }
 
+
+    void toggleFeaturedCoachMenu(CCObject* sender) {
+        auto menu = typeinfo_cast<CCMenu*>(sender ? sender->getParent() : nullptr);
+        if (!menu) return;
+        g_featuredCoachMenuOpen = !g_featuredCoachMenuOpen;
+        auto children = menu->getChildren();
+        for (unsigned int i = 0; children && i < children->count(); ++i) {
+            auto item = typeinfo_cast<CCNode*>(children->objectAtIndex(i));
+            if (item && item != sender) item->setVisible(g_featuredCoachMenuOpen);
+        }
+        if (g_featuredCoachMenuLabel) {
+            g_featuredCoachMenuLabel->setString(
+                g_featuredCoachMenuOpen ? "FEATURED COACH  -" : "FEATURED COACH  +"
+            );
+        }
+    }
 
     void onCycleStyle(CCObject*) {
         auto selected = featured_coach::cycleManualStyle();
@@ -1518,7 +1524,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             g_pendingBuildPlan.clear();
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO BUILD",
-                fmt::format("Generated {} objects. The builder compared 16 candidate layouts and selected one using automatic pacing and section-coverage scoring. The level includes varied hazard groups, raised block formations, and creator-profile pacing. Visual theming remains limited, and the result is not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added),
+                fmt::format("Generated {} objects. The builder compared 48 candidate layouts and selected one using automatic pacing and section-coverage scoring. The level includes varied hazard groups, raised block formations, and creator-profile pacing. Visual theming remains limited, and the result is not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added),
                 "CLOSE"
             )->show();
             return;
@@ -1540,7 +1546,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             "FEATURED COACH — AUTO BUILD PREVIEW",
             fmt::format(
                 "Generate a complete procedural starter level with {} objects?\n\n"
-                "Featured Coach will generate 16 candidate layouts, compare their hazard spacing and section coverage, and automatically choose the strongest-scoring result. It then places varied hazard groupings, raised block structures, and creator-profile pacing (including attack/recovery phases for Boss Fight). The floor remains continuous in this generator version; visual theming is still limited.\n\n"
+                "Featured Coach will generate 48 candidate layouts, compare their hazard spacing and section coverage, and automatically choose the strongest-scoring result. It then places varied hazard groupings, raised block structures, and creator-profile pacing (including attack/recovery phases for Boss Fight). The floor remains continuous in this generator version; visual theming is still limited.\n\n"
                 "This is experimental, not physics-validated, and does not guarantee a Featured rating. Make a backup first. Each object is a separate editor action, so Undo once per object to reverse the build.",
                 g_pendingBuildPlan.size()
             ),
