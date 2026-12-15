@@ -583,6 +583,55 @@ namespace featured_coach {
         return added;
     }
 
+    struct BuildObject {
+        int objectID;
+        CCPoint position;
+    };
+
+    // First procedural builder pass: create a clean, playable-looking starter
+    // lane using only standard blocks and widely spaced single-spike hazards.
+    // This is a deterministic template, not an AI judge or physics simulator.
+    bool editorIsEmptyForAutoBuild(LevelEditorLayer* layer) {
+        auto objects = layer ? layer->getAllObjects() : nullptr;
+        if (!objects) return false;
+        for (unsigned int i = 0; i < objects->count(); ++i) {
+            auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
+            if (!object) continue;
+            // A normal editor start-position marker is allowed; all other placed
+            // objects must be absent so the generated lane cannot overwrite work.
+            if (object->m_objectID != 31) return false;
+        }
+        return true;
+    }
+
+    std::vector<BuildObject> makeStarterBuildPlan() {
+        std::vector<BuildObject> plan;
+        constexpr int groundBlocks = 48;
+        constexpr float startX = 150.f;
+        constexpr float grid = 30.f;
+        constexpr float groundY = 15.f;
+        // Long clear runways keep this first template deliberately forgiving.
+        std::array<int, 4> const hazardBlocks = {8, 18, 29, 40};
+        for (int block = 0; block < groundBlocks; ++block) {
+            float x = startX + static_cast<float>(block) * grid;
+            plan.push_back({1, {x, groundY}});
+            if (std::find(hazardBlocks.begin(), hazardBlocks.end(), block) != hazardBlocks.end()) {
+                plan.push_back({8, {x, groundY + grid}});
+            }
+        }
+        return plan;
+    }
+
+    int addStarterBuild(LevelEditorLayer* layer) {
+        if (!layer || !editorIsEmptyForAutoBuild(layer)) return 0;
+        auto plan = makeStarterBuildPlan();
+        int added = 0;
+        for (auto const& item : plan) {
+            if (layer->createObject(item.objectID, item.position, false)) ++added;
+        }
+        return added;
+    }
+
 
     void appendSectionStyleHints(std::string& out, Stats const& s) {
         out += "\nSECTION-BY-SECTION PALETTE STYLE HINTS — EXPERIMENTAL\n";
@@ -1060,6 +1109,7 @@ namespace featured_coach {
 static FLAlertLayer* g_pendingCleanupAlert = nullptr;
 static FLAlertLayer* g_pendingSkyAlert = nullptr;
 static FLAlertLayer* g_pendingNatureAlert = nullptr;
+static FLAlertLayer* g_pendingBuildAlert = nullptr;
 
 class $modify(FeaturedCoachEditorUI, EditorUI) {
     bool init(LevelEditorLayer* layer) {
@@ -1130,6 +1180,18 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         natureButton->setID("featured-coach-nature-accents"_spr);
         natureButton->setPosition({0.f, -116.f});
         menu->addChild(natureButton);
+
+        auto buildTile = CCLayerColor::create({174, 91, 58, 245}, 120.f, 24.f);
+        auto buildLabel = CCLabelBMFont::create("AUTO BUILD STARTER", "bigFont.fnt");
+        buildLabel->setScale(.205f);
+        buildLabel->setPosition({60.f, 12.f});
+        buildTile->addChild(buildLabel);
+        auto buildButton = CCMenuItemSpriteExtra::create(
+            buildTile, this, menu_selector(FeaturedCoachEditorUI::onAutoBuildStarter)
+        );
+        buildButton->setID("featured-coach-auto-build-starter"_spr);
+        buildButton->setPosition({0.f, -145.f});
+        menu->addChild(buildButton);
 
         this->addChild(menu, 10000);
         return true;
@@ -1207,7 +1269,54 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
                 fmt::format("Added {} section-aware cloud accent(s). Each is a separate editor action; use Undo once per object to reverse the additions.", added),
                 "CLOSE"
             )->show();
+            return;
         }
+        if (alert == g_pendingBuildAlert) {
+            g_pendingBuildAlert = nullptr;
+            if (!btn2) return;
+            if (!featured_coach::editorIsEmptyForAutoBuild(m_editorLayer)) {
+                FLAlertLayer::create(
+                    "FEATURED COACH — AUTO BUILD",
+                    "The editor is no longer empty. No objects were added; clear the level or use a blank level before running the starter builder.",
+                    "CLOSE"
+                )->show();
+                return;
+            }
+            int added = featured_coach::addStarterBuild(m_editorLayer);
+            FLAlertLayer::create(
+                "FEATURED COACH — AUTO BUILD",
+                fmt::format("Placed {} starter objects. This is a first procedural template: a long ground lane with four widely spaced single-spike hazards. It is not yet a full style-aware level generator or physics-verified layout. Each object is a separate editor action; use Undo once per object to reverse it.", added),
+                "CLOSE"
+            )->show();
+            return;
+        }
+    }
+
+    void onAutoBuildStarter(CCObject*) {
+        if (!featured_coach::editorIsEmptyForAutoBuild(m_editorLayer)) {
+            FLAlertLayer::create(
+                "FEATURED COACH — AUTO BUILD",
+                "The starter builder only runs in an empty editor (a normal Start Position marker is allowed). It will not add objects over an existing level.",
+                "CLOSE"
+            )->show();
+            return;
+        }
+        auto plan = featured_coach::makeStarterBuildPlan();
+        auto alert = FLAlertLayer::create(
+            this,
+            "FEATURED COACH — AUTO BUILD PREVIEW",
+            fmt::format(
+                "Generate a starter layout with {} objects?\n\n"
+                "The template contains 48 standard ground blocks and four widely spaced single-spike hazards, with clear runways at the start and end. It uses only standard object IDs 1 and 8.\n\n"
+                "This is the first procedural building step, not a complete decorated level or a verified difficulty rating. Make a backup first. Each placed object is a separate editor action, so Undo once per object to reverse the build.",
+                plan.size()
+            ),
+            "CANCEL",
+            "BUILD",
+            320.f
+        );
+        g_pendingBuildAlert = alert;
+        alert->show();
     }
 
     void onAutoDecorateSky(CCObject*) {
