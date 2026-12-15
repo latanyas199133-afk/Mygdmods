@@ -407,6 +407,84 @@ namespace featured_coach {
         }
     }
 
+    struct StyleSignal {
+        std::string name;
+        float score = 0.f;
+        std::string evidence;
+    };
+
+    // First-pass heuristic classification from editor data; not screenshot AI.
+    std::vector<StyleSignal> detectStyles(Stats const& s) {
+        float dark = 0.f, bright = 0.f, blue = 0.f, green = 0.f;
+        float red = 0.f, warm = 0.f, purple = 0.f, cyan = 0.f;
+        for (auto const& [id, hex] : s.activeChannelColors) {
+            if (hex.size() != 7 || hex[0] != '#') continue;
+            int r = 0, g = 0, b = 0;
+            try {
+                r = std::stoi(hex.substr(1, 2), nullptr, 16);
+                g = std::stoi(hex.substr(3, 2), nullptr, 16);
+                b = std::stoi(hex.substr(5, 2), nullptr, 16);
+            } catch (...) { continue; }
+            float mx = static_cast<float>(std::max({r, g, b}));
+            float mn = static_cast<float>(std::min({r, g, b}));
+            float brightness = mx / 255.f;
+            float saturation = mx <= 0.f ? 0.f : (mx - mn) / mx;
+            float weight = 1.f;
+            auto opacity = s.activeChannelOpacities.find(id);
+            if (opacity != s.activeChannelOpacities.end()) weight *= std::clamp(opacity->second, 0.f, 1.f);
+            if (brightness < .24f) dark += weight;
+            if (brightness > .72f && saturation > .45f) bright += weight;
+            if (b > r * 1.18f && b > g * 1.05f) blue += weight;
+            if (g > r * 1.12f && g > b * 1.08f) green += weight;
+            if (r > b * 1.25f && r > g * 1.12f) red += weight;
+            if (r > 145 && g > 55 && r > g * 1.12f && g > b * 1.18f) warm += weight;
+            if (b > r * 1.12f && r > g * 1.08f) purple += weight;
+            if (g > r * 1.05f && b > r * 1.05f && std::abs(g - b) < 100) cyan += weight;
+        }
+        float channelCount = static_cast<float>(std::max<size_t>(1, s.activeChannelColors.size()));
+        auto pct = [channelCount](float value) { return 100.f * value / channelCount; };
+        float triggerRatio = s.objects > 0 ? static_cast<float>(s.triggers) / s.objects : 0.f;
+        float groupedRatio = s.objects > 0 ? static_cast<float>(s.groupedObjects) / s.objects : 0.f;
+        float effectRatio = s.objects > 0 ? static_cast<float>(s.effectObjects) / s.objects : 0.f;
+        std::vector<StyleSignal> result;
+        auto add = [&](std::string name, float score, std::string evidence) {
+            result.push_back({std::move(name), std::clamp(score, 0.f, 100.f), std::move(evidence)});
+        };
+        add("Dark / Horror", pct(dark) * .85f, "low-brightness palette channels");
+        add("Glow", pct(bright) * .75f + std::min(25.f, effectRatio * 35.f),
+            "bright saturated palette and effect-trigger presence");
+        add("Space", pct(dark) * .35f + pct(blue) * .45f + pct(purple) * .35f,
+            "dark palette with blue/purple channel signals");
+        add("Nature", pct(green) * .9f, "green-dominant palette channels");
+        add("Tech / Cyberpunk", pct(cyan) * .55f + pct(purple) * .3f +
+            std::min(20.f, triggerRatio * 25.f), "cyan/purple palette and trigger activity");
+        add("Hell", pct(red) * .55f + pct(warm) * .4f, "red/orange palette channels");
+        add("Underwater", pct(blue) * .9f, "blue-dominant palette channels");
+        float structural = std::min(45.f, triggerRatio * 80.f) +
+            std::min(30.f, groupedRatio * 35.f) + std::min(25.f, effectRatio * 80.f);
+        add("Possible Boss Fight", structural,
+            "trigger, group, and effect-object structure; not proof of boss mechanics");
+        std::sort(result.begin(), result.end(), [](auto const& a, auto const& b) {
+            return a.score > b.score;
+        });
+        return result;
+    }
+
+    void appendStyleEngine(std::string& out, Stats const& s) {
+        auto styles = detectStyles(s);
+        out += "\\nDETECTED LEVEL STYLE — EXPERIMENTAL\\n";
+        out += "Multiple styles can overlap. Scores are heuristic signals, not visual AI recognition.\\n";
+        int shown = 0;
+        for (auto const& style : styles) {
+            if (style.score < 12.f || shown >= 5) continue;
+            out += fmt::format("  {}: {:.0f}/100 — {}\\n", style.name, style.score, style.evidence);
+            ++shown;
+        }
+        if (shown == 0) out += "  Not enough reliable palette/structure signals yet.\\n";
+        out += "  Boss-fight detection is especially uncertain: custom boss art and attack logic may not be inferable from object data.\\n";
+        out += "  Style-aware automatic edits and manual style overrides are not implemented yet.\\n";
+    }
+
     std::string buildReport(Stats const& s) {
         if (s.objects == 0) {
             return "No editable level objects were found. Open your level in the editor and run the scan again.";
@@ -537,7 +615,7 @@ namespace featured_coach {
             }
         }
 
-        out += "\nPALETTE BY LEVEL SECTION\n";
+        appendStyleEngine(out, s);\n\n        out += "\nPALETTE BY LEVEL SECTION\n";
         out += "Segment | Base channels | Detail channels | Palette note\n";
         int mixedPaletteSections = 0;
         int abruptPaletteTransitions = 0;
