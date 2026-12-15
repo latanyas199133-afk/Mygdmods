@@ -775,6 +775,7 @@ namespace featured_coach {
         constexpr float grid = 30.f;
         std::vector<int> hazardBlocks;
         int elevatedBlocks = 0;
+        std::set<int> elevatedHeightBands;
         std::array<std::array<int, 6>, 8> sectionFeatures{};
         for (auto const& item : plan) {
             int block = static_cast<int>(std::round((item.position.x - startX) / grid));
@@ -783,18 +784,21 @@ namespace featured_coach {
                 hazardBlocks.push_back(block);
             } else if (item.objectID == 1 && item.position.y > 15.f) {
                 ++elevatedBlocks;
+                elevatedHeightBands.insert(static_cast<int>(std::round((item.position.y - 15.f) / 30.f)));
                 int shapeType = item.position.y >= 105.f ? 3 : 2;
                 ++sectionFeatures[static_cast<size_t>(section)][static_cast<size_t>(shapeType)];
             }
         }
         std::sort(hazardBlocks.begin(), hazardBlocks.end());
         std::vector<int> hazardGroupStarts;
+        std::array<int, 3> hazardGroupSizes{};
         for (size_t i = 0; i < hazardBlocks.size();) {
             size_t end = i + 1;
             while (end < hazardBlocks.size() && hazardBlocks[end] - hazardBlocks[end - 1] <= 1) ++end;
             int groupSize = static_cast<int>(end - i);
             int block = hazardBlocks[i];
             hazardGroupStarts.push_back(block);
+            ++hazardGroupSizes[static_cast<size_t>(groupSize == 1 ? 0 : (groupSize == 2 ? 1 : 2))];
             int section = std::clamp(block * 8 / 112, 0, 7);
             // Distinguish singles, doubles, and larger bursts so the reviewer
             // rewards genuine gameplay-feature variety instead of counting
@@ -805,6 +809,13 @@ namespace featured_coach {
         }
         float score = 0.f;
         int groups = static_cast<int>(hazardGroupStarts.size());
+        // Reward more than one hazard-group size and more than one raised
+        // structure height. These checks discourage repetitive one-note layouts.
+        int hazardSizeKinds = 0;
+        for (int count : hazardGroupSizes) if (count > 0) ++hazardSizeKinds;
+        score += static_cast<float>(hazardSizeKinds) * 3.f;
+        score += static_cast<float>(std::min<size_t>(elevatedHeightBands.size(), 4)) * 2.f;
+        if (groups > 0 && hazardGroupSizes[0] == groups) score -= 5.f;
         score += 20.f - std::abs(groups - 7) * 3.f;
         std::array<int, 8> groupSections{};
         for (int block : hazardGroupStarts) {
