@@ -86,3 +86,9 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 ### v0.26.0
 - Shortened the Auto Build confirmation text so key information fits better in the standard confirmation dialog on mobile screens.
 - Retains the candidate-selection summary and physics-testing warning without long implementation details.
+
+
+### v0.27.0
+- Removed the custom scrollable information popup that could render blank on Android and switched informational results to Geometry Dash's native FLAlertLayer text layout.
+- Shortened the duplicate-cleanup, sky-decoration, and Nature-decoration confirmations to keep their important details concise on phone screens.
+- Auto Build confirmation remains compact from v0.26.0.
