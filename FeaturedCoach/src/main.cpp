@@ -770,6 +770,49 @@ namespace featured_coach {
         return plan;
     }
 
+    // Structural sanity checks run before heuristic scoring. These checks
+    // catch malformed coordinates, unsupported placements, duplicate objects,
+    // overlapping hazards/raised structures, and oversized adjacent spike runs.
+    // They are not a substitute for Geometry Dash hitbox or jump simulation.
+    bool isAutoBuildPlanStructurallyValid(std::vector<BuildObject> const& plan) {
+        constexpr float startX = 150.f;
+        constexpr float grid = 30.f;
+        std::set<std::tuple<int, int, int>> seen;
+        std::set<int> hazardColumns;
+        std::set<int> raisedColumns;
+        std::vector<int> hazards;
+        for (auto const& item : plan) {
+            int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+            if (block < 0 || block >= 112) return false;
+            if (std::abs(item.position.x - (startX + static_cast<float>(block) * grid)) > 0.5f) return false;
+            auto key = std::make_tuple(item.objectID,
+                static_cast<int>(std::round(item.position.x * 10.f)),
+                static_cast<int>(std::round(item.position.y * 10.f)));
+            if (!seen.insert(key).second) return false;
+
+            if (item.objectID == 8) {
+                if (std::abs(item.position.y - 45.f) > 0.5f) return false;
+                hazardColumns.insert(block);
+                hazards.push_back(block);
+            } else if (item.objectID == 1) {
+                if (item.position.y < 14.5f) return false;
+                if (item.position.y > 15.5f) raisedColumns.insert(block);
+            } else if (item.objectID == 129) {
+                if (item.position.y < 100.f || item.position.y > 260.f) return false;
+            } else {
+                return false;
+            }
+        }
+        for (int block : hazardColumns) {
+            if (raisedColumns.count(block)) return false;
+        }
+        std::sort(hazards.begin(), hazards.end());
+        for (size_t i = 2; i < hazards.size(); ++i) {
+            if (hazards[i] - hazards[i - 2] <= 2) return false;
+        }
+        return true;
+    }
+
     float scoreAutoBuildPlan(std::vector<BuildObject> const& plan) {
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
@@ -1080,6 +1123,7 @@ namespace featured_coach {
                     }
                 }
                 candidate = repairAutoBuildPlan(candidate);
+                if (!isAutoBuildPlanStructurallyValid(candidate)) continue;
                 float candidateScore = scoreAutoBuildPlan(candidate);
                 if (candidateScore > bestScore) {
                     bestScore = candidateScore;
@@ -1144,6 +1188,7 @@ namespace featured_coach {
                 if (std::abs(best[index].position.y - height) < 1.f) continue;
                 auto candidate = best;
                 candidate[index].position.y = height;
+                if (!isAutoBuildPlanStructurallyValid(candidate)) continue;
                 float score = scoreAutoBuildPlan(candidate);
                 if (score > bestScore) {
                     bestScore = score;
@@ -1318,6 +1363,7 @@ namespace featured_coach {
                 }
             }
             candidate = repairAutoBuildPlan(candidate);
+            if (!isAutoBuildPlanStructurallyValid(candidate)) continue;
             float score = scoreAutoBuildPlan(candidate);
             if (score > bestScore) {
                 bestScore = score;
@@ -1369,7 +1415,7 @@ namespace featured_coach {
         // Finish with whole-section alternatives: retain a rebuilt section only
         // when it improves the score of the complete level.
         best = rebuildWeakSection(std::move(best), finalGroups, rng);
-        return best;
+        return isAutoBuildPlanStructurallyValid(best) ? best : std::vector<BuildObject>{};
     }
 
     int addAutoBuild(LevelEditorLayer* layer, std::vector<BuildObject> const& plan) {
