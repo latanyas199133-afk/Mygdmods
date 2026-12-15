@@ -142,3 +142,9 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 - The scorer now groups contiguous raised blocks into structures before comparing their spacing with hazard groups.
 - Crowded feature starts are penalized; moderate separation is rewarded.
 - This is a layout heuristic and does not simulate the player's hitbox or jump physics.
+
+
+### v0.36.0
+- Added middle-section feature coverage scoring.
+- The reviewer rewards sections that contain at least one gameplay feature and penalizes sections that become overloaded.
+- This works alongside the section-level spacing checks to encourage a more deliberate full-level rhythm.
