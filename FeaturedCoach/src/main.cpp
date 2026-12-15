@@ -1389,18 +1389,24 @@ protected:
         if (!scroll) return false;
         m_mainLayer->addChildAtPosition(scroll, Anchor::Center, {0.f, -8.f});
 
-        const float textScale = 0.55f;
+        // bigFont.fnt is designed for large headline text. Scale it down
+        // substantially for body copy, while compensating the unscaled wrap
+        // width so the rendered text uses the available scroll viewport.
+        const float textScale = 0.28f;
+        const float bodyWidth = scrollWidth - 20.f;
         auto label = CCLabelBMFont::create(
             message.c_str(), "bigFont.fnt",
-            (scrollWidth - 20.f) / textScale,
+            bodyWidth / textScale,
             kCCTextAlignmentLeft
         );
         if (!label) return false;
         label->setAnchorPoint({0.f, 1.f});
         label->setScale(textScale);
-        const float contentHeight = std::max(scrollHeight, label->getContentSize().height * textScale + 20.f);
+        label->setColor({235, 242, 255});
+        const float renderedTextHeight = label->getContentSize().height * textScale;
+        const float contentHeight = std::max(scrollHeight, renderedTextHeight + 24.f);
         scroll->setContentLayerSize({scrollWidth, contentHeight});
-        label->setPosition({10.f, contentHeight - 10.f});
+        label->setPosition({10.f, contentHeight - 12.f});
         scroll->m_contentLayer->addChild(label);
         scroll->scrollToTop();
         return true;
