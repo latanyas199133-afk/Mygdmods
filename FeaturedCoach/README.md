@@ -57,6 +57,7 @@ Runs only when the editor contains no placed objects other than a normal Start P
 - Automatically selected single- and paired-spike challenges with varied spacing and recovery runways.
 - Raised block steps, short elevated platforms, and overhead block motifs.
 - Style-dependent accents: Nature adds cloud objects; other styles add restrained raised block motifs.
+- Creator-profile pacing: Boss Fight profiles bias the eight sections toward an opening tell, attack waves, recovery windows, a climax, and an exit; Dark/Hell, Nature/Underwater, and Tech/Glow profiles apply different gameplay-rhythm weights. These are pacing profiles, not complete visual themes or functional boss mechanics.
 
 The generator makes its own layout decisions; there are no user-selectable hazard presets. It currently uses standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. Before placing anything, it generates 16 candidate layouts and selects one using heuristic checks for hazard-group spacing, distribution across the level, and the amount of raised structure. This is automatic self-review and candidate selection, not machine learning, not a physics simulator, and not proof that every jump is possible. It is not yet a full themed boss-fight creator. It does not yet synchronize to music or validate jump trajectories and hitboxes. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
 
