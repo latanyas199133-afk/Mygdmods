@@ -16,11 +16,12 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 4. Use **AUTO FIX DUPLICATES** beneath the scan button to preview and confirm the conservative duplicate-block cleanup.
 5. Review the report and playtest your edits.
 
-## Current audit (v0.7.4)
+## Current audit (v0.7.5)
 
 - Total object count and horizontal/vertical level span.
 - Object density across eight horizontal segments.
 - Per-segment block, standard-spike, and trigger-flagged-object counts.
+- Per-section distinct object-type counts to help spot repetitive sections, with coaching notes for object-heavy sections that use very few types.
 - Warnings for unusually dense, sparse, or trigger-heavy sections.
 - Neighboring segment density-change checks to flag possible pacing discontinuities.
 - Near-identical object-position detection (objects within the same 2-unit position bucket), to help spot possible accidental duplicates or stacked gameplay objects.
@@ -30,7 +31,7 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 - Exact serialized-data duplicate detection for ungrouped standard blocks, included directly in the audit report.
 - Coaching notes based on the structural scan.
 
-## First automatic improvement (v0.7.4)
+## First automatic improvement (v0.7.5)
 
 - **AUTO FIX DUPLICATES** checks for exact duplicate plain standard blocks (object ID 1) with identical full serialized object data from Geometry Dash's own object serializer.
 - It skips grouped blocks, linked-group blocks, and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path. Back up the level first and inspect the result; undo behavior still needs in-game verification.
