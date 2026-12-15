@@ -37,6 +37,8 @@ namespace featured_coach {
         std::set<int> assignedGroups;
         std::set<int> missingTargets;
         std::map<int, int> missingTargetUses;
+        int coLocatedObjects = 0;
+        int crowdedPositions = 0;
     };
 
     template <class Map>
@@ -55,6 +57,7 @@ namespace featured_coach {
         if (!objects) return s;
 
         bool first = true;
+        std::map<std::pair<int, int>, int> positionBuckets;
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object) continue;
@@ -67,6 +70,8 @@ namespace featured_coach {
 
             float x = object->getPositionX();
             float y = object->getPositionY();
+            auto positionKey = std::make_pair(static_cast<int>(std::round(x / 2.f)), static_cast<int>(std::round(y / 2.f)));
+            ++positionBuckets[positionKey];
             if (first) {
                 s.minX = s.maxX = x;
                 s.minY = s.maxY = y;
@@ -128,6 +133,12 @@ namespace featured_coach {
             }
         }
         s.missingTargetCount = static_cast<int>(s.missingTargets.size());
+        for (auto const& [position, count] : positionBuckets) {
+            if (count > 1) {
+                s.coLocatedObjects += count - 1;
+                ++s.crowdedPositions;
+            }
+        }
         return s;
     }
 
@@ -177,10 +188,11 @@ namespace featured_coach {
             "Trigger-flagged objects: {} ({:.1f}%)\n"
             "Effect trigger objects: {}\n"
             "Objects with at least one group: {} ({:.1f}%)\n"
-            "Trigger-flagged objects with no group: {}\n\n",
+            "Trigger-flagged objects with no group: {}\n"
+            "Objects sharing near-identical positions: {} across {} locations\n\n",
             s.objects, s.maxX - s.minX, s.maxY - s.minY, minSection, maxSection,
             s.blocks, s.spikes, s.triggers, triggerPct, s.effectObjects,
-            s.groupedObjects, groupedPct, s.ungroupedTriggers
+            s.groupedObjects, groupedPct, s.ungroupedTriggers, s.coLocatedObjects, s.crowdedPositions
         );
 
         out += "SECTION DENSITY (left to right)\n";
@@ -245,7 +257,19 @@ namespace featured_coach {
             if (s.sectionTriggers[i] >= 4 && s.sectionTriggers[i] > s.triggers / 3) triggerHotspot = true;
         }
         if (triggerHotspot) {
-            out += "- One segment contains a large share of the level's trigger objects. Play through that segment with effects enabled and disabled to check for visual clutter or obscured hazards.\\n";
+            out += "- One segment contains a large share of the level's trigger objects. Play through that segment with effects enabled and disabled to check for visual clutter or obscured hazards.\n";
+        }
+        if (s.coLocatedObjects > 0) {
+            out += "- Some objects share nearly identical editor positions. This can be intentional decoration layering, but inspect these spots for accidental duplicates or stacked gameplay objects.\n";
+        }
+        bool abruptDensityChange = false;
+        for (size_t i = 1; i < s.sections.size(); ++i) {
+            int larger = std::max(s.sections[i - 1], s.sections[i]);
+            int smaller = std::min(s.sections[i - 1], s.sections[i]);
+            if (larger >= 8 && larger > smaller * 3) abruptDensityChange = true;
+        }
+        if (abruptDensityChange) {
+            out += "- Neighboring segments have a sharp object-density change. Check the transition in play mode so the pacing change feels intentional rather than abrupt.\n";
         }
         if (s.missingTargetCount > 0) {
             out += "- Some effect triggers target Group IDs that are not assigned to any object in the scan. Verify each ID; some setups intentionally use indirect trigger chains.\n";
