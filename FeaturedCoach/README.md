@@ -81,3 +81,8 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 
 
 - Feature geometry variation: each generated raised structure independently rolls among alternate step shapes, platform lengths/heights, and spike-to-platform offsets. The generator still uses only standard verified object IDs and retains conservative spacing rules; these variations increase structural variety but are not physics-validated.
+
+
+### v0.26.0
+- Shortened the Auto Build confirmation text so key information fits better in the standard confirmation dialog on mobile screens.
+- Retains the candidate-selection summary and physics-testing warning without long implementation details.
