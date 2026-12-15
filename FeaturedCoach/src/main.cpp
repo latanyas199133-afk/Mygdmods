@@ -104,6 +104,7 @@ namespace featured_coach {
         bool first = true;
         std::map<std::pair<int, int>, int> positionBuckets;
         std::map<std::tuple<int, int, int>, int> sameTypePositionBuckets;
+        std::set<std::string> exactPlainBlockKeys;
         std::map<std::pair<int, int>, int> gameplayPositionBuckets;
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
@@ -112,7 +113,13 @@ namespace featured_coach {
             ++s.objects;
             ++s.objectTypes[object->m_objectID];
             if (object->m_objectID == 8) ++s.spikes;
-            if (object->m_objectID == 1) ++s.blocks;
+            if (object->m_objectID == 1) {
+                ++s.blocks;
+                if (!object->m_isTrigger && object->m_groupCount == 0) {
+                    auto key = plainBlockKey(object, layer);
+                    if (!exactPlainBlockKeys.insert(key).second) ++s.exactDuplicatePlainBlocks;
+                }
+            }
             if (object->m_targetColor > 0) ++s.colorChannels[object->m_targetColor];
 
             float x = object->getPositionX();
@@ -253,11 +260,13 @@ namespace featured_coach {
             "Trigger-flagged objects with no group: {}\n"
             "Objects sharing near-identical positions: {} across {} locations\n"
             "Same-type duplicate candidates: {}\n"
-            "Stacked block/spike candidates: {} across {} locations\n\n",
+            "Stacked block/spike candidates: {} across {} locations\n"
+            "Exact duplicate plain blocks (serialized data): {}\n\n",
             s.objects, s.maxX - s.minX, s.maxY - s.minY, minSection, maxSection,
             s.blocks, s.spikes, s.triggers, triggerPct, s.effectObjects,
             s.groupedObjects, groupedPct, s.ungroupedTriggers, s.coLocatedObjects, s.crowdedPositions,
-            s.duplicateTypeObjects, s.stackedHazardObjects, s.stackedHazardPositions
+            s.duplicateTypeObjects, s.stackedHazardObjects, s.stackedHazardPositions,
+            s.exactDuplicatePlainBlocks
         );
 
         out += "SECTION DENSITY (left to right)\n";
@@ -333,6 +342,9 @@ namespace featured_coach {
         }
         if (s.coLocatedObjects > 0) {
             out += "- Some objects share nearly identical editor positions. This can be intentional decoration layering, but inspect these spots for accidental duplicates or stacked gameplay objects.\n";
+        }
+        if (s.exactDuplicatePlainBlocks > 0) {
+            out += "- Exact serialized copies of ungrouped standard blocks were found. They may be accidental duplicates, but identical layering can also be intentional; inspect before using AUTO FIX DUPLICATES.\n";
         }
         bool abruptDensityChange = false;
         for (size_t i = 1; i < s.sections.size(); ++i) {
@@ -425,8 +437,8 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 
         auto message = fmt::format(
             "Found <cy>{}</c> exact duplicate plain block(s).\n\n"
-            "This cleanup only considers standard blocks (ID 1) that have the same position, rotation, scale, flip, and color channel. It skips grouped and trigger objects.\n\n"
-            "Remove the extra copies? The editor's normal undo history will be used where supported. You can also cancel.",
+            "This cleanup only considers ungrouped, non-trigger standard blocks (ID 1) whose complete saved object data is identical. It skips grouped blocks and triggers. Identical copies can still be intentional decoration layering.\n\n"
+            "Make a backup of your level before proceeding. Inspect the result after cleanup; use the editor's Undo if available. Remove the extra copies?",
             count
         );
         auto alert = FLAlertLayer::create(
