@@ -17,7 +17,7 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 5. Use **AUTO ADD SKY ACCENTS** to preview and optionally add cloud decorations above the level's highest object.
 6. Review the result and playtest your edits.
 
-## Current audit (v0.7.7)
+## Current audit (v0.7.8)\n\nThe palette audit reports which base and detail color-channel IDs are assigned to objects. It inventories channel usage; it does not yet read rendered RGB values or automatically recolor the level.
 
 - Total object count and horizontal/vertical level span.
 - Object density across eight horizontal segments.
@@ -28,7 +28,7 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 - Near-identical object-position detection (objects within the same 2-unit position bucket).
 - Trigger-flagged objects and effect-trigger object ID inventory.
 - Group assignment inventory and missing direct trigger target-group checks, including reference counts.
-- Object ID inventory and non-default color-channel usage.
+- Object ID inventory, non-default target-color references, and separate base/detail palette-channel usage.
 - Exact serialized-data duplicate detection for ungrouped standard blocks.
 - Coaching notes based on the structural scan.
 
@@ -38,7 +38,7 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 - It skips grouped blocks, linked-group blocks, and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path.
 - Back up the level first and inspect the result. Identical copies can still be intentional decoration layering; undo behavior must be verified in-game.
 
-## First automatic decoration action (v0.7.7)
+## First automatic decoration action (v0.7.8)
 
 - **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced, staggered-height positions above the level's current highest object.
 - Existing clouds close to a planned position are skipped, so repeated use does not keep stacking the same accents.
