@@ -520,7 +520,7 @@ namespace featured_coach {
                 i + 1, base.size(), baseId ? fmt::format("{}", baseId) : "-",
                 detail.size(), detailId ? fmt::format("{}", detailId) : "-",
                 sharedBase, sharedDetail, note);
-            out += fmt::format("      Current base RGB/opacity: {} | detail RGB/opacity: {}\\n",
+            out += fmt::format("      Current base RGB/opacity: {} | detail RGB/opacity: {}\n",
                 formatSectionChannelSamples(s, base),
                 formatSectionChannelSamples(s, detail));
         }
