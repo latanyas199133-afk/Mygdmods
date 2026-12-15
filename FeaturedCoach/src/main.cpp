@@ -40,6 +40,7 @@ namespace featured_coach {
         std::map<int, int> baseColorChannels;
         std::map<int, int> detailColorChannels;
         std::map<int, std::string> activeChannelColors;
+        std::map<int, float> activeChannelOpacities;
         std::set<int> assignedGroups;
         std::set<int> missingTargets;
         std::map<int, int> missingTargetUses;
@@ -313,6 +314,8 @@ namespace featured_coach {
                     static_cast<int>(color.g),
                     static_cast<int>(color.b)
                 );
+                s.activeChannelOpacities[channelID] =
+                    layer->m_effectManager->activeOpacityForIndex(channelID);
             }
         }
         return s;
@@ -351,7 +354,9 @@ namespace featured_coach {
             }
             auto color = s.activeChannelColors.find(id);
             if (color != s.activeChannelColors.end()) {
-                out += fmt::format("  Channel {}: {} reference(s), {}\n", id, count, color->second);
+                auto opacity = s.activeChannelOpacities.find(id);
+                float opacityPct = opacity == s.activeChannelOpacities.end() ? 100.f : opacity->second * 100.f;
+                out += fmt::format("  Channel {}: {} reference(s), {}, {:.0f}% opacity\\n", id, count, color->second, opacityPct);
             } else {
                 out += fmt::format("  Channel {}: {} reference(s), color unavailable\n", id, count);
             }
