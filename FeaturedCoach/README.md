@@ -66,3 +66,5 @@ The generator makes its own layout decisions; there are no user-selectable hazar
 ## Important limitations
 
 Featured Coach is still an experimental editor assistant, not a fully autonomous AI creator. It cannot reliably judge gameplay fairness, actual jump timing, hitbox interactions, music sync, decoration quality, originality, or fun. The procedural starter has not been validated through in-game playtesting. No tool can guarantee a Featured rating. Review and playtest all generated content.
+
+- Better candidate scoring: the automatic reviewer now distinguishes single-spike, double-spike, and larger spike bursts when measuring gameplay variety across sections, rather than treating every hazard group as identical.
