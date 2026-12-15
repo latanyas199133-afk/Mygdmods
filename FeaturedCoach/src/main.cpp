@@ -333,7 +333,7 @@ namespace featured_coach {
             if (s.sections[i] >= 12 && s.sectionObjectTypes[i].size() <= 2) ++lowVarietySections;
         }
         if (lowVarietySections > 0) {
-            out += "- One or more object-heavy sections use only one or two object types. If these are decoration sections, consider adding deliberate shape variation; if they are gameplay sections, prioritize readability over extra detail.\\n";
+            out += "- One or more object-heavy sections use only one or two object types. If these are decoration sections, consider adding deliberate shape variation; if they are gameplay sections, prioritize readability over extra detail.\n";
         }
         bool triggerHotspot = false;
         for (size_t i = 0; i < s.sections.size(); ++i) {
