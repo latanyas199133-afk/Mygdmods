@@ -500,7 +500,7 @@ namespace featured_coach {
         appendActiveColorSnapshot(out, s, "Detail-color channel values:", s.detailColorChannels);
 
         out += "\nBASE / DETAIL READABILITY REVIEW\n";
-        out += "Objects using both channels are checked for similar current color brightness; this is only a review hint, not a guaranteed contrast score.\n";
+        out += "Objects using both channels are checked for raw RGB brightness separation. Opacity and background compositing are reported as caveats, not calculated into a contrast score.\n";
         if (s.baseDetailPairs.empty()) {
             out += "  No objects with both explicit base and detail channels found.\n";
         } else {
@@ -520,11 +520,19 @@ namespace featured_coach {
                 float baseLum = relativeLuminance(baseColor->second);
                 float detailLum = relativeLuminance(detailColor->second);
                 float difference = baseLum >= 0.f && detailLum >= 0.f ? std::abs(baseLum - detailLum) : -1.f;
+                auto baseOpacityIt = s.activeChannelOpacities.find(pair.first);
+                auto detailOpacityIt = s.activeChannelOpacities.find(pair.second);
+                float baseOpacity = baseOpacityIt == s.activeChannelOpacities.end() ? 1.f : baseOpacityIt->second;
+                float detailOpacity = detailOpacityIt == s.activeChannelOpacities.end() ? 1.f : detailOpacityIt->second;
                 char const* note = difference >= 0.f && difference < 0.12f
-                    ? "similar brightness; review detail readability"
-                    : "brightness separation detected";
-                out += fmt::format("  Base {} {} / detail {} {}: {} object(s), brightness difference {:.2f} — {}\n",
-                    pair.first, baseColor->second, pair.second, detailColor->second, count,
+                    ? "similar raw brightness; review detail readability"
+                    : "raw brightness separation detected";
+                if (baseOpacity < 0.95f || detailOpacity < 0.95f) {
+                    note = "opacity below 95%; inspect against the actual background";
+                }
+                out += fmt::format("  Base {} {} ({:.0f}%) / detail {} {} ({:.0f}%): {} object(s), raw RGB brightness difference {:.2f} — {}\n",
+                    pair.first, baseColor->second, baseOpacity * 100.f,
+                    pair.second, detailColor->second, detailOpacity * 100.f, count,
                     std::max(0.f, difference), note);
             }
         }
