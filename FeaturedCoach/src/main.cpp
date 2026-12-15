@@ -54,8 +54,9 @@ namespace featured_coach {
     };
 
     template <class Map>
-    std::vector<std::pair<int, int>> sortedCounts(Map const& values, bool byCount = true) {
-        std::vector<std::pair<int, int>> result(values.begin(), values.end());
+    auto sortedCounts(Map const& values, bool byCount = true) {
+        using Entry = std::pair<typename Map::key_type, typename Map::mapped_type>;
+        std::vector<Entry> result(values.begin(), values.end());
         std::sort(result.begin(), result.end(), [byCount](auto const& a, auto const& b) {
             if (byCount && a.second != b.second) return a.second > b.second;
             return a.first < b.first;
