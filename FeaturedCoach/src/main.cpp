@@ -911,9 +911,10 @@ namespace featured_coach {
             }
             if (groups.empty()) break;
 
-            std::uniform_int_distribution<size_t> chooseGroup(0, groups.size() - 1);
             std::uniform_int_distribution<int> chooseShift(0, 3);
             for (int trial = 0; trial < trialsPerRound; ++trial) {
+                if (groups.empty()) break;
+                std::uniform_int_distribution<size_t> chooseGroup(0, groups.size() - 1);
                 auto const& group = groups[chooseGroup(rng)];
                 int section = std::clamp(group.front() * 8 / levelLength, 0, 7);
                 int sectionStart = section * levelLength / 8;
