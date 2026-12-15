@@ -3,10 +3,10 @@
   "gd": {
     "android": "2.2081"
   },
-  "version": "v0.6.0",
+  "version": "v0.7.0",
   "id": "latanyas199133-afk.featured-coach",
   "name": "Featured Coach",
   "developer": "latanyas199133-afk",
-  "description": "Geometry Dash editor coaching with segment gameplay pacing, trigger/group, color-channel, duplicate-placement, and stacked-hazard audits.",
+  "description": "Geometry Dash editor coaching with structural audits and a reviewable exact-duplicate block cleanup tool.",
   "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
