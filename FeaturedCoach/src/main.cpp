@@ -401,6 +401,19 @@ static FLAlertLayer* g_pendingCleanupAlert = nullptr;\n\nclass $modify(FeaturedC
         );
         button->setID("featured-coach-button"_spr);
         menu->addChild(button);
+
+        auto fixTile = CCLayerColor::create({160, 105, 48, 245}, 120.f, 24.f);
+        auto fixLabel = CCLabelBMFont::create("AUTO FIX DUPLICATES", "bigFont.fnt");
+        fixLabel->setScale(.205f);
+        fixLabel->setPosition({60.f, 12.f});
+        fixTile->addChild(fixLabel);
+        auto fixButton = CCMenuItemSpriteExtra::create(
+            fixTile, this, menu_selector(FeaturedCoachEditorUI::onAutoFixDuplicates)
+        );
+        fixButton->setID("featured-coach-auto-fix"_spr);
+        fixButton->setPosition({0.f, -29.f});
+        menu->addChild(fixButton);
+
         this->addChild(menu, 10000);
         return true;
     }
