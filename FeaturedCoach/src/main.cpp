@@ -420,10 +420,18 @@ namespace featured_coach {
             auto detailTop = sortedCounts(detail);
             int baseId = baseTop.empty() ? 0 : baseTop.front().first;
             int detailId = detailTop.empty() ? 0 : detailTop.front().first;
+            int sharedBase = i > 0 ? static_cast<int>(std::count_if(
+                base.begin(), base.end(), [&](auto const& entry) {
+                    return s.sectionBaseColorChannels[i - 1].count(entry.first) != 0;
+                })) : 0;
+            int sharedDetail = i > 0 ? static_cast<int>(std::count_if(
+                detail.begin(), detail.end(), [&](auto const& entry) {
+                    return s.sectionDetailColorChannels[i - 1].count(entry.first) != 0;
+                })) : 0;
             bool baseShift = i > 0 && !base.empty() && !s.sectionBaseColorChannels[i - 1].empty()
-                && !sharesChannel(base, s.sectionBaseColorChannels[i - 1]);
+                && sharedBase == 0;
             bool detailShift = i > 0 && !detail.empty() && !s.sectionDetailColorChannels[i - 1].empty()
-                && !sharesChannel(detail, s.sectionDetailColorChannels[i - 1]);
+                && sharedDetail == 0;
             char const* note = "limited channel spread";
             if (base.size() > 4 || detail.size() > 4) {
                 note = "many channels; check palette cohesion";
@@ -434,11 +442,12 @@ namespace featured_coach {
             } else if (base.empty() && detail.empty()) {
                 note = "no explicit base/detail channel refs";
             }
-            out += fmt::format("  {} | {} (top {}) | {} (top {}) | {}\n",
+            out += fmt::format("  {} | {} (top {}) | {} (top {}) | shared with previous: base {}, detail {} | {}\\n",
                 i + 1, base.size(), baseId ? fmt::format("{}", baseId) : "-",
-                detail.size(), detailId ? fmt::format("{}", detailId) : "-", note);
+                detail.size(), detailId ? fmt::format("{}", detailId) : "-",
+                sharedBase, sharedDetail, note);
         }
-        out += fmt::format("Adjacent sections with a complete base/detail channel break: {}\n", abruptPaletteTransitions);
+        out += fmt::format("Adjacent sections with a base or detail channel break: {}\\n", abruptPaletteTransitions);
 
         out += "\nMOST COMMON OBJECT TYPES\n";
         auto commonTypes = sortedCounts(s.objectTypes);
