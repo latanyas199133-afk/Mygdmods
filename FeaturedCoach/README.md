@@ -61,7 +61,7 @@ Runs only when the editor contains no placed objects other than a normal Start P
 - Automatic candidate cleanup: the builder now removes exact duplicate same-type placements from generated candidates before scoring, and compares 48 independently generated layouts instead of 16. Cleanup is conservative and does not remove different object types that happen to overlap.
 - Creator-profile pacing: Boss Fight profiles bias the eight sections toward an opening tell, attack waves, recovery windows, a climax, and an exit; Dark/Hell, Nature/Underwater, and Tech/Glow profiles apply different gameplay-rhythm weights. These are pacing profiles, not complete visual themes or functional boss mechanics.
 
-The generator makes its own layout decisions; there are no user-selectable hazard presets. It currently uses standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. Before placing anything, it generates 48 candidate layouts and selects one using heuristic checks for hazard-group spacing, distribution across the level, and the amount of raised structure. This is automatic self-review and candidate selection, not machine learning, not a physics simulator, and not proof that every jump is possible. It is not yet a full themed boss-fight creator. It does not yet synchronize to music or validate jump trajectories and hitboxes. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
+The generator makes its own layout decisions; there are no user-selectable hazard presets. It currently uses standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. Before placing anything, it generates 48 candidate layouts and selects one using heuristic checks for hazard-group spacing, distribution across the level, and the amount of raised structure. This is automatic self-review and candidate selection, not machine learning, not a physics simulator, and not proof that every jump is possible. It now performs iterative local refinement by moving complete hazard groups within their original pacing sections and retaining only mutations that improve the heuristic score. This is not physics-based playtesting. It is not yet a full themed boss-fight creator. It does not yet synchronize to music or validate jump trajectories and hitboxes. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
 
 ## Popup layout
 
@@ -97,3 +97,9 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 ### v0.28.0
 - Expanded Auto Build candidate scoring to reward variety in hazard-group sizes and raised-structure heights, and to discourage layouts made entirely of single-spike groups.
 - This is heuristic self-review only; it does not simulate collisions or replace in-game playtesting.
+
+
+### v0.29.0
+- Added four rounds of iterative local refinement after initial candidate selection. The builder identifies complete contiguous hazard groups, tests small shifts within each group's existing pacing section, and keeps only score-improving changes.
+- Group shapes are preserved during mutation; shifts that leave the section bounds or collide with another hazard group are rejected.
+- This is a real local hill-climbing improvement pass, but it still uses heuristic scoring and does not simulate player movement, jump arcs, collisions, or actual playability.
