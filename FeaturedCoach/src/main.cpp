@@ -4,6 +4,8 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <limits>
+#include <utility>
 #include <random>
 #include <set>
 #include <string>
@@ -673,29 +675,37 @@ namespace featured_coach {
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
         std::vector<int> hazardBlocks;
-        std::array<int, 8> hazardSections{};
         int elevatedBlocks = 0;
         for (auto const& item : plan) {
             if (item.objectID == 8) {
                 int block = static_cast<int>(std::round((item.position.x - startX) / grid));
                 hazardBlocks.push_back(block);
-                int section = std::clamp(block * 8 / 112, 0, 7);
-                ++hazardSections[section];
             } else if (item.objectID == 1 && item.position.y > 15.f) {
                 ++elevatedBlocks;
             }
         }
         std::sort(hazardBlocks.begin(), hazardBlocks.end());
+        std::vector<int> hazardGroupStarts;
+        for (size_t i = 0; i < hazardBlocks.size(); ++i) {
+            if (i == 0 || hazardBlocks[i] - hazardBlocks[i - 1] > 1) {
+                hazardGroupStarts.push_back(hazardBlocks[i]);
+            }
+        }
         float score = 0.f;
-        int hazards = static_cast<int>(hazardBlocks.size());
-        score += 18.f - std::abs(hazards - 8) * 3.f;
+        int groups = static_cast<int>(hazardGroupStarts.size());
+        score += 20.f - std::abs(groups - 7) * 3.f;
+        std::array<int, 8> groupSections{};
+        for (int block : hazardGroupStarts) {
+            int section = std::clamp(block * 8 / 112, 0, 7);
+            ++groupSections[section];
+        }
         int coveredSections = 0;
-        for (int count : hazardSections) if (count > 0) ++coveredSections;
+        for (int count : groupSections) if (count > 0) ++coveredSections;
         score += static_cast<float>(coveredSections) * 5.f;
-        for (size_t i = 1; i < hazardBlocks.size(); ++i) {
-            int gap = hazardBlocks[i] - hazardBlocks[i - 1];
-            if (gap < 6) score -= static_cast<float>(6 - gap) * 8.f;
-            else if (gap >= 7 && gap <= 15) score += 3.f;
+        for (size_t i = 1; i < hazardGroupStarts.size(); ++i) {
+            int gap = hazardGroupStarts[i] - hazardGroupStarts[i - 1];
+            if (gap >= 8 && gap <= 16) score += 4.f;
+            else if (gap < 6) score -= static_cast<float>(6 - gap) * 7.f;
             else score -= 1.f;
         }
         score += 12.f - std::abs(elevatedBlocks - 10) * 0.8f;
