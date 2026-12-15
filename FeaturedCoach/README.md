@@ -144,7 +144,13 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 - This is a layout heuristic and does not simulate the player's hitbox or jump physics.
 
 
-### v0.36.0
+### v0.37.0
 - Added middle-section feature coverage scoring.
 - The reviewer rewards sections that contain at least one gameplay feature and penalizes sections that become overloaded.
 - This works alongside the section-level spacing checks to encourage a more deliberate full-level rhythm.
+
+
+### v0.37.0
+- Auto Build now tests complete replacements for its weakest pacing section using fresh independently generated feature layouts.
+- The floor lane is preserved; only hazards and raised structures in the selected section are replaced.
+- A rebuilt section is kept only when the full-level heuristic score improves. This remains heuristic review, not jump-physics validation.
