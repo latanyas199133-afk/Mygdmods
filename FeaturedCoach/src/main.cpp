@@ -546,7 +546,25 @@ namespace featured_coach {
                 {"Dark / Horror", 1}, {"Glow", 2}, {"Space", 3}, {"Nature", 4},
                 {"Tech / Cyberpunk", 5}, {"Hell", 6}, {"Underwater", 7}
             };
-            if (!detected.empty() && detected.front().score >= 18.f) {
+            auto scoreFor = [&](std::string const& name) {
+                auto it = std::find_if(detected.begin(), detected.end(),
+                    [&](StyleSignal const& signal) { return signal.name == name; });
+                return it == detected.end() ? 0.f : it->score;
+            };
+            float darkScore = scoreFor("Dark / Horror");
+            float glowScore = scoreFor("Glow");
+            float strongest = std::max(darkScore, glowScore);
+            float weakest = std::min(darkScore, glowScore);
+            if (darkScore >= 20.f && glowScore >= 20.f && strongest > 0.f &&
+                weakest >= strongest * .7f) {
+                coachingStyle = 9;
+                out += fmt::format(
+                    "\nSTYLE-DIRECTED COACHING — AUTO SUGGESTION: DARK + GLOW "
+                    "(Dark {:.0f}/100, Glow {:.0f}/100 heuristic signals)\n",
+                    darkScore, glowScore
+                );
+                out += "- Both palette signals are substantial and close in strength. This is a blended suggestion, not visual recognition. Override it if it does not match your intended theme.\n";
+            } else if (!detected.empty() && detected.front().score >= 18.f) {
                 auto it = styleMap.find(detected.front().name);
                 if (it != styleMap.end()) {
                     coachingStyle = it->second;
