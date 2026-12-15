@@ -1063,6 +1063,57 @@ namespace featured_coach {
         return best;
     }
 
+    // Rebuild one raised-structure element in the weakest section by
+    // testing alternate height bands. The column stays fixed, so this changes
+    // the shape profile without adding hazards or moving the whole feature.
+    std::vector<BuildObject> refineSectionStructureHeights(
+        std::vector<BuildObject> best,
+        std::vector<std::vector<int>> const& hazardGroups,
+        std::mt19937& rng
+    ) {
+        constexpr float startX = 150.f;
+        constexpr float grid = 30.f;
+        int section = weakestRefinableSection(best, hazardGroups);
+        if (section < 0) return best;
+
+        std::set<int> hazardColumns;
+        for (auto const& item : best) {
+            if (item.objectID == 8) {
+                hazardColumns.insert(static_cast<int>(std::round((item.position.x - startX) / grid)));
+            }
+        }
+        std::vector<size_t> eligible;
+        for (size_t i = 0; i < best.size(); ++i) {
+            auto const& item = best[i];
+            if (item.objectID != 1 || item.position.y <= 15.f) continue;
+            int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+            if (std::clamp(block * 8 / 112, 0, 7) == section &&
+                !hazardColumns.count(block)) eligible.push_back(i);
+        }
+        if (eligible.empty()) return best;
+
+        std::shuffle(eligible.begin(), eligible.end(), rng);
+        float bestScore = scoreAutoBuildPlan(best);
+        static constexpr float heightBands[] = {75.f, 105.f, 135.f};
+        std::vector<BuildObject> improved = best;
+        for (size_t index : eligible) {
+            for (float height : heightBands) {
+                if (std::abs(best[index].position.y - height) < 1.f) continue;
+                auto candidate = best;
+                candidate[index].position.y = height;
+                float score = scoreAutoBuildPlan(candidate);
+                if (score > bestScore) {
+                    bestScore = score;
+                    improved = std::move(candidate);
+                }
+            }
+            // A single accepted structural rebuild per pass keeps mutations
+            // local and prevents the reviewer from flattening an entire section.
+            if (bestScore > scoreAutoBuildPlan(best)) break;
+        }
+        return improved;
+    }
+
     std::vector<BuildObject> makeAutoBuildPlan() {
         std::random_device source;
         std::mt19937 rng(source());
@@ -1082,6 +1133,23 @@ namespace featured_coach {
         // This is genuine iterative refinement of the selected layout, although
         // the score remains heuristic and does not validate jump physics.
         best = refineAutoBuildPlan(std::move(best), rng);
+
+        // Re-evaluate section weakness after hazard refinement, then try a
+        // structure-height rebuild in that section without adding spikes.
+        std::vector<int> finalHazards;
+        for (auto const& item : best) {
+            if (item.objectID == 8) finalHazards.push_back(
+                static_cast<int>(std::round((item.position.x - 150.f) / 30.f))
+            );
+        }
+        std::sort(finalHazards.begin(), finalHazards.end());
+        std::vector<std::vector<int>> finalGroups;
+        for (int block : finalHazards) {
+            if (finalGroups.empty() || block - finalGroups.back().back() > 1)
+                finalGroups.push_back({block});
+            else finalGroups.back().push_back(block);
+        }
+        best = refineSectionStructureHeights(std::move(best), finalGroups, rng);
         return best;
     }
 
