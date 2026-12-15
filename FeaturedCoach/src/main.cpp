@@ -538,6 +538,60 @@ namespace featured_coach {
         out += "  Style-aware automatic object placement and palette editing are not implemented yet.\n";
     }
 
+    void appendStyleCoaching(std::string& out) {
+        out += "\nSTYLE-DIRECTED COACHING\n";
+        switch (g_manualStyleIndex) {
+            case 0:
+                out += "- AUTO DETECT is selected. Treat detected tags as clues and choose a creator override if the intended theme differs.\n";
+                break;
+            case 1:
+                out += "- DARK / HORROR: preserve readable silhouettes and hazard edges against dark backgrounds; use bright accents sparingly.\n";
+                out += "- Build tension with controlled contrast and intentional quiet sections; avoid making every object equally bright.\n";
+                break;
+            case 2:
+                out += "- GLOW: reserve the strongest bright colors for focal objects and transitions; keep gameplay outlines distinct from decorative glow.\n";
+                out += "- Check effects against the actual background so hazards do not disappear into overlapping light.\n";
+                break;
+            case 3:
+                out += "- SPACE: establish depth with restrained starfields and layered distant scenery; keep the playable route visually dominant.\n";
+                out += "- Use palette shifts or layered scenery to distinguish areas instead of filling every gap with stars.\n";
+                break;
+            case 4:
+                out += "- NATURE: vary organic silhouettes and scale; avoid repeating the same plant or rock shape at identical intervals.\n";
+                out += "- Keep foliage and foreground decoration clear of player paths and hazard silhouettes.\n";
+                break;
+            case 5:
+                out += "- TECH / CYBERPUNK: use a consistent small neon palette and repeat structural motifs; avoid unrelated colors competing for attention.\n";
+                out += "- Separate decorative circuitry from gameplay indicators with spacing, brightness, and shape.\n";
+                break;
+            case 6:
+                out += "- HELL: use warm fire/lava accents as focal points, balanced by darker structural areas; avoid a uniformly red screen.\n";
+                out += "- Make dangerous surfaces and safe platforms distinguishable when intense effects are active.\n";
+                break;
+            case 7:
+                out += "- UNDERWATER: create depth with layered silhouettes and restrained blue/green variation; use bubbles or currents as accents, not visual noise.\n";
+                out += "- Keep player and hazard edges readable against blue backgrounds and translucent effects.\n";
+                break;
+            case 8:
+                out += "- BOSS FIGHT: make attack tells, safe zones, and phase changes unmistakable before increasing visual intensity.\n";
+                out += "- Keep the boss readable during attacks; test each phase for fair reaction time and effects that may hide collision hazards.\n";
+                out += "- This is a creator-selected theme, not automatic confirmation that boss mechanics exist.\n";
+                break;
+            case 9:
+                out += "- DARK + GLOW: use glow as a deliberate navigation and attack cue against dark negative space; keep secondary decoration subdued.\n";
+                out += "- Check that glow does not wash out spike edges, platforms, or player outlines.\n";
+                break;
+            case 10:
+                out += "- BOSS FIGHT + HELL: use warm attack telegraphs and distinct phase palettes; make each warning visually consistent and learnable.\n";
+                out += "- Keep safe zones readable through fire effects and verify that each attack has fair, testable timing.\n";
+                break;
+            default:
+                out += "- Review the selected theme for palette consistency, readable gameplay silhouettes, and intentional transitions.\n";
+                break;
+        }
+    }
+
+
     std::string buildReport(Stats const& s) {
         if (s.objects == 0) {
             return "No editable level objects were found. Open your level in the editor and run the scan again.";
@@ -729,58 +783,6 @@ namespace featured_coach {
             out += fmt::format("  ... and {} less common type(s)\n", commonTypes.size() - typeLimit);
         }
 
-    void appendStyleCoaching(std::string& out) {
-        out += "\nSTYLE-DIRECTED COACHING\n";
-        switch (g_manualStyleIndex) {
-            case 0:
-                out += "- AUTO DETECT is selected. Treat detected tags as clues and choose a creator override if the intended theme differs.\n";
-                break;
-            case 1:
-                out += "- DARK / HORROR: preserve readable silhouettes and hazard edges against dark backgrounds; use bright accents sparingly.\n";
-                out += "- Build tension with controlled contrast and intentional quiet sections; avoid making every object equally bright.\n";
-                break;
-            case 2:
-                out += "- GLOW: reserve the strongest bright colors for focal objects and transitions; keep gameplay outlines distinct from decorative glow.\n";
-                out += "- Check effects against the actual background so hazards do not disappear into overlapping light.\n";
-                break;
-            case 3:
-                out += "- SPACE: establish depth with restrained starfields and layered distant scenery; keep the playable route visually dominant.\n";
-                out += "- Use palette shifts or layered scenery to distinguish areas instead of filling every gap with stars.\n";
-                break;
-            case 4:
-                out += "- NATURE: vary organic silhouettes and scale; avoid repeating the same plant or rock shape at identical intervals.\n";
-                out += "- Keep foliage and foreground decoration clear of player paths and hazard silhouettes.\n";
-                break;
-            case 5:
-                out += "- TECH / CYBERPUNK: use a consistent small neon palette and repeat structural motifs; avoid unrelated colors competing for attention.\n";
-                out += "- Separate decorative circuitry from gameplay indicators with spacing, brightness, and shape.\n";
-                break;
-            case 6:
-                out += "- HELL: use warm fire/lava accents as focal points, balanced by darker structural areas; avoid a uniformly red screen.\n";
-                out += "- Make dangerous surfaces and safe platforms distinguishable when intense effects are active.\n";
-                break;
-            case 7:
-                out += "- UNDERWATER: create depth with layered silhouettes and restrained blue/green variation; use bubbles or currents as accents, not visual noise.\n";
-                out += "- Keep player and hazard edges readable against blue backgrounds and translucent effects.\n";
-                break;
-            case 8:
-                out += "- BOSS FIGHT: make attack tells, safe zones, and phase changes unmistakable before increasing visual intensity.\n";
-                out += "- Keep the boss readable during attacks; test each phase for fair reaction time and effects that may hide collision hazards.\n";
-                out += "- This is a creator-selected theme, not automatic confirmation that boss mechanics exist.\n";
-                break;
-            case 9:
-                out += "- DARK + GLOW: use glow as a deliberate navigation and attack cue against dark negative space; keep secondary decoration subdued.\n";
-                out += "- Check that glow does not wash out spike edges, platforms, or player outlines.\n";
-                break;
-            case 10:
-                out += "- BOSS FIGHT + HELL: use warm attack telegraphs and distinct phase palettes; make each warning visually consistent and learnable.\n";
-                out += "- Keep safe zones readable through fire effects and verify that each attack has fair, testable timing.\n";
-                break;
-            default:
-                out += "- Review the selected theme for palette consistency, readable gameplay silhouettes, and intentional transitions.\n";
-                break;
-        }
-    }
 
         out += "\nCOACHING NOTES\n";
         appendStyleCoaching(out);
