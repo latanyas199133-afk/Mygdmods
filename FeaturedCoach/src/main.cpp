@@ -1193,7 +1193,8 @@ namespace featured_coach {
                 }
             }
 
-            // Also test moving the entire feature within its own pacing section.
+            // v0.34: relocation keeps a feature inside its pacing section and preserves its silhouette.
+    // Also test moving the entire feature within its own pacing section.
             // Preserve every block's relative height and spacing; reject moves
             // that collide with hazards or another raised feature.
             int sectionStart = section * 14;
