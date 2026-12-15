@@ -18,7 +18,8 @@ namespace featured_coach {
         static std::vector<std::string> const options = {
             "AUTO DETECT", "Dark / Horror", "Glow", "Space", "Nature",
             "Tech / Cyberpunk", "Hell", "Underwater", "Boss Fight",
-            "Dark + Glow", "Boss Fight + Hell"
+            "Dark + Glow", "Boss Fight + Hell", "Nature + Underwater",
+            "Tech + Glow"
         };
         return options;
     }
@@ -553,10 +554,16 @@ namespace featured_coach {
             };
             float darkScore = scoreFor("Dark / Horror");
             float glowScore = scoreFor("Glow");
-            float strongest = std::max(darkScore, glowScore);
-            float weakest = std::min(darkScore, glowScore);
-            if (darkScore >= 20.f && glowScore >= 20.f && strongest > 0.f &&
-                weakest >= strongest * .7f) {
+            float natureScore = scoreFor("Nature");
+            float underwaterScore = scoreFor("Underwater");
+            float techScore = scoreFor("Tech / Cyberpunk");
+            auto balancedPair = [](float a, float b) {
+                float strongest = std::max(a, b);
+                float weakest = std::min(a, b);
+                return a >= 20.f && b >= 20.f && strongest > 0.f &&
+                    weakest >= strongest * .7f;
+            };
+            if (balancedPair(darkScore, glowScore)) {
                 coachingStyle = 9;
                 out += fmt::format(
                     "\nSTYLE-DIRECTED COACHING — AUTO SUGGESTION: DARK + GLOW "
@@ -564,6 +571,22 @@ namespace featured_coach {
                     darkScore, glowScore
                 );
                 out += "- Both palette signals are substantial and close in strength. This is a blended suggestion, not visual recognition. Override it if it does not match your intended theme.\n";
+            } else if (balancedPair(natureScore, underwaterScore)) {
+                coachingStyle = 11;
+                out += fmt::format(
+                    "\nSTYLE-DIRECTED COACHING — AUTO SUGGESTION: NATURE + UNDERWATER "
+                    "(Nature {:.0f}/100, Underwater {:.0f}/100 heuristic signals)\n",
+                    natureScore, underwaterScore
+                );
+                out += "- Green and blue palette signals are both strong. This may indicate an organic aquatic theme, but it cannot recognize plants, water, or scenery.\n";
+            } else if (balancedPair(techScore, glowScore)) {
+                coachingStyle = 12;
+                out += fmt::format(
+                    "\nSTYLE-DIRECTED COACHING — AUTO SUGGESTION: TECH + GLOW "
+                    "(Tech {:.0f}/100, Glow {:.0f}/100 heuristic signals)\n",
+                    techScore, glowScore
+                );
+                out += "- Cyan/purple structure and bright-effect signals are both strong. This is a palette/trigger heuristic, not visual recognition.\n";
             } else if (!detected.empty() && detected.front().score >= 18.f) {
                 auto it = styleMap.find(detected.front().name);
                 if (it != styleMap.end()) {
@@ -626,6 +649,14 @@ namespace featured_coach {
             case 10:
                 out += "- BOSS FIGHT + HELL: use warm attack telegraphs and distinct phase palettes; make each warning visually consistent and learnable.\n";
                 out += "- Keep safe zones readable through fire effects and verify that each attack has fair, testable timing.\n";
+                break;
+            case 11:
+                out += "- NATURE + UNDERWATER: combine organic silhouettes with layered aquatic depth; use green and blue as coordinated roles rather than competing full-screen washes.\n";
+                out += "- Keep plants, bubbles, currents, and foreground shapes away from the playable route and hazard edges.\n";
+                break;
+            case 12:
+                out += "- TECH + GLOW: use controlled neon circuitry and bright focal effects; reserve the highest intensity for important cues and transitions.\n";
+                out += "- Separate decorative light trails from gameplay indicators and check that glow never erases hazard silhouettes.\n";
                 break;
             default:
                 out += "- Review the selected theme for palette consistency, readable gameplay silhouettes, and intentional transitions.\n";
