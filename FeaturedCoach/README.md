@@ -43,6 +43,12 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 - Existing clouds close to a planned position are skipped, so repeated use does not keep stacking the same accents.
 - A confirmation dialog describes the planned change before anything is added. Each created object is passed through Geometry Dash's normal editor object-creation path with undo recording enabled; use Undo once per added cloud to reverse it. Back up the level first and inspect the placement. This is a simple first decoration preset, not style-aware AI placement or an on-canvas ghost preview.
 
+## First automatic decoration action (v0.7.6)
+
+- **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced positions above the level's current highest object.
+- Existing clouds close to a planned position are skipped, so repeated use does not keep stacking the same accents.
+- A confirmation dialog describes the planned change before anything is added. Each created object uses Geometry Dash's normal editor object-creation path with undo recording enabled; use Undo once per added cloud to reverse it. Back up the level first and inspect the placement. This is a first decoration preset, not style-aware AI placement or an on-canvas ghost preview.
+
 ## Limitations
 
 This is a structural audit with one conservative automatic cleanup action, not an AI that sees or plays the level. Position overlap and density checks are review prompts, not proof of a bug or quality issue. Intentional decoration layering can create co-located objects. The group-target check only detects direct references and may flag intentional indirect trigger setups.
