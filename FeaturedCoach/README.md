@@ -70,3 +70,7 @@ Featured Coach is still an experimental editor assistant, not a fully autonomous
 - Better candidate scoring: the automatic reviewer now distinguishes single-spike, double-spike, and larger spike bursts when measuring gameplay variety across sections, rather than treating every hazard group as identical.
 
 - Combined creator-profile pacing: Dark + Glow, Nature + Underwater, Space + Glow, and Hell + Glow now receive the same corresponding pacing logic as their base profiles, rather than falling back to generic pacing.
+
+
+## Editor menu
+Featured Coach uses a compact collapsible editor menu. The launcher remains visible while the six actions (Level Audit, Auto Fix Duplicates, Add Sky Accents, Change Level Style, Nature Accents, and Auto Build Level) stay hidden until opened. Menu width and row spacing adapt to the current viewport to reduce clipping on smaller Android screens.
