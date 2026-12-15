@@ -197,6 +197,54 @@ namespace featured_coach {
         return added;
     }
 
+    // Nature-only decoration pass: place a small number of cloud accents above
+    // populated level sections, rather than distributing them at fixed global fractions.
+    bool natureStyleIsSelected(Stats const& stats) {
+        if (g_manualStyleIndex != 0) return g_manualStyleIndex == 4;
+        auto styles = detectStyles(stats);
+        return !styles.empty() && styles.front().name == "Nature" &&
+            styles.front().score >= 18.f;
+    }
+
+    std::vector<CCPoint> natureAccentPositions(LevelEditorLayer* layer, Stats const& stats) {
+        std::vector<CCPoint> positions;
+        auto objects = layer ? layer->getAllObjects() : nullptr;
+        if (!objects || objects->count() == 0 || !natureStyleIsSelected(stats)) return positions;
+        float width = std::max(1.f, stats.maxX - stats.minX);
+        float sectionWidth = width / 8.f;
+        float accentY = stats.maxY + 75.f;
+        for (size_t section = 0; section < stats.sections.size() && positions.size() < 4; ++section) {
+            if (stats.sections[section] < 6) continue;
+            CCPoint candidate{
+                stats.minX + sectionWidth * (static_cast<float>(section) + .5f),
+                accentY + ((section % 2) ? 18.f : 0.f)
+            };
+            bool cloudNearby = false;
+            for (unsigned int i = 0; i < objects->count(); ++i) {
+                auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
+                if (!object || object->m_objectID != 129) continue;
+                float dx = object->getPositionX() - candidate.x;
+                float dy = object->getPositionY() - candidate.y;
+                if (dx * dx + dy * dy < 55.f * 55.f) {
+                    cloudNearby = true;
+                    break;
+                }
+            }
+            if (!cloudNearby) positions.push_back(candidate);
+        }
+        return positions;
+    }
+
+    int addNatureAccents(LevelEditorLayer* layer, Stats const& stats) {
+        if (!layer) return 0;
+        auto positions = natureAccentPositions(layer, stats);
+        int added = 0;
+        for (auto const& position : positions) {
+            if (layer->createObject(129, position, false)) ++added;
+        }
+        return added;
+    }
+
     Stats analyze(LevelEditorLayer* layer) {
         Stats s;
         auto objects = layer ? layer->getAllObjects() : nullptr;
@@ -992,6 +1040,7 @@ namespace featured_coach {
 
 static FLAlertLayer* g_pendingCleanupAlert = nullptr;
 static FLAlertLayer* g_pendingSkyAlert = nullptr;
+static FLAlertLayer* g_pendingNatureAlert = nullptr;
 
 class $modify(FeaturedCoachEditorUI, EditorUI) {
     bool init(LevelEditorLayer* layer) {
@@ -1050,6 +1099,18 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         styleButton->setID("featured-coach-style-override"_spr);
         styleButton->setPosition({0.f, -87.f});
         menu->addChild(styleButton);
+
+        auto natureTile = CCLayerColor::create({76, 132, 88, 245}, 120.f, 24.f);
+        auto natureLabel = CCLabelBMFont::create("NATURE STYLE ACCENTS", "bigFont.fnt");
+        natureLabel->setScale(.195f);
+        natureLabel->setPosition({60.f, 12.f});
+        natureTile->addChild(natureLabel);
+        auto natureButton = CCMenuItemSpriteExtra::create(
+            natureTile, this, menu_selector(FeaturedCoachEditorUI::onAutoNatureDecorate)
+        );
+        natureButton->setID("featured-coach-nature-accents"_spr);
+        natureButton->setPosition({0.f, -116.f});
+        menu->addChild(natureButton);
 
         this->addChild(menu, 10000);
         return true;
@@ -1117,6 +1178,17 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
                 "CLOSE"
             )->show();
         }
+        if (alert == g_pendingNatureAlert) {
+            g_pendingNatureAlert = nullptr;
+            if (!btn2) return;
+            auto stats = featured_coach::analyze(m_editorLayer);
+            int added = featured_coach::addNatureAccents(m_editorLayer, stats);
+            FLAlertLayer::create(
+                "FEATURED COACH — NATURE ACCENTS",
+                fmt::format("Added {} section-aware cloud accent(s). Each is a separate editor action; use Undo once per object to reverse the additions.", added),
+                "CLOSE"
+            )->show();
+        }
     }
 
     void onAutoDecorateSky(CCObject*) {
@@ -1145,6 +1217,40 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             320.f
         );
         g_pendingSkyAlert = alert;
+        alert->show();
+    }
+
+    void onAutoNatureDecorate(CCObject*) {
+        auto stats = featured_coach::analyze(m_editorLayer);
+        if (!featured_coach::natureStyleIsSelected(stats)) {
+            FLAlertLayer::create(
+                "FEATURED COACH — NATURE ACCENTS",
+                "This decoration pass is limited to the Nature profile. Select Nature with CYCLE LEVEL STYLE, or let Auto Detect identify Nature as the strongest palette style with a score of at least 18. It will not guess from weak or blended signals.",
+                "CLOSE"
+            )->show();
+            return;
+        }
+        auto positions = featured_coach::natureAccentPositions(m_editorLayer, stats);
+        if (positions.empty()) {
+            FLAlertLayer::create(
+                "FEATURED COACH — NATURE ACCENTS",
+                "No eligible section needs an accent. Sections need at least six scanned objects, and existing clouds near suggested positions are skipped.",
+                "CLOSE"
+            )->show();
+            return;
+        }
+        auto alert = FLAlertLayer::create(
+            this,
+            "FEATURED COACH — NATURE DECORATION PREVIEW",
+            fmt::format(
+                "Nature profile confirmed. Add up to {} cloud accents above populated level sections? The pass considers section density and skips positions near existing clouds. It does not inspect the actual scenery or player route. Make a backup first; use Undo once per added object to reverse it.",
+                positions.size()
+            ),
+            "CANCEL",
+            "ADD",
+            320.f
+        );
+        g_pendingNatureAlert = alert;
         alert->show();
     }
 
