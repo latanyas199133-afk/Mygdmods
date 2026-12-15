@@ -103,3 +103,9 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 - Added four rounds of iterative local refinement after initial candidate selection. The builder identifies complete contiguous hazard groups, tests small shifts within each group's existing pacing section, and keeps only score-improving changes.
 - Group shapes are preserved during mutation; shifts that leave the section bounds or collide with another hazard group are rejected.
 - This is a real local hill-climbing improvement pass, but it still uses heuristic scoring and does not simulate player movement, jump arcs, collisions, or actual playability.
+
+
+### v0.30.0
+- Improved Auto Build's layout reviewer to penalize hazard placements sharing a horizontal grid column with raised structures.
+- Local hazard-group refinement now rejects shifts that would move a spike group into a raised-structure column.
+- This is a conservative geometry-conflict check, not hitbox analysis, jump simulation, or proof of playability.
