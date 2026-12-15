@@ -811,13 +811,33 @@ namespace featured_coach {
         return score;
     }
 
+    // Repair exact same-type placements before scoring. This is deliberately
+    // conservative: it removes only identical object IDs at identical positions
+    // and never guesses whether different overlapping objects are intentional.
+    std::vector<BuildObject> repairAutoBuildPlan(std::vector<BuildObject> const& input) {
+        std::vector<BuildObject> repaired;
+        std::set<std::tuple<int, int, int>> seen;
+        repaired.reserve(input.size());
+        for (auto const& item : input) {
+            auto key = std::make_tuple(
+                item.objectID,
+                static_cast<int>(std::round(item.position.x * 10.f)),
+                static_cast<int>(std::round(item.position.y * 10.f))
+            );
+            if (seen.insert(key).second) repaired.push_back(item);
+        }
+        return repaired;
+    }
+
     std::vector<BuildObject> makeAutoBuildPlan() {
         std::random_device source;
         std::mt19937 rng(source());
         std::vector<BuildObject> best;
         float bestScore = -std::numeric_limits<float>::infinity();
-        for (int attempt = 0; attempt < 16; ++attempt) {
-            auto candidate = makeAutoBuildCandidate(rng);
+        // More candidates give the heuristic reviewer a wider pool of
+        // independently generated layouts to compare before building.
+        for (int attempt = 0; attempt < 48; ++attempt) {
+            auto candidate = repairAutoBuildPlan(makeAutoBuildCandidate(rng));
             float score = scoreAutoBuildPlan(candidate);
             if (score > bestScore) {
                 bestScore = score;
