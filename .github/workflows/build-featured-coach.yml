@@ -1,0 +1,33 @@
+name: Build Featured Coach Android64
+
+on:
+  push:
+    paths:
+      - "FeaturedCoach/**"
+      - ".github/workflows/build-featured-coach.yml"
+  pull_request:
+    paths:
+      - "FeaturedCoach/**"
+      - ".github/workflows/build-featured-coach.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build Geode mod for Android64
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          path: ./FeaturedCoach
+          sdk: given
+          build-config: Release
+          target: Android64
+      - name: Upload .geode package
+        uses: actions/upload-artifact@v4
+        with:
+          name: featured-coach-android64
+          if-no-files-found: error
+          path: |
+            FeaturedCoach/build/**/*.geode
