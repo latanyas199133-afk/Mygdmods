@@ -12,6 +12,28 @@
 using namespace geode::prelude;
 
 namespace featured_coach {
+    static int g_manualStyleIndex = 0;
+
+    std::vector<std::string> const& manualStyleOptions() {
+        static std::vector<std::string> const options = {
+            "AUTO DETECT", "Dark / Horror", "Glow", "Space", "Nature",
+            "Tech / Cyberpunk", "Hell", "Underwater", "Boss Fight",
+            "Dark + Glow", "Boss Fight + Hell"
+        };
+        return options;
+    }
+
+    std::string manualStyleName() {
+        auto const& options = manualStyleOptions();
+        int index = std::clamp(g_manualStyleIndex, 0, static_cast<int>(options.size()) - 1);
+        return options[index];
+    }
+
+    std::string cycleManualStyle() {
+        auto const& options = manualStyleOptions();
+        g_manualStyleIndex = (g_manualStyleIndex + 1) % static_cast<int>(options.size());
+        return manualStyleName();
+    }
     struct Stats {
         int objects = 0;
         int triggers = 0;
@@ -498,6 +520,12 @@ namespace featured_coach {
         auto styles = detectStyles(s);
         out += "\nDETECTED LEVEL STYLE — EXPERIMENTAL\n";
         out += "Multiple styles can overlap. Scores are heuristic evidence strengths, not probabilities or visual AI recognition. Palette scores are weighted by channel usage and current opacity.\n";
+        if (g_manualStyleIndex == 0) {
+            out += "CREATOR STYLE OVERRIDE: AUTO DETECT (no manual preference selected)\\n";
+        } else {
+            out += fmt::format("CREATOR STYLE OVERRIDE: {}\\n", manualStyleName());
+            out += "The override records the creator's intended theme; it does not prove automatic classification is correct.\\n";
+        }
         int shown = 0;
         for (auto const& style : styles) {
             if (style.score < 12.f || shown >= 5) continue;
@@ -826,10 +854,31 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         skyButton->setPosition({0.f, -58.f});
         menu->addChild(skyButton);
 
+        auto styleTile = CCLayerColor::create({105, 82, 145, 245}, 120.f, 24.f);
+        auto styleLabel = CCLabelBMFont::create("CYCLE LEVEL STYLE", "bigFont.fnt");
+        styleLabel->setScale(.205f);
+        styleLabel->setPosition({60.f, 12.f});
+        styleTile->addChild(styleLabel);
+        auto styleButton = CCMenuItemSpriteExtra::create(
+            styleTile, this, menu_selector(FeaturedCoachEditorUI::onCycleStyle)
+        );
+        styleButton->setID("featured-coach-style-override"_spr);
+        styleButton->setPosition({0.f, -87.f});
+        menu->addChild(styleButton);
+
         this->addChild(menu, 10000);
         return true;
     }
 
+
+    void onCycleStyle(CCObject*) {
+        auto selected = featured_coach::cycleManualStyle();
+        FLAlertLayer::create(
+            "FEATURED COACH — STYLE OVERRIDE",
+            fmt::format("Creator style preference set to: <cy>{}</c>. This setting is session-only. Run FEATURE COACH to see it included in the style report. Cycle again to choose another style or return to AUTO DETECT.", selected),
+            "CLOSE"
+        )->show();
+    }
 
     void onAutoFixDuplicates(CCObject*) {
         int count = featured_coach::countSafeDuplicateBlocks(m_editorLayer);
