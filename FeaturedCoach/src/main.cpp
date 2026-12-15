@@ -442,12 +442,12 @@ namespace featured_coach {
             } else if (base.empty() && detail.empty()) {
                 note = "no explicit base/detail channel refs";
             }
-            out += fmt::format("  {} | {} (top {}) | {} (top {}) | shared with previous: base {}, detail {} | {}\\n",
+            out += fmt::format("  {} | {} (top {}) | {} (top {}) | shared with previous: base {}, detail {} | {}\n",
                 i + 1, base.size(), baseId ? fmt::format("{}", baseId) : "-",
                 detail.size(), detailId ? fmt::format("{}", detailId) : "-",
                 sharedBase, sharedDetail, note);
         }
-        out += fmt::format("Adjacent sections with a base or detail channel break: {}\\n", abruptPaletteTransitions);
+        out += fmt::format("Adjacent sections with a base or detail channel break: {}\n", abruptPaletteTransitions);
 
         out += "\nMOST COMMON OBJECT TYPES\n";
         auto commonTypes = sortedCounts(s.objectTypes);
