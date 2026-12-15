@@ -132,15 +132,20 @@ namespace featured_coach {
         if (width < 180.f) fractions = {0.5f};
         else if (width < 360.f) fractions = {0.33f, 0.67f};
         else fractions = {0.2f, 0.5f, 0.8f};
-        for (float fraction : fractions) {
-            CCPoint candidate{minX + width * fraction, accentY};
+        for (size_t index = 0; index < fractions.size(); ++index) {
+            // Stagger the accents vertically to avoid a rigid, ruler-straight row.
+            const float heightOffsets[] = {0.f, 28.f, 12.f};
+            CCPoint candidate{
+                minX + width * fractions[index],
+                accentY + heightOffsets[index % 3]
+            };
             bool cloudNearby = false;
             for (unsigned int i = 0; i < objects->count(); ++i) {
                 auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
                 if (!object || object->m_objectID != 129) continue; // Medium Cloud decoration
                 const float dx = object->getPositionX() - candidate.x;
                 const float dy = object->getPositionY() - candidate.y;
-                if (dx * dx + dy * dy < 45.f * 45.f) {
+                if (dx * dx + dy * dy < 55.f * 55.f) {
                     cloudNearby = true;
                     break;
                 }
@@ -576,7 +581,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 
         auto message = fmt::format(
             "DECORATION PREVIEW\n\n"
-            "Featured Coach can add {} Medium Cloud decoration object(s) above the current highest level object, spaced across the level. Existing clouds near those positions will be left alone.\n\n"
+            "Featured Coach can add {} Medium Cloud decoration object(s) above the current highest level object, spaced across the level with staggered heights for a less rigid layout. Existing clouds near those positions will be left alone.\n\n"
             "These are decorative objects, not gameplay fixes. Check that the placement fits your level's art style. Make a backup first. Each added object is recorded as a normal editor action, so use Undo once per cloud if you want to reverse it. Add them now?",
             positions.size()
         );
