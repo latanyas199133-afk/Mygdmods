@@ -453,7 +453,8 @@ namespace featured_coach {
     }
 }
 
-static FLAlertLayer* g_pendingCleanupAlert = nullptr;\nstatic FLAlertLayer* g_pendingSkyAlert = nullptr;
+static FLAlertLayer* g_pendingCleanupAlert = nullptr;
+static FLAlertLayer* g_pendingSkyAlert = nullptr;
 
 class $modify(FeaturedCoachEditorUI, EditorUI) {
     bool init(LevelEditorLayer* layer) {
