@@ -1,6 +1,6 @@
 # Featured Coach
 
-An editor-side structural audit and early automatic-improvement tool for Geometry Dash creators.
+An editor-side structural and palette coach for Geometry Dash, with experimental automatic editing and a first procedural auto-build action.
 
 ## Compatibility
 
@@ -11,48 +11,54 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 ## Use
 
 1. Install the `.geode` package with Geode.
-2. Open an editable level in the editor.
-3. Tap **FEATURE COACH** near the upper-right corner to run the audit.
-4. Use **AUTO FIX DUPLICATES** to review and confirm conservative duplicate-block cleanup.
-5. Use **AUTO ADD SKY ACCENTS** to preview and optionally add cloud decorations above the level's highest object.
-6. Review the result and playtest your edits.
+2. Open the Geometry Dash editor.
+3. Tap **FEATURE COACH** to run the full audit.
+4. Use **CYCLE LEVEL STYLE** to choose Auto Detect or a creator style profile.
+5. Use **AUTO BUILD STARTER** only in an empty editor to create a starter lane.
+6. Review every automatic edit and playtest the level.
 
-## Current audit (v0.8.7) 
+## Analysis and coaching
 
-The palette audit reports target-color references plus separate base-color and detail-color channel usage in the on-screen report. It inventories channel IDs; it does not read final rendered RGB values or automatically recolor the level.
+The report includes:
 
-- Total object count and horizontal/vertical level span.
-- Object density across eight horizontal segments.
-- Per-segment block, standard-spike, and trigger-flagged-object counts.
-- Per-section distinct object-type counts and coaching notes for object-heavy sections that use very few types.
-- Warnings for unusually dense, sparse, or trigger-heavy sections.
-- Neighboring segment density-change checks to flag possible pacing discontinuities.
-- Near-identical object-position detection (objects within the same 2-unit position bucket).
-- Trigger-flagged objects and effect-trigger object ID inventory.
-- Group assignment inventory and missing direct trigger target-group checks, including reference counts.
-- Object ID inventory, non-default target-color references, and separate base/detail palette-channel usage.
-- Section-by-section base/detail channel diversity, exact counts of channels shared with the previous segment, and adjacent-section palette-break checks. A channel break is a review prompt, not proof of a bad transition.
+- Object count and horizontal/vertical level span.
+- Object density across eight horizontal sections.
+- Per-section block, standard-spike, trigger, and object-type counts.
+- Density and pacing warnings, plus trigger/group and missing-target checks.
+- Near-identical placement and exact serialized duplicate-block detection.
+- Base, detail, and target color-channel inventories.
+- Current resolved RGB values and opacity for referenced channels.
+- Per-section palette continuity and experimental palette-based style hints.
+- Whole-level style suggestions for Dark/Horror, Glow, Space, Nature, Tech/Cyberpunk, Hell, Underwater, and a weak Possible Boss Fight structural hint.
+- Blended style profiles when two palette signals are both strong.
+- Persistent creator style override.
 
-- Current editor color snapshot: resolves referenced target/base/detail channels to their current RGB hex values using the editor's active color state. Trigger-driven or animated changes can differ during gameplay, so this is a snapshot rather than a full animation preview.
-- Active channel opacity is now included alongside each resolved RGB hex value, helping distinguish a vivid color from a partially transparent one. This remains a current-state snapshot, not a gameplay animation preview.
-- The section palette table now also lists the top two currently resolved base/detail channel colors and opacity values for each segment, making the global color snapshot useful when comparing individual sections. Animated trigger changes can still differ during play.
-- A base/detail readability audit now counts objects that use both explicit channels and flags pairs whose current resolved colors have similar relative brightness. It is a review hint only; opacity, background, texture, and in-game trigger animation can change perceived readability.
-- Exact serialized-data duplicate detection for ungrouped standard blocks.
-- Coaching notes based on the structural scan.
+The style classifier uses editor object and color data. It does not recognize screenshots, background art, custom sprites, scenery, or actual boss behavior. Boss Fight is not automatically selected from weak structural hints; the creator must explicitly choose that profile.
 
-## Automatic cleanup
+## Automatic editing
 
-- **AUTO FIX DUPLICATES** checks for exact duplicate plain standard blocks (object ID 1) with identical full serialized object data from Geometry Dash's own object serializer.
-- It skips grouped blocks, linked-group blocks, and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path.
-- Back up the level first and inspect the result. Identical copies can still be intentional decoration layering; undo behavior must be verified in-game.
+### AUTO FIX DUPLICATES
 
-## First automatic decoration action (v0.8.7)
+Checks for exact duplicate plain standard blocks (object ID 1) with identical full serialized object data. It skips grouped, linked-group, and trigger objects and asks for confirmation before deletion. Identical copies can still be intentional layering.
 
-- **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced, staggered-height positions above the highest non-cloud object in the level.
-- Existing clouds close to a planned position are skipped. Existing cloud accents are excluded from the bounds calculation, preventing repeated use from drifting the next set progressively higher.
-- A confirmation dialog describes the planned change before anything is added. Each created object uses Geometry Dash's normal editor object-creation path with undo recording enabled; use Undo once per added cloud to reverse it.
-- Back up the level first and inspect the placement. This is a simple first decoration preset, not style-aware AI placement or an on-canvas ghost preview. The placement uses a simple geometric pattern; it does not infer a level theme or palette.
+### AUTO ADD SKY ACCENTS
 
-## Limitations
+Adds up to three Medium Cloud decoration objects (object ID 129) above the level, skipping nearby existing clouds. This is a generic geometric decoration preset, not theme recognition.
 
-This is an early editor assistant, not a fully autonomous AI level creator. The scan cannot judge rendered decoration quality, gameplay fairness, music sync, originality, visual polish, or fun. The sky accent preset does not understand the level's theme or palette. The mod does not predict or guarantee a Featured rating. Playtest the level and get human feedback.
+### NATURE STYLE ACCENTS
+
+Adds up to four cloud accents above populated sections when Nature is explicitly selected or confidently detected from palette data. Placement uses each section's local object height and skips nearby clouds. It does not inspect scenery or the player's route.
+
+### AUTO BUILD STARTER — first procedural builder pass
+
+Runs only when the editor contains no placed objects other than a normal Start Position marker. After confirmation, it creates:
+
+- 48 standard ground blocks (object ID 1).
+- Four widely spaced single-spike hazards (object ID 8).
+- A clear runway at the beginning and end.
+
+This is a deterministic starter template, not a full level generator. It does not yet create complete themed decoration, sync to music, evaluate physics, or iteratively improve its own layout. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
+
+## Important limitations
+
+Featured Coach is still an experimental editor assistant, not a fully autonomous AI creator. It cannot reliably judge gameplay fairness, actual jump timing, hitbox interactions, music sync, decoration quality, originality, or fun. The procedural starter has not been validated through in-game playtesting. No tool can guarantee a Featured rating. Review and playtest all generated content.
