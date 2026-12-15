@@ -875,6 +875,8 @@ namespace featured_coach {
         return repaired;
     }
 
+    std::vector<BuildObject> repairAutoBuildPlan(std::vector<BuildObject> const& input);
+
     // Iterative local refinement: identify complete contiguous spike groups,
     // try small horizontal shifts within their original pacing section, and keep
     // a mutation only when the same heuristic reviewer scores it higher.
