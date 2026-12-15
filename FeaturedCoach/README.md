@@ -15,7 +15,7 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 3. Tap **FEATURE COACH** near the upper-right corner.
 4. Review the report and use the notes as a checklist while revising and playtesting.
 
-## Current audit (v0.6.0)
+## Current audit (v0.7.0)
 
 - Total object count and horizontal/vertical level span.
 - Object density across eight horizontal segments.
@@ -28,8 +28,14 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 - Object ID inventory and non-default color-channel usage.
 - Coaching notes based on the structural scan.
 
+## First automatic improvement (v0.7.0)
+
+- **AUTO FIX DUPLICATES** checks for exact duplicate plain standard blocks (object ID 1) with matching position, rotation, scale, flip state, and target color channel.
+- It skips grouped blocks and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path so undo history can be retained where supported.
+- This is deliberately conservative: it does not delete spikes, decorations, triggers, or objects that merely look close together.
+
 ## Limitations
 
-This is a structural audit, not an AI that sees or plays the level. Position overlap and density checks are review prompts, not proof of a bug or quality issue. Intentional decoration layering can create co-located objects. The group-target check only detects direct references and may flag intentional indirect trigger setups.
+This is a structural audit with one conservative automatic cleanup action, not an AI that sees or plays the level. Position overlap and density checks are review prompts, not proof of a bug or quality issue. Intentional decoration layering can create co-located objects. The group-target check only detects direct references and may flag intentional indirect trigger setups.
 
 It cannot judge rendered decoration quality, gameplay fairness, music sync, originality, visual polish, or fun. It does not predict or guarantee a Featured rating. Playtest the level and get human feedback.
