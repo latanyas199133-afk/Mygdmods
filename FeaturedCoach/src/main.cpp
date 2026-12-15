@@ -27,12 +27,16 @@ namespace featured_coach {
         float minY = 0.f;
         float maxY = 0.f;
         std::array<int, 8> sections{};
+        std::array<int, 8> sectionTriggers{};
+        std::array<int, 8> sectionSpikes{};
+        std::array<int, 8> sectionBlocks{};
         std::map<int, int> objectTypes;
         std::map<int, int> groups;
         std::map<int, int> triggerTypes;
         std::map<int, int> colorChannels;
         std::set<int> assignedGroups;
         std::set<int> missingTargets;
+        std::map<int, int> missingTargetUses;
     };
 
     template <class Map>
@@ -108,6 +112,9 @@ namespace featured_coach {
                 (object->getPositionX() - s.minX) / width * 8.f, 0.f, 7.f
             ));
             ++s.sections[static_cast<size_t>(section)];
+            if (object->m_isTrigger) ++s.sectionTriggers[static_cast<size_t>(section)];
+            if (object->m_objectID == 8) ++s.sectionSpikes[static_cast<size_t>(section)];
+            if (object->m_objectID == 1) ++s.sectionBlocks[static_cast<size_t>(section)];
         }
 
         // Check trigger targets only after the complete set of assigned groups is known.
@@ -115,7 +122,10 @@ namespace featured_coach {
             auto effect = typeinfo_cast<EffectGameObject*>(objects->objectAtIndex(i));
             if (!effect) continue;
             int target = effect->m_targetGroupID;
-            if (target > 0 && !s.assignedGroups.count(target)) s.missingTargets.insert(target);
+            if (target > 0 && !s.assignedGroups.count(target)) {
+                s.missingTargets.insert(target);
+                ++s.missingTargetUses[target];
+            }
         }
         s.missingTargetCount = static_cast<int>(s.missingTargets.size());
         return s;
@@ -181,6 +191,17 @@ namespace featured_coach {
             out += fmt::format("  {}: {:>5}  {}\n", i + 1, s.sections[i], std::string(bars, '#'));
         }
 
+        out += "\nSEGMENT-BY-SEGMENT REVIEW (left to right)\n";
+        out += "Segment | Objects | Blocks | Spikes | Triggers | Review hint\n";
+        for (size_t i = 0; i < s.sections.size(); ++i) {
+            float share = 100.f * s.sections[i] / std::max(1, maxSection);
+            char const* hint = "balanced count";
+            if (s.sections[i] == 0) hint = "empty in object data";
+            else if (share >= 85.f) hint = "dense; inspect readability";
+            else if (s.sections[i] < average * .25f) hint = "sparse; check pacing";
+            else if (s.sectionTriggers[i] > s.sections[i] * .35f) hint = "trigger-heavy; test visibility";
+            out += fmt::format("  {} | {} | {} | {} | {} | {}\\n", i + 1, s.sections[i], s.sectionBlocks[i], s.sectionSpikes[i], s.sectionTriggers[i], hint);
+        }
         out += "\nTRIGGER & GROUP AUDIT\n";
         out += fmt::format("Unique assigned Group IDs: {}\n", s.assignedGroups.size());
         out += fmt::format("Trigger target IDs with no matching assigned group: {}\n", s.missingTargets.size());
@@ -189,7 +210,7 @@ namespace featured_coach {
             int shown = 0;
             for (int id : s.missingTargets) {
                 if (shown++ == 12) { out += "..."; break; }
-                out += fmt::format("{} ", id);
+                out += fmt::format("{} ({} trigger refs) ", id, s.missingTargetUses[id]);
             }
             out += "\n";
         }
@@ -219,6 +240,13 @@ namespace featured_coach {
             out += "- Density changes noticeably between sections. Playtest transitions between busy and quiet areas; use intentional pacing rather than filling every gap.\n";
         } else {
             out += "- The horizontal object distribution is fairly consistent. Check that visual rhythm still changes intentionally with the music and gameplay.\n";
+        }
+        bool triggerHotspot = false;
+        for (size_t i = 0; i < s.sections.size(); ++i) {
+            if (s.sectionTriggers[i] >= 4 && s.sectionTriggers[i] > s.triggers / 3) triggerHotspot = true;
+        }
+        if (triggerHotspot) {
+            out += "- One segment contains a large share of the level's trigger objects. Play through that segment with effects enabled and disabled to check for visual clutter or obscured hazards.\\n";
         }
         if (s.missingTargetCount > 0) {
             out += "- Some effect triggers target Group IDs that are not assigned to any object in the scan. Verify each ID; some setups intentionally use indirect trigger chains.\n";
