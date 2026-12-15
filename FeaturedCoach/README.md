@@ -63,6 +63,10 @@ Runs only when the editor contains no placed objects other than a normal Start P
 
 The generator makes its own layout decisions; there are no user-selectable hazard presets. It currently uses standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. Before placing anything, it generates 48 candidate layouts and selects one using heuristic checks for hazard-group spacing, distribution across the level, and the amount of raised structure. This is automatic self-review and candidate selection, not machine learning, not a physics simulator, and not proof that every jump is possible. It is not yet a full themed boss-fight creator. It does not yet synchronize to music or validate jump trajectories and hitboxes. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
 
+## Popup layout
+
+Information popups now use a screen-adaptive Geode popup with wrapped text inside a vertically scrollable area. This includes the full level audit and the short result/help messages shown after menu actions. Confirmation dialogs are still using the game's standard alert layer.
+
 ## Important limitations
 
 Featured Coach is still an experimental editor assistant, not a fully autonomous AI creator. It cannot reliably judge gameplay fairness, actual jump timing, hitbox interactions, music sync, decoration quality, originality, or fun. The procedural starter has not been validated through in-game playtesting. No tool can guarantee a Featured rating. Review and playtest all generated content.
