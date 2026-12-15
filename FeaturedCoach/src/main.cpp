@@ -1215,7 +1215,8 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         buildModeLabel->setPosition({60.f, 12.f});
         buildModeTile->addChild(buildModeLabel);
         auto buildModeButton = CCMenuItemSpriteExtra::create(
-            buildModeTile, this, menu_selector(FeaturedCoachEditorUI::onCycleBuildPattern)\n        );
+            buildModeTile, this, menu_selector(FeaturedCoachEditorUI::onCycleBuildPattern)
+        );
         buildModeButton->setID("featured-coach-build-pattern"_spr);
         buildModeButton->setPosition({0.f, -174.f});
         menu->addChild(buildModeButton);
