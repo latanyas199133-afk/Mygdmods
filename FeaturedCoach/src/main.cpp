@@ -1280,6 +1280,53 @@ namespace featured_coach {
         return improved;
     }
 
+    // Rebuild an entire weak pacing section using independently generated
+    // feature decisions from a fresh candidate. The ground lane is preserved;
+    // only spikes and raised blocks in the target section are replaced. The
+    // full-level reviewer decides whether the rebuilt section is actually better.
+    std::vector<BuildObject> rebuildWeakSection(
+        std::vector<BuildObject> best,
+        std::vector<std::vector<int>> const& hazardGroups,
+        std::mt19937& rng
+    ) {
+        constexpr float startX = 150.f;
+        constexpr float grid = 30.f;
+        constexpr int levelLength = 112;
+        int section = weakestRefinableSection(best, hazardGroups);
+        if (section < 0) return best;
+
+        float bestScore = scoreAutoBuildPlan(best);
+        std::vector<BuildObject> improved = best;
+        // A small set of fresh section proposals avoids turning this into an
+        // expensive brute-force search while allowing the section to be remade.
+        for (int attempt = 0; attempt < 16; ++attempt) {
+            auto proposal = makeAutoBuildCandidate(rng);
+            std::vector<BuildObject> candidate;
+            candidate.reserve(best.size() + 12);
+            for (auto const& item : best) {
+                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                int itemSection = std::clamp(block * 8 / levelLength, 0, 7);
+                bool replaceableFeature = itemSection == section &&
+                    (item.objectID == 8 || (item.objectID == 1 && item.position.y > 15.f));
+                if (!replaceableFeature) candidate.push_back(item);
+            }
+            for (auto const& item : proposal) {
+                if (item.objectID != 8 && !(item.objectID == 1 && item.position.y > 15.f)) continue;
+                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                if (std::clamp(block * 8 / levelLength, 0, 7) == section) {
+                    candidate.push_back(item);
+                }
+            }
+            candidate = repairAutoBuildPlan(candidate);
+            float score = scoreAutoBuildPlan(candidate);
+            if (score > bestScore) {
+                bestScore = score;
+                improved = std::move(candidate);
+            }
+        }
+        return improved;
+    }
+
     std::vector<BuildObject> makeAutoBuildPlan() {
         std::random_device source;
         std::mt19937 rng(source());
@@ -1319,6 +1366,9 @@ namespace featured_coach {
         // Finally, test whole-feature silhouette replacements in the weakest
         // refinable section. Keep the original unless a variant scores better.
         best = rebuildWeakSectionFeature(std::move(best), finalGroups);
+        // Finish with whole-section alternatives: retain a rebuilt section only
+        // when it improves the score of the complete level.
+        best = rebuildWeakSection(std::move(best), finalGroups, rng);
         return best;
     }
 
