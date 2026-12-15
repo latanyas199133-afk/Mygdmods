@@ -58,7 +58,7 @@ Runs only when the editor contains no placed objects other than a normal Start P
 - Raised block steps, short elevated platforms, and overhead block motifs.
 - Style-dependent accents: Nature adds cloud objects; other styles add restrained raised block motifs.
 
-The generator makes its own layout decisions; there are no user-selectable hazard presets. It currently uses standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. It is a first procedural generation pass—not an AI that learns the editor, not a full themed boss-fight creator, and not physics-validated. It does not yet synchronize to music or automatically evaluate and revise its own output. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
+The generator makes its own layout decisions; there are no user-selectable hazard presets. It currently uses standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. Before placing anything, it generates 16 candidate layouts and selects one using heuristic checks for hazard-group spacing, distribution across the level, and the amount of raised structure. This is automatic self-review and candidate selection, not machine learning, not a physics simulator, and not proof that every jump is possible. It is not yet a full themed boss-fight creator. It does not yet synchronize to music or validate jump trajectories and hitboxes. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
 
 ## Important limitations
 
