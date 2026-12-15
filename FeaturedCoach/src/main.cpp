@@ -600,7 +600,7 @@ namespace featured_coach {
             case 8:
                 out += "- BOSS FIGHT: make attack tells, safe zones, and phase changes unmistakable before increasing visual intensity.\n";
                 out += "- Keep the boss readable during attacks; test each phase for fair reaction time and effects that may hide collision hazards.\n";
-                out += "- This is a creator-selected theme, not automatic confirmation that boss mechanics exist.\n";
+                out += "- Trigger/group patterns are only weak structural clues; they do not confirm that actual boss mechanics exist.\n";
                 break;
             case 9:
                 out += "- DARK + GLOW: use glow as a deliberate navigation and attack cue against dark negative space; keep secondary decoration subdued.\n";
