@@ -626,10 +626,34 @@ namespace featured_coach {
             plan.push_back({1, {x, groundY}});
         }
 
-        int cursor = 7;
-        while (cursor < length - 8) {
-            int type = feature(rng);
+        // Eight intentional pacing sections: gentle opening, gradual ramp,
+        // varied middle, recovery, harder build, variation, climax, and cooldown.
+        // The random choices are made independently inside each section; these
+        // weights guide pacing rather than selecting a fixed layout/pattern.
+        const std::array<std::array<int, 6>, 8> sectionWeights{{
+            {{42, 4, 18, 20, 0, 16}},
+            {{25, 12, 20, 16, 8, 19}},
+            {{18, 18, 18, 16, 14, 16}},
+            {{48, 3, 18, 18, 0, 13}},
+            {{12, 20, 18, 12, 22, 16}},
+            {{20, 14, 22, 18, 12, 14}},
+            {{8, 24, 16, 12, 28, 12}},
+            {{38, 5, 20, 20, 2, 15}}
+        }};
+
+        int cursor = 10;
+        while (cursor < length - 12) {
+            int section = std::clamp(cursor * 8 / length, 0, 7);
+            std::discrete_distribution<int> chooseFeature(
+                sectionWeights[static_cast<size_t>(section)].begin(),
+                sectionWeights[static_cast<size_t>(section)].end()
+            );
+            int type = chooseFeature(rng);
             int spacing = segmentLength(rng);
+            // Busy sections receive slightly more breathing room after a
+            // double hazard; recovery sections intentionally spread features.
+            if (section == 0 || section == 3 || section == 7) spacing += 2;
+            if (section == 6) spacing = std::max(7, spacing - 1);
             float x = startX + static_cast<float>(cursor) * grid;
             if (type == 0 || type == 1) {
                 plan.push_back({8, {x, groundY + grid}});
@@ -676,12 +700,18 @@ namespace featured_coach {
         constexpr float grid = 30.f;
         std::vector<int> hazardBlocks;
         int elevatedBlocks = 0;
+        std::array<std::array<int, 6>, 8> sectionFeatures{};
         for (auto const& item : plan) {
+            int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+            int section = std::clamp(block * 8 / 112, 0, 7);
             if (item.objectID == 8) {
-                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
                 hazardBlocks.push_back(block);
+                int groupType = 0;
+                ++sectionFeatures[static_cast<size_t>(section)][static_cast<size_t>(groupType)];
             } else if (item.objectID == 1 && item.position.y > 15.f) {
                 ++elevatedBlocks;
+                int shapeType = item.position.y >= 105.f ? 3 : 2;
+                ++sectionFeatures[static_cast<size_t>(section)][static_cast<size_t>(shapeType)];
             }
         }
         std::sort(hazardBlocks.begin(), hazardBlocks.end());
@@ -709,6 +739,28 @@ namespace featured_coach {
             else score -= 1.f;
         }
         score += 12.f - std::abs(elevatedBlocks - 10) * 0.8f;
+
+        // Reward sections that contain more than one kind of gameplay feature,
+        // while keeping the opening/recovery/finale less crowded.
+        for (size_t section = 0; section < sectionFeatures.size(); ++section) {
+            int featureKinds = 0;
+            int featureCount = 0;
+            for (int count : sectionFeatures[section]) {
+                if (count > 0) ++featureKinds;
+                featureCount += count;
+            }
+            if (featureKinds >= 2) score += 2.5f;
+            if (featureCount > 7) score -= static_cast<float>(featureCount - 7) * 1.5f;
+            if ((section == 0 || section == 3 || section == 7) && featureCount > 5) {
+                score -= static_cast<float>(featureCount - 5) * 2.f;
+            }
+        }
+        // Keep the first and final stretch clear so the player has time to
+        // enter/exit the sequence rather than meeting an immediate hazard.
+        for (int block : hazardGroupStarts) {
+            if (block < 8) score -= 10.f;
+            if (block > 103) score -= 10.f;
+        }
         return score;
     }
 
