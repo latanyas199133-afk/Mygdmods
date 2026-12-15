@@ -6,7 +6,6 @@
 #include <map>
 #include <set>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 using namespace geode::prelude;
@@ -18,7 +17,6 @@ namespace featured_coach {
         int groupedObjects = 0;
         int spikes = 0;
         int blocks = 0;
-        int decorations = 0;
         int ungroupedTriggers = 0;
         int effectObjects = 0;
         int missingTargetCount = 0;
@@ -133,7 +131,8 @@ namespace featured_coach {
             }
         }
         s.missingTargetCount = static_cast<int>(s.missingTargets.size());
-        for (auto const& [position, count] : positionBuckets) {
+        for (auto const& entry : positionBuckets) {
+            int count = entry.second;
             if (count > 1) {
                 s.coLocatedObjects += count - 1;
                 ++s.crowdedPositions;
