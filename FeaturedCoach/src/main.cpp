@@ -533,12 +533,29 @@ namespace featured_coach {
         if (!objects || objects->count() == 0 || !natureStyleIsSelected(stats)) return positions;
         float width = std::max(1.f, stats.maxX - stats.minX);
         float sectionWidth = width / 8.f;
-        float accentY = stats.maxY + 75.f;
+        std::array<float, 8> sectionTopY;
+        sectionTopY.fill(stats.minY);
+        std::array<bool, 8> hasSectionObject{};
+        // Anchor each accent to the local section height instead of the level-wide
+        // maximum, so a tall structure in one segment does not leave every cloud
+        // floating far above unrelated, lower sections.
+        for (unsigned int i = 0; i < objects->count(); ++i) {
+            auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
+            if (!object) continue;
+            int section = static_cast<int>(std::clamp(
+                (object->getPositionX() - stats.minX) / width * 8.f, 0.f, 7.f
+            ));
+            size_t index = static_cast<size_t>(section);
+            sectionTopY[index] = hasSectionObject[index]
+                ? std::max(sectionTopY[index], object->getPositionY())
+                : object->getPositionY();
+            hasSectionObject[index] = true;
+        }
         for (size_t section = 0; section < stats.sections.size() && positions.size() < 4; ++section) {
-            if (stats.sections[section] < 6) continue;
+            if (stats.sections[section] < 6 || !hasSectionObject[section]) continue;
             CCPoint candidate{
                 stats.minX + sectionWidth * (static_cast<float>(section) + .5f),
-                accentY + ((section % 2) ? 18.f : 0.f)
+                sectionTopY[section] + 75.f + ((section % 2) ? 18.f : 0.f)
             };
             bool cloudNearby = false;
             for (unsigned int i = 0; i < objects->count(); ++i) {
