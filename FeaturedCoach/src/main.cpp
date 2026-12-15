@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <random>
 #include <set>
 #include <string>
 #include <tuple>
@@ -13,7 +14,6 @@ using namespace geode::prelude;
 
 namespace featured_coach {
     static int g_manualStyleIndex = 0;
-    static int g_buildPatternIndex = 0;
 
     std::vector<std::string> const& manualStyleOptions() {
         static std::vector<std::string> const options = {
@@ -605,54 +605,84 @@ namespace featured_coach {
         return true;
     }
 
-    std::vector<std::string> const& buildPatternOptions() {
-        static std::vector<std::string> const options = {
-            "CALM", "FLOW", "RHYTHM"
-        };
-        return options;
-    }
-
-    std::string buildPatternName() {
-        auto const& options = buildPatternOptions();
-        int index = std::clamp(g_buildPatternIndex, 0, static_cast<int>(options.size()) - 1);
-        return options[index];
-    }
-
-    std::string cycleBuildPattern() {
-        auto const& options = buildPatternOptions();
-        g_buildPatternIndex = (g_buildPatternIndex + 1) % static_cast<int>(options.size());
-        return buildPatternName();
-    }
-
-    std::vector<BuildObject> makeStarterBuildPlan() {
+    // Generate a fresh, varied starter level on each build. The generator keeps
+    // a continuous floor for a safer first pass, then varies hazard groupings,
+    // raised block formations, and section pacing. It is procedural, not AI or
+    // physics-validated; all object IDs used here are standard GD objects.
+    std::vector<BuildObject> makeAutoBuildPlan() {
         std::vector<BuildObject> plan;
-        constexpr int groundBlocks = 48;
+        constexpr int length = 112;
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
         constexpr float groundY = 15.f;
 
-        // Three deterministic hazard rhythms change the gameplay spacing while
-        // keeping each obstacle a single standard spike and preserving runways.
-        std::vector<int> hazardBlocks;
-        switch (std::clamp(g_buildPatternIndex, 0, 2)) {
-            case 1: hazardBlocks = {6, 13, 20, 27, 34, 41}; break;
-            case 2: hazardBlocks = {7, 16, 25, 34, 42}; break;
-            default: hazardBlocks = {8, 18, 29, 40}; break;
-        }
+        std::random_device source;
+        std::mt19937 rng(source());
+        std::uniform_int_distribution<int> segmentLength(8, 14);
+        std::uniform_int_distribution<int> feature(0, 5);
+        std::uniform_int_distribution<int> decoration(0, 3);
 
-        for (int block = 0; block < groundBlocks; ++block) {
+        for (int block = 0; block < length; ++block) {
             float x = startX + static_cast<float>(block) * grid;
             plan.push_back({1, {x, groundY}});
-            if (std::find(hazardBlocks.begin(), hazardBlocks.end(), block) != hazardBlocks.end()) {
+        }
+
+        int cursor = 7;
+        while (cursor < length - 8) {
+            int type = feature(rng);
+            int spacing = segmentLength(rng);
+            float x = startX + static_cast<float>(cursor) * grid;
+            if (type == 0 || type == 1) {
+                // Single and paired spike challenges, separated by runways.
                 plan.push_back({8, {x, groundY + grid}});
+                if (type == 1 && cursor + 1 < length - 5) {
+                    plan.push_back({8, {x + grid, groundY + grid}});
+                    spacing = std::max(spacing, 11);
+                }
+            } else if (type == 2) {
+                // Short raised block steps create a different silhouette while
+                // leaving the main floor intact.
+                plan.push_back({1, {x, groundY + grid}});
+                plan.push_back({1, {x + grid, groundY + grid * 2.f}});
+                plan.push_back({1, {x + grid * 2.f, groundY + grid}});
+            } else if (type == 3) {
+                // A short raised platform section.
+                for (int step = 0; step < 3; ++step) {
+                    plan.push_back({1, {x + static_cast<float>(step) * grid, groundY + grid * 2.f}});
+                }
+            } else if (type == 4) {
+                // A brief double-spike followed by a longer recovery runway.
+                plan.push_back({8, {x, groundY + grid}});
+                plan.push_back({8, {x + grid, groundY + grid}});
+                spacing = std::max(spacing, 13);
+            } else {
+                // A single hazard with a small overhead block motif.
+                plan.push_back({8, {x, groundY + grid}});
+                plan.push_back({1, {x + grid * 2.f, groundY + grid * 3.f}});
+            }
+            cursor += spacing;
+        }
+
+        // Style-aware accents: Nature gets a few clouds; other styles get a
+        // restrained set of raised block motifs. No unverified custom IDs.
+        if (g_manualStyleIndex == 4) {
+            for (int section = 1; section <= 4; ++section) {
+                float x = startX + static_cast<float>(section * 22) * grid;
+                plan.push_back({129, {x, groundY + 180.f + static_cast<float>(decoration(rng)) * 12.f}});
+            }
+        } else {
+            for (int section = 1; section <= 4; ++section) {
+                float x = startX + static_cast<float>(section * 22) * grid;
+                plan.push_back({1, {x, groundY + grid * 3.f}});
+                plan.push_back({1, {x + grid, groundY + grid * 3.f}});
             }
         }
         return plan;
     }
 
-    int addStarterBuild(LevelEditorLayer* layer) {
+    int addAutoBuild(LevelEditorLayer* layer) {
         if (!layer || !editorIsEmptyForAutoBuild(layer)) return 0;
-        auto plan = makeStarterBuildPlan();
+        auto plan = makeAutoBuildPlan();
         int added = 0;
         for (auto const& item : plan) {
             if (layer->createObject(item.objectID, item.position, false)) ++added;
@@ -1209,27 +1239,15 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         natureButton->setPosition({0.f, -116.f});
         menu->addChild(natureButton);
 
-        auto buildModeTile = CCLayerColor::create({115, 95, 62, 245}, 120.f, 24.f);
-        auto buildModeLabel = CCLabelBMFont::create("CYCLE BUILD PATTERN", "bigFont.fnt");
-        buildModeLabel->setScale(.195f);
-        buildModeLabel->setPosition({60.f, 12.f});
-        buildModeTile->addChild(buildModeLabel);
-        auto buildModeButton = CCMenuItemSpriteExtra::create(
-            buildModeTile, this, menu_selector(FeaturedCoachEditorUI::onCycleBuildPattern)
-        );
-        buildModeButton->setID("featured-coach-build-pattern"_spr);
-        buildModeButton->setPosition({0.f, -174.f});
-        menu->addChild(buildModeButton);
-
         auto buildTile = CCLayerColor::create({174, 91, 58, 245}, 120.f, 24.f);
-        auto buildLabel = CCLabelBMFont::create("AUTO BUILD STARTER", "bigFont.fnt");
+        auto buildLabel = CCLabelBMFont::create("AUTO BUILD FULL LEVEL", "bigFont.fnt");
         buildLabel->setScale(.205f);
         buildLabel->setPosition({60.f, 12.f});
         buildTile->addChild(buildLabel);
         auto buildButton = CCMenuItemSpriteExtra::create(
-            buildTile, this, menu_selector(FeaturedCoachEditorUI::onAutoBuildStarter)
+            buildTile, this, menu_selector(FeaturedCoachEditorUI::onAutoBuild)
         );
-        buildButton->setID("featured-coach-auto-build-starter"_spr);
+        buildButton->setID("featured-coach-auto-build"_spr);
         buildButton->setPosition({0.f, -145.f});
         menu->addChild(buildButton);
 
@@ -1322,27 +1340,17 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
                 )->show();
                 return;
             }
-            int added = featured_coach::addStarterBuild(m_editorLayer);
+            int added = featured_coach::addAutoBuild(m_editorLayer);
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO BUILD",
-                fmt::format("Placed {} objects using the {} pattern. This is a procedural ground-lane template with single-spike hazards; it is not yet a full style-aware level generator or physics-verified layout. Each object is a separate editor action; use Undo once per object to reverse it.", added, featured_coach::buildPatternName()),
+                fmt::format("Generated {} objects. The level includes automatically varied hazard groups, raised block formations, and style-based accents. It is still experimental and not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added),
                 "CLOSE"
             )->show();
             return;
         }
     }
 
-    void onCycleBuildPattern(CCObject*) {
-        auto selected = featured_coach::cycleBuildPattern();
-        Mod::get()->setSavedValue<int>("build-pattern-index", featured_coach::g_buildPatternIndex);
-        FLAlertLayer::create(
-            "FEATURED COACH — BUILD PATTERN",
-            fmt::format("Auto-build pattern set to <cy>{}</c>. This changes the spacing of single-spike hazards in the next generated layout.", selected),
-            "CLOSE"
-        )->show();
-    }
-
-    void onAutoBuildStarter(CCObject*) {
+    void onAutoBuild(CCObject*) {
         if (!featured_coach::editorIsEmptyForAutoBuild(m_editorLayer)) {
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO BUILD",
@@ -1351,15 +1359,15 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             )->show();
             return;
         }
-        auto plan = featured_coach::makeStarterBuildPlan();
+        auto plan = featured_coach::makeAutoBuildPlan();
         auto alert = FLAlertLayer::create(
             this,
             "FEATURED COACH — AUTO BUILD PREVIEW",
             fmt::format(
-                "Generate a {} layout with {} objects?\n\n"
-                "The layout contains 48 standard ground blocks and a {} single-spike hazard rhythm, with clear runways at the start and end. It uses only standard object IDs 1 and 8.\n\n"
-                "This is an experimental procedural layout, not a complete decorated level or a verified difficulty rating. Make a backup first. Each placed object is a separate editor action, so Undo once per object to reverse the build.",
-                featured_coach::buildPatternName(), plan.size(), featured_coach::buildPatternName()
+                "Generate a complete procedural starter level with {} objects?\n\n"
+                "Featured Coach will decide the hazard groupings, raised block structures, pacing, and style accents automatically. The floor remains continuous in this first generator version.\n\n"
+                "This is experimental, not physics-validated, and does not guarantee a Featured rating. Make a backup first. Each object is a separate editor action, so Undo once per object to reverse the build.",
+                plan.size()
             ),
             "CANCEL",
             "BUILD",
@@ -1443,11 +1451,6 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 };
 
 $on_mod(Loaded) {
-    featured_coach::g_buildPatternIndex = std::clamp(
-        Mod::get()->getSavedValue<int>("build-pattern-index", 0),
-        0,
-        static_cast<int>(featured_coach::buildPatternOptions().size()) - 1
-    );
     featured_coach::g_manualStyleIndex = std::clamp(
         Mod::get()->getSavedValue<int>("creator-style-index", 0),
         0,
