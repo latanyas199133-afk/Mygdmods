@@ -1274,6 +1274,7 @@ namespace featured_coach {
                     }});
                 }
                 candidate = repairAutoBuildPlan(candidate);
+                if (!isAutoBuildPlanStructurallyValid(candidate)) continue;
                 float score = scoreAutoBuildPlan(candidate);
                 if (score > bestScore) {
                     bestScore = score;
@@ -1315,6 +1316,7 @@ namespace featured_coach {
                     candidate.push_back(item);
                 }
                 candidate = repairAutoBuildPlan(candidate);
+                if (!isAutoBuildPlanStructurallyValid(candidate)) continue;
                 float score = scoreAutoBuildPlan(candidate);
                 if (score > bestScore) {
                     bestScore = score;
@@ -1415,7 +1417,7 @@ namespace featured_coach {
         // Finish with whole-section alternatives: retain a rebuilt section only
         // when it improves the score of the complete level.
         best = rebuildWeakSection(std::move(best), finalGroups, rng);
-        return isAutoBuildPlanStructurallyValid(best) ? best : std::vector<BuildObject>{};
+        return best;
     }
 
     int addAutoBuild(LevelEditorLayer* layer, std::vector<BuildObject> const& plan) {
