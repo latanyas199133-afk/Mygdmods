@@ -194,10 +194,9 @@ namespace featured_coach {
         out += "\nSEGMENT-BY-SEGMENT REVIEW (left to right)\n";
         out += "Segment | Objects | Blocks | Spikes | Triggers | Review hint\n";
         for (size_t i = 0; i < s.sections.size(); ++i) {
-            float share = 100.f * s.sections[i] / std::max(1, maxSection);
             char const* hint = "balanced count";
             if (s.sections[i] == 0) hint = "empty in object data";
-            else if (share >= 85.f) hint = "dense; inspect readability";
+            else if (s.sections[i] > average * 1.8f) hint = "dense; inspect readability";
             else if (s.sections[i] < average * .25f) hint = "sparse; check pacing";
             else if (s.sectionTriggers[i] > s.sections[i] * .35f) hint = "trigger-heavy; test visibility";
             out += fmt::format("  {} | {} | {} | {} | {} | {}\n", i + 1, s.sections[i], s.sectionBlocks[i], s.sectionSpikes[i], s.sectionTriggers[i], hint);
