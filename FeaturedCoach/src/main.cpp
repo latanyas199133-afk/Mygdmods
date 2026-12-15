@@ -816,6 +816,40 @@ namespace featured_coach {
         for (int block : hazardBlocks) {
             if (raisedStructureColumns.count(block)) score -= 8.f;
         }
+
+        // Compare complete feature starts inside each section. Raised blocks
+        // are first grouped into contiguous structures so a four-block platform
+        // counts as one feature rather than four unrelated objects.
+        std::vector<int> structureStarts;
+        for (auto it = raisedStructureColumns.begin(); it != raisedStructureColumns.end();) {
+            int first = *it;
+            int previous = first;
+            ++it;
+            while (it != raisedStructureColumns.end() && *it - previous <= 1) {
+                previous = *it;
+                ++it;
+            }
+            structureStarts.push_back(first);
+        }
+        std::array<std::vector<int>, 8> sectionFeatureStarts;
+        for (int block : hazardGroupStarts) {
+            int section = std::clamp(block * 8 / 112, 0, 7);
+            sectionFeatureStarts[static_cast<size_t>(section)].push_back(block);
+        }
+        for (int block : structureStarts) {
+            int section = std::clamp(block * 8 / 112, 0, 7);
+            sectionFeatureStarts[static_cast<size_t>(section)].push_back(block);
+        }
+        for (size_t section = 0; section < sectionFeatureStarts.size(); ++section) {
+            auto& starts = sectionFeatureStarts[section];
+            std::sort(starts.begin(), starts.end());
+            for (size_t index = 1; index < starts.size(); ++index) {
+                int gap = starts[index] - starts[index - 1];
+                if (gap < 4) score -= static_cast<float>(4 - gap) * 3.5f;
+                else if (gap >= 6 && gap <= 11) score += 1.5f;
+            }
+        }
+
         int groups = static_cast<int>(hazardGroupStarts.size());
         // Reward more than one hazard-group size and more than one raised
         // structure height. These checks discourage repetitive one-note layouts.
