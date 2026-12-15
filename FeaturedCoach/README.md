@@ -135,3 +135,10 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 - Auto Build now tests relocating complete raised-block features within their original pacing section.
 - Relocation preserves each block's relative height and spacing, and rejects hazard/structure-column conflicts.
 - Candidate moves are retained only when the heuristic reviewer scores the full layout higher.
+
+
+### v0.35.0
+- Added section-level feature-spacing review.
+- The scorer now groups contiguous raised blocks into structures before comparing their spacing with hazard groups.
+- Crowded feature starts are penalized; moderate separation is rewarded.
+- This is a layout heuristic and does not simulate the player's hitbox or jump physics.
