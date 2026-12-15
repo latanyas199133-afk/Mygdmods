@@ -65,7 +65,7 @@ The generator makes its own layout decisions; there are no user-selectable hazar
 
 ## Popup layout
 
-Information popups now use a screen-adaptive Geode popup with wrapped text inside a vertically scrollable area. This includes the full level audit and the short result/help messages shown after menu actions. Confirmation dialogs are still using the game's standard alert layer.
+Information popups use a screen-adaptive Geode popup with wrapped text inside a vertically scrollable area. Body text uses a smaller scale suitable for phone screens, and the wrapping width is compensated for that scale so short messages remain visible and long audits fit the scroll viewport. Confirmation dialogs still use the game's standard alert layer. This layout change needs in-game confirmation on the target device.
 
 ## Important limitations
 
