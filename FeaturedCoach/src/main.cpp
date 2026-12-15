@@ -70,7 +70,7 @@ namespace featured_coach {
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object || object->m_objectID != 1 || object->m_isTrigger ||
-                object->m_groupCount > 0) continue;
+                object->m_groupCount > 0 || object->m_linkedGroup > 0) continue;
             auto key = plainBlockKey(object, layer);
             if (!seen.insert(key).second) ++duplicates;
         }
@@ -115,7 +115,7 @@ namespace featured_coach {
             if (object->m_objectID == 8) ++s.spikes;
             if (object->m_objectID == 1) {
                 ++s.blocks;
-                if (!object->m_isTrigger && object->m_groupCount == 0) {
+                if (!object->m_isTrigger && object->m_groupCount == 0 && object->m_linkedGroup == 0) {
                     auto key = plainBlockKey(object, layer);
                     if (!exactPlainBlockKeys.insert(key).second) ++s.exactDuplicatePlainBlocks;
                 }
@@ -429,7 +429,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         if (count == 0) {
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO FIX",
-                "No exact duplicate plain blocks were found. This tool only checks standard block objects (ID 1) with identical serialized object data, and skips grouped or trigger objects.",
+                "No exact duplicate plain blocks were found. This tool only checks standard block objects (ID 1) with identical serialized object data, and skips grouped, linked-group, or trigger objects.",
                 "CLOSE"
             )->show();
             return;
@@ -437,7 +437,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 
         auto message = fmt::format(
             "Found <cy>{}</c> exact duplicate plain block(s).\n\n"
-            "This cleanup only considers ungrouped, non-trigger standard blocks (ID 1) whose complete saved object data is identical. It skips grouped blocks and triggers. Identical copies can still be intentional decoration layering.\n\n"
+            "This cleanup only considers ungrouped, non-trigger standard blocks (ID 1) whose complete saved object data is identical. It skips grouped blocks, linked-group blocks, and triggers. Identical copies can still be intentional decoration layering.\n\n"
             "Make a backup of your level before proceeding. Inspect the result after cleanup; use the editor's Undo if available. Remove the extra copies?",
             count
         );
