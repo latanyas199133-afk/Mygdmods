@@ -18,6 +18,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Build Geode mod for Android64
+        id: build
         uses: geode-sdk/build-geode-mod@main
         with:
           path: ./FeaturedCoach
@@ -29,5 +30,4 @@ jobs:
         with:
           name: featured-coach-android64
           if-no-files-found: error
-          path: |
-            FeaturedCoach/build/**/*.geode
+          path: ${{ steps.build.outputs.build-output }}/*.geode
