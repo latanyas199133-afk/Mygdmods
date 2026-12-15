@@ -55,7 +55,7 @@ Runs only when the editor contains no placed objects other than a normal Start P
 
 - A continuous 112-block floor.
 - Automatically selected single- and paired-spike challenges with varied spacing and recovery runways.
-- Raised block steps, short elevated platforms, and overhead block motifs.
+- Raised block steps, short elevated platforms with independently varied lengths/heights, stepped shapes, and overhead block motifs.
 - Style-dependent accents: Nature adds cloud objects; other styles add restrained raised block motifs.
 
 - Automatic candidate cleanup: the builder now removes exact duplicate same-type placements from generated candidates before scoring, and compares 48 independently generated layouts instead of 16. Cleanup is conservative and does not remove different object types that happen to overlap.
@@ -74,3 +74,6 @@ Featured Coach is still an experimental editor assistant, not a fully autonomous
 
 ## Editor menu
 Featured Coach uses a compact collapsible editor menu. The launcher remains visible while the six actions (Level Audit, Auto Fix Duplicates, Add Sky Accents, Change Level Style, Nature Accents, and Auto Build Level) stay hidden until opened. Menu width and row spacing adapt to the current viewport to reduce clipping on smaller Android screens.
+
+
+- Feature geometry variation: each generated raised structure independently rolls among alternate step shapes, platform lengths/heights, and spike-to-platform offsets. The generator still uses only standard verified object IDs and retains conservative spacing rules; these variations increase structural variety but are not physics-validated.
