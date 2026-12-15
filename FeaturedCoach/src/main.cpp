@@ -1212,8 +1212,10 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         auto buildModeTile = CCLayerColor::create({115, 95, 62, 245}, 120.f, 24.f);
         auto buildModeLabel = CCLabelBMFont::create("CYCLE BUILD PATTERN", "bigFont.fnt");
         buildModeLabel->setScale(.195f);
-        buildModeLabel->setPosition({60.f, 12.f});\n        buildModeTile->addChild(buildModeLabel);
-        auto buildModeButton = CCMenuItemSpriteExtra::create(\n            buildModeTile, this, menu_selector(FeaturedCoachEditorUI::onCycleBuildPattern)\n        );
+        buildModeLabel->setPosition({60.f, 12.f});
+        buildModeTile->addChild(buildModeLabel);
+        auto buildModeButton = CCMenuItemSpriteExtra::create(
+            buildModeTile, this, menu_selector(FeaturedCoachEditorUI::onCycleBuildPattern)\n        );
         buildModeButton->setID("featured-coach-build-pattern"_spr);
         buildModeButton->setPosition({0.f, -174.f});
         menu->addChild(buildModeButton);
