@@ -19,7 +19,7 @@ namespace featured_coach {
             "AUTO DETECT", "Dark / Horror", "Glow", "Space", "Nature",
             "Tech / Cyberpunk", "Hell", "Underwater", "Boss Fight",
             "Dark + Glow", "Boss Fight + Hell", "Nature + Underwater",
-            "Tech + Glow"
+            "Tech + Glow", "Space + Glow", "Hell + Glow"
         };
         return options;
     }
@@ -557,6 +557,8 @@ namespace featured_coach {
             float natureScore = scoreFor("Nature");
             float underwaterScore = scoreFor("Underwater");
             float techScore = scoreFor("Tech / Cyberpunk");
+            float spaceScore = scoreFor("Space");
+            float hellScore = scoreFor("Hell");
             auto balancedPair = [](float a, float b) {
                 float strongest = std::max(a, b);
                 float weakest = std::min(a, b);
@@ -587,6 +589,22 @@ namespace featured_coach {
                     techScore, glowScore
                 );
                 out += "- Cyan/purple structure and bright-effect signals are both strong. This is a palette/trigger heuristic, not visual recognition.\n";
+            } else if (balancedPair(spaceScore, glowScore)) {
+                coachingStyle = 13;
+                out += fmt::format(
+                    "\nSTYLE-DIRECTED COACHING — AUTO SUGGESTION: SPACE + GLOW "
+                    "(Space {:.0f}/100, Glow {:.0f}/100 heuristic signals)\n",
+                    spaceScore, glowScore
+                );
+                out += "- Dark blue/purple palette and bright-effect signals are both strong. This suggests a luminous space theme but cannot recognize stars or scenery.\n";
+            } else if (balancedPair(hellScore, glowScore)) {
+                coachingStyle = 14;
+                out += fmt::format(
+                    "\nSTYLE-DIRECTED COACHING — AUTO SUGGESTION: HELL + GLOW "
+                    "(Hell {:.0f}/100, Glow {:.0f}/100 heuristic signals)\n",
+                    hellScore, glowScore
+                );
+                out += "- Warm red/orange palette and bright-effect signals are both strong. Treat this as a palette hint, not proof of fire or lava visuals.\n";
             } else if (!detected.empty() && detected.front().score >= 18.f) {
                 auto it = styleMap.find(detected.front().name);
                 if (it != styleMap.end()) {
@@ -657,6 +675,14 @@ namespace featured_coach {
             case 12:
                 out += "- TECH + GLOW: use controlled neon circuitry and bright focal effects; reserve the highest intensity for important cues and transitions.\n";
                 out += "- Separate decorative light trails from gameplay indicators and check that glow never erases hazard silhouettes.\n";
+                break;
+            case 13:
+                out += "- SPACE + GLOW: use luminous accents to guide attention through layered depth; keep stars and distant scenery dimmer than gameplay.\n";
+                out += "- Avoid bright particle fields behind hazards and preserve a clear route through the visual effects.\n";
+                break;
+            case 14:
+                out += "- HELL + GLOW: use hot highlights for focal fire-like accents while retaining dark structural areas for contrast.\n";
+                out += "- Avoid covering hazard edges with bloom; use intensity changes to support transitions rather than constant visual noise.\n";
                 break;
             default:
                 out += "- Review the selected theme for palette consistency, readable gameplay silhouettes, and intentional transitions.\n";
