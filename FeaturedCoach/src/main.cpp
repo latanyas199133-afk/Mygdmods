@@ -753,8 +753,6 @@ namespace featured_coach {
             int section = std::clamp(block * 8 / 112, 0, 7);
             if (item.objectID == 8) {
                 hazardBlocks.push_back(block);
-                int groupType = 0;
-                ++sectionFeatures[static_cast<size_t>(section)][static_cast<size_t>(groupType)];
             } else if (item.objectID == 1 && item.position.y > 15.f) {
                 ++elevatedBlocks;
                 int shapeType = item.position.y >= 105.f ? 3 : 2;
@@ -763,10 +761,19 @@ namespace featured_coach {
         }
         std::sort(hazardBlocks.begin(), hazardBlocks.end());
         std::vector<int> hazardGroupStarts;
-        for (size_t i = 0; i < hazardBlocks.size(); ++i) {
-            if (i == 0 || hazardBlocks[i] - hazardBlocks[i - 1] > 1) {
-                hazardGroupStarts.push_back(hazardBlocks[i]);
-            }
+        for (size_t i = 0; i < hazardBlocks.size();) {
+            size_t end = i + 1;
+            while (end < hazardBlocks.size() && hazardBlocks[end] - hazardBlocks[end - 1] <= 1) ++end;
+            int groupSize = static_cast<int>(end - i);
+            int block = hazardBlocks[i];
+            hazardGroupStarts.push_back(block);
+            int section = std::clamp(block * 8 / 112, 0, 7);
+            // Distinguish singles, doubles, and larger bursts so the reviewer
+            // rewards genuine gameplay-feature variety instead of counting
+            // every spike group as the same feature.
+            int groupType = groupSize == 1 ? 0 : (groupSize == 2 ? 1 : 4);
+            ++sectionFeatures[static_cast<size_t>(section)][static_cast<size_t>(groupType)];
+            i = end;
         }
         float score = 0.f;
         int groups = static_cast<int>(hazardGroupStarts.size());
