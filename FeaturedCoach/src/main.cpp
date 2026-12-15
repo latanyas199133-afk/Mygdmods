@@ -337,23 +337,23 @@ namespace featured_coach {
 
     void appendActiveColorSnapshot(std::string& out, Stats const& s,
         char const* heading, std::map<int, int> const& channels) {
-        out += fmt::format("{}\\n", heading);
+        out += fmt::format("{}\n", heading);
         auto counts = sortedCounts(channels);
         if (counts.empty()) {
-            out += "  No referenced channels\\n";
+            out += "  No referenced channels\n";
             return;
         }
         int shown = 0;
         for (auto const& [id, count] : counts) {
             if (shown++ >= 12) {
-                out += fmt::format("  ... and {} more channel(s)\\n", counts.size() - 12);
+                out += fmt::format("  ... and {} more channel(s)\n", counts.size() - 12);
                 break;
             }
             auto color = s.activeChannelColors.find(id);
             if (color != s.activeChannelColors.end()) {
-                out += fmt::format("  Channel {}: {} reference(s), {}\\n", id, count, color->second);
+                out += fmt::format("  Channel {}: {} reference(s), {}\n", id, count, color->second);
             } else {
-                out += fmt::format("  Channel {}: {} reference(s), color unavailable\\n", id, count);
+                out += fmt::format("  Channel {}: {} reference(s), color unavailable\n", id, count);
             }
         }
     }
@@ -444,8 +444,8 @@ namespace featured_coach {
         appendTopCounts(out, "Most-used detail-color channels:", sortedCounts(s.detailColorChannels), "Channel");
         out += fmt::format("Distinct object IDs used: {}\n", s.objectTypes.size());
 
-        out += "\\nACTIVE EDITOR COLOR SNAPSHOT\\n";
-        out += "Resolved colors from the editor's current color state (not a gameplay-wide animation preview):\\n";
+        out += "\nACTIVE EDITOR COLOR SNAPSHOT\n";
+        out += "Resolved colors from the editor's current color state (not a gameplay-wide animation preview):\n";
         appendActiveColorSnapshot(out, s, "Target-color channel values:", s.colorChannels);
         appendActiveColorSnapshot(out, s, "Base-color channel values:", s.baseColorChannels);
         appendActiveColorSnapshot(out, s, "Detail-color channel values:", s.detailColorChannels);
