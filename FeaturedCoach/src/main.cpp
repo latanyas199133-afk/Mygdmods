@@ -113,7 +113,7 @@ namespace featured_coach {
         bool first = true;
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
-            if (!object) continue;
+            if (!object || object->m_objectID == 129) continue; // Ignore our own cloud accents when calculating the level bounds.
             const float x = object->getPositionX();
             const float y = object->getPositionY();
             if (first) {
