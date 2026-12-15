@@ -15,7 +15,7 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 3. Tap **FEATURE COACH** near the upper-right corner.
 4. Review the report and use the notes as a checklist while revising and playtesting.
 
-## Current audit (v0.5.0)
+## Current audit (v0.6.0)
 
 - Total object count and horizontal/vertical level span.
 - Object density across eight horizontal segments.
