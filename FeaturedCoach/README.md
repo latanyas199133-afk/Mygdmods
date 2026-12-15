@@ -17,9 +17,9 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 5. Use **AUTO ADD SKY ACCENTS** to preview and optionally add cloud decorations above the level's highest object.
 6. Review the result and playtest your edits.
 
-## Current audit (v0.7.8) 
+## Current audit (v0.7.9) 
 
-The palette audit reports which base and detail color-channel IDs are assigned to objects. It inventories channel usage; it does not yet read rendered RGB values or automatically recolor the level.
+The palette audit reports target-color references plus separate base-color and detail-color channel usage in the on-screen report. It inventories channel IDs; it does not read final rendered RGB values or automatically recolor the level.
 
 - Total object count and horizontal/vertical level span.
 - Object density across eight horizontal segments.
@@ -40,7 +40,7 @@ The palette audit reports which base and detail color-channel IDs are assigned t
 - It skips grouped blocks, linked-group blocks, and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path.
 - Back up the level first and inspect the result. Identical copies can still be intentional decoration layering; undo behavior must be verified in-game.
 
-## First automatic decoration action (v0.7.8)
+## First automatic decoration action (v0.7.9)
 
 - **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced, staggered-height positions above the level's current highest object.
 - Existing clouds close to a planned position are skipped, so repeated use does not keep stacking the same accents.
