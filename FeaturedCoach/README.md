@@ -17,7 +17,7 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 5. Use **AUTO ADD SKY ACCENTS** to preview and optionally add cloud decorations above the level's highest object.
 6. Review the result and playtest your edits.
 
-## Current audit (v0.8.6) 
+## Current audit (v0.8.7) 
 
 The palette audit reports target-color references plus separate base-color and detail-color channel usage in the on-screen report. It inventories channel IDs; it does not read final rendered RGB values or automatically recolor the level.
 
@@ -36,6 +36,7 @@ The palette audit reports target-color references plus separate base-color and d
 - Current editor color snapshot: resolves referenced target/base/detail channels to their current RGB hex values using the editor's active color state. Trigger-driven or animated changes can differ during gameplay, so this is a snapshot rather than a full animation preview.
 - Active channel opacity is now included alongside each resolved RGB hex value, helping distinguish a vivid color from a partially transparent one. This remains a current-state snapshot, not a gameplay animation preview.
 - The section palette table now also lists the top two currently resolved base/detail channel colors and opacity values for each segment, making the global color snapshot useful when comparing individual sections. Animated trigger changes can still differ during play.
+- A base/detail readability audit now counts objects that use both explicit channels and flags pairs whose current resolved colors have similar relative brightness. It is a review hint only; opacity, background, texture, and in-game trigger animation can change perceived readability.
 - Exact serialized-data duplicate detection for ungrouped standard blocks.
 - Coaching notes based on the structural scan.
 
@@ -45,7 +46,7 @@ The palette audit reports target-color references plus separate base-color and d
 - It skips grouped blocks, linked-group blocks, and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path.
 - Back up the level first and inspect the result. Identical copies can still be intentional decoration layering; undo behavior must be verified in-game.
 
-## First automatic decoration action (v0.8.6)
+## First automatic decoration action (v0.8.7)
 
 - **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced, staggered-height positions above the highest non-cloud object in the level.
 - Existing clouds close to a planned position are skipped. Existing cloud accents are excluded from the bounds calculation, preventing repeated use from drifting the next set progressively higher.
