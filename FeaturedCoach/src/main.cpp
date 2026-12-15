@@ -929,9 +929,10 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 
     void onCycleStyle(CCObject*) {
         auto selected = featured_coach::cycleManualStyle();
+        Mod::get()->setSavedValue<int>("creator-style-index", featured_coach::g_manualStyleIndex);
         FLAlertLayer::create(
             "FEATURED COACH — STYLE OVERRIDE",
-            fmt::format("Creator style preference set to: <cy>{}</c>. This setting is session-only. Run FEATURE COACH to see it included in the style report. Cycle again to choose another style or return to AUTO DETECT.", selected),
+            fmt::format("Creator style preference saved as: <cy>{}</c>. It will be remembered next time you open Geometry Dash. Run FEATURE COACH to see its recommendations.", selected),
             "CLOSE"
         )->show();
     }
@@ -1029,5 +1030,10 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 };
 
 $on_mod(Loaded) {
-    log::info("Featured Coach loaded. Editor audit tools are ready.");
+    featured_coach::g_manualStyleIndex = std::clamp(
+        Mod::get()->getSavedValue<int>("creator-style-index", 0),
+        0,
+        static_cast<int>(featured_coach::manualStyleOptions().size()) - 1
+    );
+    log::info("Featured Coach loaded. Saved creator style preference restored.");
 }
