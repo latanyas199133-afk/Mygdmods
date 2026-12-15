@@ -3,108 +3,244 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
+#include <set>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 using namespace geode::prelude;
 
-namespace {
-    struct LevelStats {
-        int total = 0;
+namespace featured_coach {
+    struct Stats {
+        int objects = 0;
         int triggers = 0;
+        int groupedObjects = 0;
         int spikes = 0;
-        int grouped = 0;
+        int blocks = 0;
+        int decorations = 0;
         int ungroupedTriggers = 0;
+        int effectObjects = 0;
+        int missingTargetCount = 0;
         float minX = 0.f;
         float maxX = 0.f;
+        float minY = 0.f;
+        float maxY = 0.f;
         std::array<int, 8> sections{};
+        std::map<int, int> objectTypes;
+        std::map<int, int> groups;
+        std::map<int, int> triggerTypes;
+        std::map<int, int> colorChannels;
+        std::set<int> assignedGroups;
+        std::set<int> missingTargets;
     };
 
-    LevelStats analyzeLevel(LevelEditorLayer* layer) {
-        LevelStats stats;
+    template <class Map>
+    std::vector<std::pair<int, int>> sortedCounts(Map const& values, bool byCount = true) {
+        std::vector<std::pair<int, int>> result(values.begin(), values.end());
+        std::sort(result.begin(), result.end(), [byCount](auto const& a, auto const& b) {
+            if (byCount && a.second != b.second) return a.second > b.second;
+            return a.first < b.first;
+        });
+        return result;
+    }
+
+    Stats analyze(LevelEditorLayer* layer) {
+        Stats s;
         auto objects = layer ? layer->getAllObjects() : nullptr;
-        if (!objects || objects->count() == 0) return stats;
+        if (!objects) return s;
 
         bool first = true;
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object) continue;
 
-            ++stats.total;
-            if (object->m_isTrigger) {
-                ++stats.triggers;
-                if (!object->m_groups || object->m_groupCount == 0) {
-                    ++stats.ungroupedTriggers;
-                }
-            }
-            if (object->m_objectID == 8) ++stats.spikes;
-            if (object->m_groups && object->m_groupCount > 0) ++stats.grouped;
+            ++s.objects;
+            ++s.objectTypes[object->m_objectID];
+            if (object->m_objectID == 8) ++s.spikes;
+            if (object->m_objectID == 1) ++s.blocks;
+            if (object->m_targetColor > 0) ++s.colorChannels[object->m_targetColor];
 
             float x = object->getPositionX();
+            float y = object->getPositionY();
             if (first) {
-                stats.minX = stats.maxX = x;
+                s.minX = s.maxX = x;
+                s.minY = s.maxY = y;
                 first = false;
             } else {
-                stats.minX = std::min(stats.minX, x);
-                stats.maxX = std::max(stats.maxX, x);
+                s.minX = std::min(s.minX, x);
+                s.maxX = std::max(s.maxX, x);
+                s.minY = std::min(s.minY, y);
+                s.maxY = std::max(s.maxY, y);
+            }
+
+            if (object->m_groups && object->m_groupCount > 0) {
+                ++s.groupedObjects;
+                for (int g = 0; g < object->m_groupCount; ++g) {
+                    int id = (*object->m_groups)[g];
+                    if (id > 0) {
+                        ++s.groups[id];
+                        s.assignedGroups.insert(id);
+                    }
+                }
+            }
+
+            if (object->m_isTrigger) {
+                ++s.triggers;
+                if (!object->m_groups || object->m_groupCount == 0) ++s.ungroupedTriggers;
+            }
+
+            if (auto effect = typeinfo_cast<EffectGameObject*>(object)) {
+                ++s.effectObjects;
+                ++s.triggerTypes[object->m_objectID];
+                int target = effect->m_targetGroupID;
+                if (target > 0 && !s.assignedGroups.count(target)) {
+                    // Finalized after all object group assignments are collected.
+                }
             }
         }
 
-        float width = std::max(1.f, stats.maxX - stats.minX);
+        float width = std::max(1.f, s.maxX - s.minX);
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object) continue;
-            int section = static_cast<int>(
-                std::clamp((object->getPositionX() - stats.minX) / width * 8.f, 0.f, 7.f)
-            );
-            ++stats.sections[static_cast<size_t>(section)];
+            int section = static_cast<int>(std::clamp(
+                (object->getPositionX() - s.minX) / width * 8.f, 0.f, 7.f
+            ));
+            ++s.sections[static_cast<size_t>(section)];
         }
-        return stats;
+
+        // Check trigger targets only after the complete set of assigned groups is known.
+        for (unsigned int i = 0; i < objects->count(); ++i) {
+            auto effect = typeinfo_cast<EffectGameObject*>(objects->objectAtIndex(i));
+            if (!effect) continue;
+            int target = effect->m_targetGroupID;
+            if (target > 0 && !s.assignedGroups.count(target)) s.missingTargets.insert(target);
+        }
+        s.missingTargetCount = static_cast<int>(s.missingTargets.size());
+        return s;
     }
 
-    std::string makeReport(LevelStats const& s) {
-        if (s.total == 0) {
-            return "No level objects were found. Open a level in the editor and run the scan again.";
+    void appendTopCounts(std::string& out, char const* heading,
+        std::vector<std::pair<int, int>> const& counts, char const* label, int limit = 12) {
+        out += fmt::format("{}\n", heading);
+        if (counts.empty()) {
+            out += "  None detected\n";
+            return;
+        }
+        int shown = 0;
+        for (auto const& [id, count] : counts) {
+            if (shown++ >= limit) {
+                out += fmt::format("  ... and {} more\n", counts.size() - limit);
+                break;
+            }
+            out += fmt::format("  {} {}: {} object(s)\n", label, id, count);
+        }
+    }
+
+    std::string buildReport(Stats const& s) {
+        if (s.objects == 0) {
+            return "No editable level objects were found. Open your level in the editor and run the scan again.";
         }
 
+        float triggerPct = 100.f * s.triggers / s.objects;
+        float groupedPct = 100.f * s.groupedObjects / s.objects;
         int minSection = *std::min_element(s.sections.begin(), s.sections.end());
         int maxSection = *std::max_element(s.sections.begin(), s.sections.end());
-        float triggerPercent = 100.f * static_cast<float>(s.triggers) / static_cast<float>(s.total);
-        float groupedPercent = 100.f * static_cast<float>(s.grouped) / static_cast<float>(s.total);
+        float average = static_cast<float>(s.objects) / s.sections.size();
+        int denseSections = 0;
+        int emptySections = 0;
+        for (int count : s.sections) {
+            if (count > average * 1.8f) ++denseSections;
+            if (count < average * .25f) ++emptySections;
+        }
 
-        std::string report = fmt::format(
-            "STRUCTURE\n"
-            "Objects: {}\n"
-            "Triggers: {} ({:.1f}%)\n"
-            "Spikes: {}\n"
-            "Objects assigned to groups: {} ({:.1f}%)\n"
-            "Triggers with no group assignment: {}\n"
-            "Horizontal span: {:.0f} editor units\n\n"
-            "SECTION DISTRIBUTION\n",
-            s.total, s.triggers, triggerPercent, s.spikes, s.grouped, groupedPercent,
-            s.ungroupedTriggers, s.maxX - s.minX
+        std::string out = fmt::format(
+            "LEVEL SNAPSHOT\n"
+            "Objects scanned: {}\n"
+            "Horizontal span: {:.0f} units\n"
+            "Vertical span: {:.0f} units\n"
+            "Eight-section density range: {}–{} objects\n\n"
+            "GAMEPLAY & STRUCTURE\n"
+            "Standard blocks (ID 1): {}\n"
+            "Standard spikes (ID 8): {}\n"
+            "Trigger-flagged objects: {} ({:.1f}%)\n"
+            "Effect trigger objects: {}\n"
+            "Objects with at least one group: {} ({:.1f}%)\n"
+            "Trigger-flagged objects with no group: {}\n\n",
+            s.objects, s.maxX - s.minX, s.maxY - s.minY, minSection, maxSection,
+            s.blocks, s.spikes, s.triggers, triggerPct, s.effectObjects,
+            s.groupedObjects, groupedPct, s.ungroupedTriggers
         );
 
+        out += "SECTION DENSITY (left to right)\n";
         for (size_t i = 0; i < s.sections.size(); ++i) {
-            report += fmt::format("Section {}: {} objects\n", i + 1, s.sections[i]);
+            int bars = std::min(24, static_cast<int>(std::round(
+                24.f * s.sections[i] / std::max(1, maxSection)
+            )));
+            out += fmt::format("  {}: {:>5}  {}\n", i + 1, s.sections[i], std::string(bars, '#'));
         }
 
-        report += "\nREVIEW NOTES\n";
-        if (maxSection > std::max(30, minSection * 4)) {
-            report += "- Object density varies sharply. Check whether busy sections feel cluttered and sparse sections feel unfinished.\n";
+        out += "\nTRIGGER & GROUP AUDIT\n";
+        out += fmt::format("Unique assigned Group IDs: {}\n", s.assignedGroups.size());
+        out += fmt::format("Trigger target IDs with no matching assigned group: {}\n", s.missingTargets.size());
+        if (!s.missingTargets.empty()) {
+            out += "  Check these target IDs: ";
+            int shown = 0;
+            for (int id : s.missingTargets) {
+                if (shown++ == 12) { out += "..."; break; }
+                out += fmt::format("{} ", id);
+            }
+            out += "\n";
+        }
+
+        out += "\nVISUAL SYSTEMS\n";
+        out += fmt::format("Non-default color channels referenced: {}\n", s.colorChannels.size());
+        out += fmt::format("Distinct object IDs used: {}\n", s.objectTypes.size());
+
+        out += "\nMOST COMMON OBJECT TYPES\n";
+        for (auto const& [id, count] : sortedCounts(s.objectTypes)) {
+            static int unused = 0;
+            (void)unused;
+            if (count <= 0) continue;
+            out += fmt::format("  Object ID {}: {}\n", id, count);
+            if (id == sortedCounts(s.objectTypes).front().first) {
+                // The list is intentionally bounded below by the map's sorted inventory.
+            }
+            if (out.size() > 7000) break;
+        }
+
+        out += "\nCOACHING NOTES\n";
+        if (denseSections >= 2 || emptySections >= 2) {
+            out += "- Density changes noticeably between sections. Playtest transitions between busy and quiet areas; use intentional pacing rather than filling every gap.\n";
         } else {
-            report += "- Object density is relatively even across the level's horizontal span. Still inspect pacing and visual variety by eye.\n";
+            out += "- The horizontal object distribution is fairly consistent. Check that visual rhythm still changes intentionally with the music and gameplay.\n";
         }
-        if (s.ungroupedTriggers > 0) {
-            report += fmt::format("- {} triggers have no group assignment. Verify whether each one needs a target group; some trigger types do not.\n", s.ungroupedTriggers);
+        if (s.missingTargetCount > 0) {
+            out += "- Some effect triggers target Group IDs that are not assigned to any object in the scan. Verify each ID; some setups intentionally use indirect trigger chains.\n";
+        } else {
+            out += "- No obvious missing target-group assignments were detected by this basic audit. Test every trigger chain in play mode.\n";
         }
-        if (triggerPercent > 35.f) {
-            report += "- The trigger share is high. Check that effects support the gameplay instead of obscuring it.\n";
+        if (triggerPct > 35.f) {
+            out += "- Trigger share is high. Make sure effects do not hide hazards, portals, or the player's route.\n";
+        } else if (s.effectObjects > 0) {
+            out += "- Keep trigger effects readable: use contrast, controlled duration, and clear transitions.\n";
         }
         if (s.spikes == 0) {
-            report += "- No standard spike objects were detected. Confirm that hazards and gameplay readability are intentional.\n";
+            out += "- No standard spike objects (ID 8) were detected. If the level uses custom hazards, check their hitboxes and readability manually.\n";
         }
-        report += "\nThis is a structural checklist, NOT a real rating prediction. Only moderators can award Featured.";
-        return report;
+        if (groupedPct < 10.f && s.effectObjects > 0) {
+            out += "- Few objects have groups despite effect triggers being present. Review whether animated objects are assigned to the intended groups.\n";
+        }
+        if (s.colorChannels.empty()) {
+            out += "- No non-default color channel references were detected. A deliberate palette and strong gameplay contrast can help visual clarity.\n";
+        } else {
+            out += "- Review channel reuse and transitions so important gameplay objects remain visible against the background.\n";
+        }
+
+        out += "\nIMPORTANT LIMITS\n";
+        out += "This scan can inspect object data, positions, IDs, groups, and color-channel references. It cannot judge decoration quality, sync, gameplay fairness, originality, visual polish, or fun from object counts alone. It does not predict or guarantee a Featured rating. Playtest the level and get human feedback.";
+        return out;
     }
 }
 
@@ -115,13 +251,13 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         auto menu = CCMenu::create();
         menu->setID("featured-coach-menu"_spr);
         auto size = CCDirector::sharedDirector()->getWinSize();
-        menu->setPosition({size.width - 62.f, size.height - 42.f});
+        menu->setPosition({size.width - 66.f, size.height - 42.f});
         menu->setZOrder(10000);
 
-        auto tile = CCLayerColor::create({48, 132, 103, 245}, 112.f, 26.f);
-        auto label = CCLabelBMFont::create("FEATURE CHECK", "bigFont.fnt");
-        label->setScale(.27f);
-        label->setPosition({56.f, 13.f});
+        auto tile = CCLayerColor::create({48, 132, 103, 245}, 120.f, 28.f);
+        auto label = CCLabelBMFont::create("FEATURE COACH", "bigFont.fnt");
+        label->setScale(.255f);
+        label->setPosition({60.f, 14.f});
         tile->addChild(label);
 
         auto button = CCMenuItemSpriteExtra::create(
@@ -134,7 +270,15 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
     }
 
     void runFeatureCheck(CCObject*) {
-        auto stats = analyzeLevel(m_editorLayer);
-        FLAlertLayer::create("FEATURED COACH — LEVEL REVIEW", makeReport(stats), "CLOSE")->show();
+        auto stats = featured_coach::analyze(m_editorLayer);
+        FLAlertLayer::create(
+            "FEATURED COACH — FULL LEVEL AUDIT",
+            featured_coach::buildReport(stats),
+            "CLOSE"
+        )->show();
     }
 };
+
+$on_mod(Loaded) {
+    log::info("Featured Coach loaded. Editor audit tools are ready.");
+}
