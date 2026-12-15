@@ -1114,6 +1114,88 @@ namespace featured_coach {
         return improved;
     }
 
+    // Rebuild a complete contiguous raised-block feature in the weakest
+    // section. Unlike the height-only pass, this tests distinct silhouettes
+    // (flat, rising, falling, and peaked) while preserving the feature's span.
+    std::vector<BuildObject> rebuildWeakSectionFeature(
+        std::vector<BuildObject> best,
+        std::vector<std::vector<int>> const& hazardGroups
+    ) {
+        constexpr float startX = 150.f;
+        constexpr float grid = 30.f;
+        int section = weakestRefinableSection(best, hazardGroups);
+        if (section < 0) return best;
+
+        std::set<int> hazardColumns;
+        std::set<int> raisedColumns;
+        for (auto const& item : best) {
+            int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+            if (item.objectID == 8) hazardColumns.insert(block);
+            if (item.objectID == 1 && item.position.y > 15.f) raisedColumns.insert(block);
+        }
+
+        std::vector<std::vector<int>> structures;
+        for (int block : raisedColumns) {
+            if (structures.empty() || block - structures.back().back() > 1) {
+                structures.push_back({block});
+            } else {
+                structures.back().push_back(block);
+            }
+        }
+        std::vector<std::vector<int>> candidates;
+        for (auto const& structure : structures) {
+            if (structure.empty()) continue;
+            int structureSection = std::clamp(structure.front() * 8 / 112, 0, 7);
+            if (structureSection != section) continue;
+            bool safe = true;
+            for (int block : structure) {
+                if (hazardColumns.count(block)) safe = false;
+            }
+            if (safe) candidates.push_back(structure);
+        }
+        if (candidates.empty()) return best;
+
+        float bestScore = scoreAutoBuildPlan(best);
+        std::vector<BuildObject> improved = best;
+        for (auto const& structure : candidates) {
+            int first = structure.front();
+            int last = structure.back();
+            int span = last - first + 1;
+            if (span < 2) continue;
+
+            for (int variant = 0; variant < 4; ++variant) {
+                std::vector<BuildObject> candidate;
+                candidate.reserve(best.size() + 2);
+                for (auto const& item : best) {
+                    if (item.objectID == 1 && item.position.y > 15.f) {
+                        int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                        if (block >= first && block <= last) continue;
+                    }
+                    candidate.push_back(item);
+                }
+
+                for (int offset = 0; offset < span; ++offset) {
+                    int height = 2;
+                    if (variant == 0) height = 3;
+                    else if (variant == 1) height = 2 + std::min(offset, 2);
+                    else if (variant == 2) height = 2 + std::min(span - 1 - offset, 2);
+                    else height = 2 + (offset == span / 2 ? 2 : (offset % 2));
+                    candidate.push_back({1, {
+                        startX + static_cast<float>(first + offset) * grid,
+                        15.f + static_cast<float>(height) * grid
+                    }});
+                }
+                candidate = repairAutoBuildPlan(candidate);
+                float score = scoreAutoBuildPlan(candidate);
+                if (score > bestScore) {
+                    bestScore = score;
+                    improved = std::move(candidate);
+                }
+            }
+        }
+        return improved;
+    }
+
     std::vector<BuildObject> makeAutoBuildPlan() {
         std::random_device source;
         std::mt19937 rng(source());
@@ -1150,6 +1232,9 @@ namespace featured_coach {
             else finalGroups.back().push_back(block);
         }
         best = refineSectionStructureHeights(std::move(best), finalGroups, rng);
+        // Finally, test whole-feature silhouette replacements in the weakest
+        // refinable section. Keep the original unless a variant scores better.
+        best = rebuildWeakSectionFeature(std::move(best), finalGroups);
         return best;
     }
 
