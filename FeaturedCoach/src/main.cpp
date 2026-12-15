@@ -1,5 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
+#include <Geode/ui/Popup.hpp>
+#include <Geode/ui/ScrollLayer.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -1371,6 +1373,56 @@ static FLAlertLayer* g_pendingNatureAlert = nullptr;
 static FLAlertLayer* g_pendingBuildAlert = nullptr;
 static std::vector<featured_coach::BuildObject> g_pendingBuildPlan;
 
+class FeaturedCoachInfoPopup : public geode::Popup {
+protected:
+    bool init(std::string const& title, std::string const& message) {
+        auto win = CCDirector::sharedDirector()->getWinSize();
+        const float popupWidth = std::max(220.f, std::min(420.f, win.width - 24.f));
+        const float popupHeight = std::max(180.f, std::min(360.f, win.height - 40.f));
+        if (!Popup::init(popupWidth, popupHeight)) return false;
+        this->setTitle(title);
+
+        const float sidePadding = 14.f;
+        const float scrollWidth = popupWidth - sidePadding * 2.f;
+        const float scrollHeight = popupHeight - 68.f;
+        auto scroll = ScrollLayer::create({scrollWidth, scrollHeight}, true, true);
+        if (!scroll) return false;
+        m_mainLayer->addChildAtPosition(scroll, Anchor::Center, {0.f, -8.f});
+
+        const float textScale = 0.55f;
+        auto label = CCLabelBMFont::create(
+            message.c_str(), "bigFont.fnt",
+            (scrollWidth - 20.f) / textScale,
+            kCCTextAlignmentLeft
+        );
+        if (!label) return false;
+        label->setAnchorPoint({0.f, 1.f});
+        label->setScale(textScale);
+        const float contentHeight = std::max(scrollHeight, label->getContentSize().height * textScale + 20.f);
+        scroll->setContentLayerSize({scrollWidth, contentHeight});
+        label->setPosition({10.f, contentHeight - 10.f});
+        scroll->m_contentLayer->addChild(label);
+        scroll->scrollToTop();
+        return true;
+    }
+
+public:
+    static FeaturedCoachInfoPopup* create(std::string const& title, std::string const& message) {
+        auto ret = new FeaturedCoachInfoPopup();
+        if (ret->init(title, message)) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
+};
+
+static void showFeaturedCoachInfo(std::string const& title, std::string const& message) {
+    if (auto popup = FeaturedCoachInfoPopup::create(title, message)) popup->show();
+    else FLAlertLayer::create(title.c_str(), message.c_str(), "CLOSE")->show();
+}
+
 class $modify(FeaturedCoachEditorUI, EditorUI) {
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
@@ -1471,21 +1523,19 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
     void onCycleStyle(CCObject*) {
         auto selected = featured_coach::cycleManualStyle();
         Mod::get()->setSavedValue<int>("creator-style-index", featured_coach::g_manualStyleIndex);
-        FLAlertLayer::create(
+        showFeaturedCoachInfo(
             "FEATURED COACH — STYLE OVERRIDE",
-            fmt::format("Creator style preference saved as: <cy>{}</c>. It will be remembered next time you open Geometry Dash. Run FEATURE COACH to see its recommendations.", selected),
-            "CLOSE"
-        )->show();
+            fmt::format("Creator style preference saved as: <cy>{}</c>. It will be remembered next time you open Geometry Dash. Run FEATURE COACH to see its recommendations.", selected)
+        );
     }
 
     void onAutoFixDuplicates(CCObject*) {
         int count = featured_coach::countSafeDuplicateBlocks(m_editorLayer);
         if (count == 0) {
-            FLAlertLayer::create(
+            showFeaturedCoachInfo(
                 "FEATURED COACH — AUTO FIX",
-                "No exact duplicate plain blocks were found. This tool only checks standard block objects (ID 1) with identical serialized object data, and skips grouped, linked-group, or trigger objects.",
-                "CLOSE"
-            )->show();
+                "No exact duplicate plain blocks were found. This tool only checks standard block objects (ID 1) with identical serialized object data, and skips grouped, linked-group, or trigger objects."
+            );
             return;
         }
 
@@ -1512,64 +1562,58 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             g_pendingCleanupAlert = nullptr;
             if (!btn2) return;
             int removed = featured_coach::removeSafeDuplicateBlocks(this, m_editorLayer);
-            FLAlertLayer::create(
+            showFeaturedCoachInfo(
                 "FEATURED COACH — AUTO FIX",
-                fmt::format("Removed {} exact duplicate plain block(s). Check the result in the editor and use Undo if anything looks wrong.", removed),
-                "CLOSE"
-            )->show();
+                fmt::format("Removed {} exact duplicate plain block(s). Check the result in the editor and use Undo if anything looks wrong.", removed)
+            );
             return;
         }
         if (alert == g_pendingSkyAlert) {
             g_pendingSkyAlert = nullptr;
             if (!btn2) return;
             int added = featured_coach::addSkyAccents(m_editorLayer);
-            FLAlertLayer::create(
+            showFeaturedCoachInfo(
                 "FEATURED COACH — SKY ACCENTS",
-                fmt::format("Added {} cloud decoration object(s). Each is a separate editor action; use Undo once per object to reverse the additions.", added),
-                "CLOSE"
-            )->show();
+                fmt::format("Added {} cloud decoration object(s). Each is a separate editor action; use Undo once per object to reverse the additions.", added)
+            );
         }
         if (alert == g_pendingNatureAlert) {
             g_pendingNatureAlert = nullptr;
             if (!btn2) return;
             auto stats = featured_coach::analyze(m_editorLayer);
             int added = featured_coach::addNatureAccents(m_editorLayer, stats);
-            FLAlertLayer::create(
+            showFeaturedCoachInfo(
                 "FEATURED COACH — NATURE ACCENTS",
-                fmt::format("Added {} section-aware cloud accent(s). Each is a separate editor action; use Undo once per object to reverse the additions.", added),
-                "CLOSE"
-            )->show();
+                fmt::format("Added {} section-aware cloud accent(s). Each is a separate editor action; use Undo once per object to reverse the additions.", added)
+            );
             return;
         }
         if (alert == g_pendingBuildAlert) {
             g_pendingBuildAlert = nullptr;
             if (!btn2) { g_pendingBuildPlan.clear(); return; }
             if (!featured_coach::editorIsEmptyForAutoBuild(m_editorLayer)) {
-                FLAlertLayer::create(
+                showFeaturedCoachInfo(
                     "FEATURED COACH — AUTO BUILD",
-                    "The editor is no longer empty. No objects were added; clear the level or use a blank level before running the starter builder.",
-                    "CLOSE"
-                )->show();
+                    "The editor is no longer empty. No objects were added; clear the level or use a blank level before running the starter builder."
+                );
                 return;
             }
             int added = featured_coach::addAutoBuild(m_editorLayer, g_pendingBuildPlan);
             g_pendingBuildPlan.clear();
-            FLAlertLayer::create(
+            showFeaturedCoachInfo(
                 "FEATURED COACH — AUTO BUILD",
-                fmt::format("Generated {} objects. The builder compared 48 candidate layouts and selected one using automatic pacing and section-coverage scoring. The level includes varied hazard groups, raised block formations, and creator-profile pacing. Visual theming remains limited, and the result is not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added),
-                "CLOSE"
-            )->show();
+                fmt::format("Generated {} objects. The builder compared 48 candidate layouts and selected one using automatic pacing and section-coverage scoring. The level includes varied hazard groups, raised block formations, and creator-profile pacing. Visual theming remains limited, and the result is not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added)
+            );
             return;
         }
     }
 
     void onAutoBuild(CCObject*) {
         if (!featured_coach::editorIsEmptyForAutoBuild(m_editorLayer)) {
-            FLAlertLayer::create(
+            showFeaturedCoachInfo(
                 "FEATURED COACH — AUTO BUILD",
-                "The starter builder only runs in an empty editor (a normal Start Position marker is allowed). It will not add objects over an existing level.",
-                "CLOSE"
-            )->show();
+                "The starter builder only runs in an empty editor (a normal Start Position marker is allowed). It will not add objects over an existing level."
+            );
             return;
         }
         g_pendingBuildPlan = featured_coach::makeAutoBuildPlan();
@@ -1593,11 +1637,10 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
     void onAutoDecorateSky(CCObject*) {
         auto positions = featured_coach::skyAccentPositions(m_editorLayer);
         if (positions.empty()) {
-            FLAlertLayer::create(
+            showFeaturedCoachInfo(
                 "FEATURED COACH — SKY ACCENTS",
-                "No sky accents are needed at the suggested positions. Either the level has no editable objects or matching cloud decorations are already nearby.",
-                "CLOSE"
-            )->show();
+                "No sky accents are needed at the suggested positions. Either the level has no editable objects or matching cloud decorations are already nearby."
+            );
             return;
         }
 
@@ -1622,20 +1665,18 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
     void onAutoNatureDecorate(CCObject*) {
         auto stats = featured_coach::analyze(m_editorLayer);
         if (!featured_coach::natureStyleIsSelected(stats)) {
-            FLAlertLayer::create(
+            showFeaturedCoachInfo(
                 "FEATURED COACH — NATURE ACCENTS",
-                "This decoration pass is limited to the Nature profile. Select Nature with CYCLE LEVEL STYLE, or let Auto Detect identify Nature as the strongest palette style with a score of at least 18. It will not guess from weak or blended signals.",
-                "CLOSE"
-            )->show();
+                "This decoration pass is limited to the Nature profile. Select Nature with CYCLE LEVEL STYLE, or let Auto Detect identify Nature as the strongest palette style with a score of at least 18. It will not guess from weak or blended signals."
+            );
             return;
         }
         auto positions = featured_coach::natureAccentPositions(m_editorLayer, stats);
         if (positions.empty()) {
-            FLAlertLayer::create(
+            showFeaturedCoachInfo(
                 "FEATURED COACH — NATURE ACCENTS",
-                "No eligible section needs an accent. Sections need at least six scanned objects, and existing clouds near suggested positions are skipped.",
-                "CLOSE"
-            )->show();
+                "No eligible section needs an accent. Sections need at least six scanned objects, and existing clouds near suggested positions are skipped."
+            );
             return;
         }
         auto alert = FLAlertLayer::create(
@@ -1655,11 +1696,10 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 
     void runFeatureCheck(CCObject*) {
         auto stats = featured_coach::analyze(m_editorLayer);
-        FLAlertLayer::create(
+        showFeaturedCoachInfo(
             "FEATURED COACH — FULL LEVEL AUDIT",
-            featured_coach::buildReport(stats),
-            "CLOSE"
-        )->show();
+            featured_coach::buildReport(stats)
+        );
     }
 };
 
