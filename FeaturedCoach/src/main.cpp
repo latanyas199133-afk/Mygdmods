@@ -843,6 +843,15 @@ namespace featured_coach {
         for (size_t section = 0; section < sectionFeatureStarts.size(); ++section) {
             auto& starts = sectionFeatureStarts[section];
             std::sort(starts.begin(), starts.end());
+            // The six middle sections should each contain at least one
+            // recognizable gameplay feature, but should not become cluttered.
+            if (section >= 1 && section <= 6) {
+                if (starts.empty()) score -= 4.f;
+                else score += 2.f;
+                if (starts.size() > 4) {
+                    score -= static_cast<float>(starts.size() - 4) * 2.f;
+                }
+            }
             for (size_t index = 1; index < starts.size(); ++index) {
                 int gap = starts[index] - starts[index - 1];
                 if (gap < 4) score -= static_cast<float>(4 - gap) * 3.5f;
