@@ -2148,7 +2148,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             fmt::format(
                 "Build a starter level with {} objects?\n\n"
                 "Featured Coach compares 48 original layouts and picks its highest-scoring design. It includes varied hazards, platforms, and style-based pacing.\n\n"
-                "Experimental: gameplay is not physics-tested. Save a backup first.",
+                "The builder checks layout structure and allows designed triple-spike groups, but gameplay is not physics-tested. Save a backup first.",
                 g_pendingBuildPlan.size()
             ),
             "CANCEL",
