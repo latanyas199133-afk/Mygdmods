@@ -205,6 +205,10 @@ namespace featured_coach {
             if (object->m_detailColor && object->m_detailColor->m_colorID > 0) {
                 ++s.detailColorChannels[object->m_detailColor->m_colorID];
             }
+            if (object->m_baseColor && object->m_detailColor &&
+                object->m_baseColor->m_colorID > 0 && object->m_detailColor->m_colorID > 0) {
+                ++s.baseDetailPairs[{object->m_baseColor->m_colorID, object->m_detailColor->m_colorID}];
+            }
 
             float x = object->getPositionX();
             float y = object->getPositionY();
@@ -385,6 +389,22 @@ namespace featured_coach {
         return result;
     }
 
+    float relativeLuminance(std::string const& hex) {
+        if (hex.size() != 7 || hex[0] != '#') return -1.f;
+        auto linear = [](float value) {
+            value /= 255.f;
+            return value <= 0.04045f ? value / 12.92f : std::pow((value + 0.055f) / 1.055f, 2.4f);
+        };
+        try {
+            float r = linear(static_cast<float>(std::stoi(hex.substr(1, 2), nullptr, 16)));
+            float g = linear(static_cast<float>(std::stoi(hex.substr(3, 2), nullptr, 16)));
+            float b = linear(static_cast<float>(std::stoi(hex.substr(5, 2), nullptr, 16)));
+            return 0.2126f * r + 0.7152f * g + 0.0722f * b;
+        } catch (...) {
+            return -1.f;
+        }
+    }
+
     std::string buildReport(Stats const& s) {
         if (s.objects == 0) {
             return "No editable level objects were found. Open your level in the editor and run the scan again.";
@@ -476,6 +496,36 @@ namespace featured_coach {
         appendActiveColorSnapshot(out, s, "Target-color channel values:", s.colorChannels);
         appendActiveColorSnapshot(out, s, "Base-color channel values:", s.baseColorChannels);
         appendActiveColorSnapshot(out, s, "Detail-color channel values:", s.detailColorChannels);
+
+        out += "\nBASE / DETAIL READABILITY REVIEW\n";
+        out += "Objects using both channels are checked for similar current color brightness; this is only a review hint, not a guaranteed contrast score.\n";
+        if (s.baseDetailPairs.empty()) {
+            out += "  No objects with both explicit base and detail channels found.\n";
+        } else {
+            auto pairs = sortedCounts(s.baseDetailPairs);
+            int shownPairs = 0;
+            for (auto const& [pair, count] : pairs) {
+                if (shownPairs++ >= 10) {
+                    out += fmt::format("  ... and {} more channel pair(s)\n", pairs.size() - 10);
+                    break;
+                }
+                auto baseColor = s.activeChannelColors.find(pair.first);
+                auto detailColor = s.activeChannelColors.find(pair.second);
+                if (baseColor == s.activeChannelColors.end() || detailColor == s.activeChannelColors.end()) {
+                    out += fmt::format("  Base {} / detail {}: {} object(s), color unavailable\n", pair.first, pair.second, count);
+                    continue;
+                }
+                float baseLum = relativeLuminance(baseColor->second);
+                float detailLum = relativeLuminance(detailColor->second);
+                float difference = baseLum >= 0.f && detailLum >= 0.f ? std::abs(baseLum - detailLum) : -1.f;
+                char const* note = difference >= 0.f && difference < 0.12f
+                    ? "similar brightness; review detail readability"
+                    : "brightness separation detected";
+                out += fmt::format("  Base {} {} / detail {} {}: {} object(s), brightness difference {:.2f} — {}\n",
+                    pair.first, baseColor->second, pair.second, detailColor->second, count,
+                    std::max(0.f, difference), note);
+            }
+        }
 
         out += "\nPALETTE BY LEVEL SECTION\n";
         out += "Segment | Base channels | Detail channels | Palette note\n";
