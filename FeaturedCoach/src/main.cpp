@@ -97,6 +97,67 @@ namespace featured_coach {
         return static_cast<int>(duplicates.size());
     }
 
+    // Conservative first decoration pass: place non-colliding cloud decorations
+    // above the current level bounds. Existing clouds near each planned point are
+    // left alone so repeated use does not keep stacking the same accents.
+    std::vector<CCPoint> skyAccentPositions(LevelEditorLayer* layer) {
+        std::vector<CCPoint> positions;
+        auto objects = layer ? layer->getAllObjects() : nullptr;
+        if (!objects || objects->count() == 0) return positions;
+
+        float minX = 0.f;
+        float maxX = 0.f;
+        float maxY = 0.f;
+        bool first = true;
+        for (unsigned int i = 0; i < objects->count(); ++i) {
+            auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
+            if (!object) continue;
+            const float x = object->getPositionX();
+            const float y = object->getPositionY();
+            if (first) {
+                minX = maxX = x;
+                maxY = y;
+                first = false;
+            } else {
+                minX = std::min(minX, x);
+                maxX = std::max(maxX, x);
+                maxY = std::max(maxY, y);
+            }
+        }
+        if (first) return positions;
+
+        const float width = std::max(90.f, maxX - minX);
+        const float accentY = maxY + 75.f;
+        const std::array<float, 3> fractions{0.2f, 0.5f, 0.8f};
+        for (float fraction : fractions) {
+            CCPoint candidate{minX + width * fraction, accentY};
+            bool cloudNearby = false;
+            for (unsigned int i = 0; i < objects->count(); ++i) {
+                auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
+                if (!object || object->m_objectID != 129) continue; // Medium Cloud decoration
+                const float dx = object->getPositionX() - candidate.x;
+                const float dy = object->getPositionY() - candidate.y;
+                if (dx * dx + dy * dy < 45.f * 45.f) {
+                    cloudNearby = true;
+                    break;
+                }
+            }
+            if (!cloudNearby) positions.push_back(candidate);
+        }
+        return positions;
+    }
+
+    int addSkyAccents(LevelEditorLayer* layer) {
+        if (!layer) return 0;
+        auto positions = skyAccentPositions(layer);
+        int added = 0;
+        for (auto const& position : positions) {
+            // noUndo=false asks Geometry Dash to record the normal editor undo action.
+            if (layer->createObject(129, position, false)) ++added;
+        }
+        return added;
+    }
+
     Stats analyze(LevelEditorLayer* layer) {
         Stats s;
         auto objects = layer ? layer->getAllObjects() : nullptr;
@@ -392,7 +453,7 @@ namespace featured_coach {
     }
 }
 
-static FLAlertLayer* g_pendingCleanupAlert = nullptr;
+static FLAlertLayer* g_pendingCleanupAlert = nullptr;\nstatic FLAlertLayer* g_pendingSkyAlert = nullptr;
 
 class $modify(FeaturedCoachEditorUI, EditorUI) {
     bool init(LevelEditorLayer* layer) {
@@ -427,6 +488,18 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         fixButton->setID("featured-coach-auto-fix"_spr);
         fixButton->setPosition({0.f, -29.f});
         menu->addChild(fixButton);
+
+        auto skyTile = CCLayerColor::create({62, 112, 156, 245}, 120.f, 24.f);
+        auto skyLabel = CCLabelBMFont::create("AUTO ADD SKY ACCENTS", "bigFont.fnt");
+        skyLabel->setScale(.205f);
+        skyLabel->setPosition({60.f, 12.f});
+        skyTile->addChild(skyLabel);
+        auto skyButton = CCMenuItemSpriteExtra::create(
+            skyTile, this, menu_selector(FeaturedCoachEditorUI::onAutoDecorateSky)
+        );
+        skyButton->setID("featured-coach-sky-accents"_spr);
+        skyButton->setPosition({0.f, -58.f});
+        menu->addChild(skyButton);
 
         this->addChild(menu, 10000);
         return true;
@@ -463,16 +536,56 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
     }
 
     void FLAlert_Clicked(FLAlertLayer* alert, bool btn2) {
-        if (alert != g_pendingCleanupAlert) return;
-        g_pendingCleanupAlert = nullptr;
-        if (!btn2) return;
+        if (alert == g_pendingCleanupAlert) {
+            g_pendingCleanupAlert = nullptr;
+            if (!btn2) return;
+            int removed = featured_coach::removeSafeDuplicateBlocks(this, m_editorLayer);
+            FLAlertLayer::create(
+                "FEATURED COACH — AUTO FIX",
+                fmt::format("Removed {} exact duplicate plain block(s). Check the result in the editor and use Undo if anything looks wrong.", removed),
+                "CLOSE"
+            )->show();
+            return;
+        }
+        if (alert == g_pendingSkyAlert) {
+            g_pendingSkyAlert = nullptr;
+            if (!btn2) return;
+            int added = featured_coach::addSkyAccents(m_editorLayer);
+            FLAlertLayer::create(
+                "FEATURED COACH — SKY ACCENTS",
+                fmt::format("Added {} cloud decoration object(s). Each is a separate editor action; use Undo once per object to reverse the additions.", added),
+                "CLOSE"
+            )->show();
+        }
+    }
 
-        int removed = featured_coach::removeSafeDuplicateBlocks(this, m_editorLayer);
-        FLAlertLayer::create(
-            "FEATURED COACH — AUTO FIX",
-            fmt::format("Removed {} exact duplicate plain block(s). Check the result in the editor and use Undo if anything looks wrong.", removed),
-            "CLOSE"
-        )->show();
+    void onAutoDecorateSky(CCObject*) {
+        auto positions = featured_coach::skyAccentPositions(m_editorLayer);
+        if (positions.empty()) {
+            FLAlertLayer::create(
+                "FEATURED COACH — SKY ACCENTS",
+                "No sky accents are needed at the suggested positions. Either the level has no editable objects or matching cloud decorations are already nearby.",
+                "CLOSE"
+            )->show();
+            return;
+        }
+
+        auto message = fmt::format(
+            "DECORATION PREVIEW\n\n"
+            "Featured Coach can add {} Medium Cloud decoration object(s) above the current highest level object, spaced across the level. Existing clouds near those positions will be left alone.\n\n"
+            "These are decorative objects, not gameplay fixes. Check that the placement fits your level's art style. Make a backup first. Each added object is recorded as a normal editor action, so use Undo once per cloud if you want to reverse it. Add them now?",
+            positions.size()
+        );
+        auto alert = FLAlertLayer::create(
+            this,
+            "FEATURED COACH — CONFIRM DECORATION",
+            message,
+            "CANCEL",
+            "ADD",
+            320.f
+        );
+        g_pendingSkyAlert = alert;
+        alert->show();
     }
 
     void runFeatureCheck(CCObject*) {
