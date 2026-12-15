@@ -3,10 +3,10 @@
   "gd": {
     "android": "2.2081"
   },
-  "version": "v0.8.8",
+  "version": "v0.8.9",
   "id": "latanyas199133-afk.featured-coach",
   "name": "Featured Coach",
   "developer": "latanyas199133-afk",
-  "description": "Geometry Dash editor coaching with per-section RGB/opacity snapshots, opacity-aware base/detail readability hints, structural audits, palette diagnostics, duplicate cleanup, and repeat-safe sky decoration.",
+  "description": "Geometry Dash editor coaching with experimental multi-style palette/structure signals, per-section RGB/opacity snapshots, readability hints, structural audits, duplicate cleanup, and repeat-safe sky decoration.",
   "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
