@@ -935,6 +935,7 @@ namespace featured_coach {
                     newEnd > std::min(103, sectionEnd)) continue;
 
                 std::set<int> occupied;
+                bool collision = false;
                 std::set<int> raisedColumns;
                 for (auto const& item : best) {
                     if (item.objectID == 1 && item.position.y > 15.f) {
@@ -948,7 +949,6 @@ namespace featured_coach {
                 for (int block : hazardBlocks) {
                     if (block < group.front() || block > group.back()) occupied.insert(block);
                 }
-                bool collision = false;
                 for (int block = newStart; block <= newEnd; ++block) {
                     if (occupied.count(block)) { collision = true; break; }
                 }
