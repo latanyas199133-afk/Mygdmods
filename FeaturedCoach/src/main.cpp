@@ -363,6 +363,28 @@ namespace featured_coach {
         }
     }
 
+    std::string formatSectionChannelSamples(Stats const& s, std::map<int, int> const& channels) {
+        auto counts = sortedCounts(channels);
+        if (counts.empty()) return "none";
+        std::string result;
+        int shown = 0;
+        for (auto const& [id, count] : counts) {
+            if (shown >= 2) break;
+            if (!result.empty()) result += ", ";
+            auto color = s.activeChannelColors.find(id);
+            auto opacity = s.activeChannelOpacities.find(id);
+            if (color != s.activeChannelColors.end()) {
+                float pct = opacity == s.activeChannelOpacities.end() ? 100.f : opacity->second * 100.f;
+                result += fmt::format("{} {} ({:.0f}%)", id, color->second, pct);
+            } else {
+                result += fmt::format("{} (color unavailable)", id);
+            }
+            ++shown;
+        }
+        if (counts.size() > 2) result += fmt::format(", +{} more", counts.size() - 2);
+        return result;
+    }
+
     std::string buildReport(Stats const& s) {
         if (s.objects == 0) {
             return "No editable level objects were found. Open your level in the editor and run the scan again.";
@@ -498,6 +520,9 @@ namespace featured_coach {
                 i + 1, base.size(), baseId ? fmt::format("{}", baseId) : "-",
                 detail.size(), detailId ? fmt::format("{}", detailId) : "-",
                 sharedBase, sharedDetail, note);
+            out += fmt::format("      Current base RGB/opacity: {} | detail RGB/opacity: {}\\n",
+                formatSectionChannelSamples(s, base),
+                formatSectionChannelSamples(s, detail));
         }
         out += fmt::format("Adjacent sections with a base or detail channel break: {}\n", abruptPaletteTransitions);
 
