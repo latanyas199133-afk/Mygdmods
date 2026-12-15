@@ -129,3 +129,9 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 - The reviewer tests alternate raised-block silhouettes (flat, rising, falling, and peaked) while preserving the feature's horizontal span.
 - A replacement is kept only when it improves the overall heuristic score; existing hazard columns are excluded.
 - This remains geometry/score-based review, not live player-physics simulation.
+
+
+### v0.34.0
+- Auto Build now tests relocating complete raised-block features within their original pacing section.
+- Relocation preserves each block's relative height and spacing, and rejects hazard/structure-column conflicts.
+- Candidate moves are retained only when the heuristic reviewer scores the full layout higher.
