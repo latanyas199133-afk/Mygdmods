@@ -885,6 +885,56 @@ namespace featured_coach {
 
     std::vector<BuildObject> repairAutoBuildPlan(std::vector<BuildObject> const& input);
 
+    // Diagnose the weakest section that can actually be refined. The score
+    // considers hazard-group coverage, feature-type variety, and elevated
+    // structure presence; it intentionally avoids claiming physics validation.
+    int weakestRefinableSection(
+        std::vector<BuildObject> const& plan,
+        std::vector<std::vector<int>> const& groups
+    ) {
+        constexpr int levelLength = 112;
+        std::array<int, 8> groupCounts{};
+        std::array<int, 8> elevatedCounts{};
+        std::array<std::array<bool, 3>, 8> featureKinds{};
+        std::array<int, 8> featureTotals{};
+        for (auto const& group : groups) {
+            if (group.empty()) continue;
+            int section = std::clamp(group.front() * 8 / levelLength, 0, 7);
+            ++groupCounts[static_cast<size_t>(section)];
+            int kind = group.size() == 1 ? 0 : (group.size() == 2 ? 1 : 2);
+            featureKinds[static_cast<size_t>(section)][static_cast<size_t>(kind)] = true;
+            ++featureTotals[static_cast<size_t>(section)];
+        }
+        for (auto const& item : plan) {
+            if (item.objectID != 1 || item.position.y <= 15.f) continue;
+            int block = static_cast<int>(std::round((item.position.x - 150.f) / 30.f));
+            int section = std::clamp(block * 8 / levelLength, 0, 7);
+            ++elevatedCounts[static_cast<size_t>(section)];
+        }
+
+        int weakest = -1;
+        float weakestScore = std::numeric_limits<float>::infinity();
+        for (int section = 0; section < 8; ++section) {
+            if (groupCounts[static_cast<size_t>(section)] == 0) continue;
+            int kinds = 0;
+            for (bool present : featureKinds[static_cast<size_t>(section)]) {
+                if (present) ++kinds;
+            }
+            float quality =
+                static_cast<float>(groupCounts[static_cast<size_t>(section)]) * 3.f +
+                static_cast<float>(kinds) * 2.f +
+                (elevatedCounts[static_cast<size_t>(section)] > 0 ? 2.f : 0.f);
+            if (featureTotals[static_cast<size_t>(section)] > 5) {
+                quality -= static_cast<float>(featureTotals[static_cast<size_t>(section)] - 5) * 1.5f;
+            }
+            if (quality < weakestScore) {
+                weakestScore = quality;
+                weakest = section;
+            }
+        }
+        return weakest;
+    }
+
     // Iterative local refinement: identify complete contiguous spike groups,
     // try small horizontal shifts within their original pacing section, and keep
     // a mutation only when the same heuristic reviewer scores it higher.
@@ -922,8 +972,21 @@ namespace featured_coach {
             std::uniform_int_distribution<int> chooseShift(0, 3);
             for (int trial = 0; trial < trialsPerRound; ++trial) {
                 if (groups.empty()) break;
-                std::uniform_int_distribution<size_t> chooseGroup(0, groups.size() - 1);
-                auto const& group = groups[chooseGroup(rng)];
+                // Focus mutation attempts on the weakest section with a
+                // movable hazard group instead of spending trials uniformly.
+                int targetSection = weakestRefinableSection(best, groups);
+                std::vector<size_t> eligibleGroups;
+                for (size_t index = 0; index < groups.size(); ++index) {
+                    if (!groups[index].empty() &&
+                        std::clamp(groups[index].front() * 8 / levelLength, 0, 7) == targetSection) {
+                        eligibleGroups.push_back(index);
+                    }
+                }
+                if (eligibleGroups.empty()) {
+                    for (size_t index = 0; index < groups.size(); ++index) eligibleGroups.push_back(index);
+                }
+                std::uniform_int_distribution<size_t> chooseGroup(0, eligibleGroups.size() - 1);
+                auto const& group = groups[eligibleGroups[chooseGroup(rng)]];
                 int section = std::clamp(group.front() * 8 / levelLength, 0, 7);
                 int sectionStart = section * levelLength / 8;
                 int sectionEnd = (section + 1) * levelLength / 8 - 1;
