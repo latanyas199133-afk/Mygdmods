@@ -1373,60 +1373,11 @@ static FLAlertLayer* g_pendingNatureAlert = nullptr;
 static FLAlertLayer* g_pendingBuildAlert = nullptr;
 static std::vector<featured_coach::BuildObject> g_pendingBuildPlan;
 
-class FeaturedCoachInfoPopup : public geode::Popup {
-protected:
-    bool init(std::string const& title, std::string const& message) {
-        auto win = CCDirector::sharedDirector()->getWinSize();
-        const float popupWidth = std::max(220.f, std::min(420.f, win.width - 24.f));
-        const float popupHeight = std::max(180.f, std::min(360.f, win.height - 40.f));
-        if (!Popup::init(popupWidth, popupHeight)) return false;
-        this->setTitle(title);
-
-        const float sidePadding = 14.f;
-        const float scrollWidth = popupWidth - sidePadding * 2.f;
-        const float scrollHeight = popupHeight - 68.f;
-        auto scroll = ScrollLayer::create({scrollWidth, scrollHeight}, true, true);
-        if (!scroll) return false;
-        m_mainLayer->addChildAtPosition(scroll, Anchor::Center, {0.f, -8.f});
-
-        // bigFont.fnt is designed for large headline text. Scale it down
-        // substantially for body copy, while compensating the unscaled wrap
-        // width so the rendered text uses the available scroll viewport.
-        const float textScale = 0.28f;
-        const float bodyWidth = scrollWidth - 20.f;
-        auto label = CCLabelBMFont::create(
-            message.c_str(), "bigFont.fnt",
-            bodyWidth / textScale,
-            kCCTextAlignmentLeft
-        );
-        if (!label) return false;
-        label->setAnchorPoint({0.f, 1.f});
-        label->setScale(textScale);
-        label->setColor({235, 242, 255});
-        const float renderedTextHeight = label->getContentSize().height * textScale;
-        const float contentHeight = std::max(scrollHeight, renderedTextHeight + 24.f);
-        scroll->setContentLayerSize({scrollWidth, contentHeight});
-        label->setPosition({10.f, contentHeight - 12.f});
-        scroll->m_contentLayer->addChild(label);
-        scroll->scrollToTop();
-        return true;
-    }
-
-public:
-    static FeaturedCoachInfoPopup* create(std::string const& title, std::string const& message) {
-        auto ret = new FeaturedCoachInfoPopup();
-        if (ret->init(title, message)) {
-            ret->autorelease();
-            return ret;
-        }
-        delete ret;
-        return nullptr;
-    }
-};
-
+// Use Geometry Dash's native alert for informational messages. The custom
+// scroll popup rendered empty on some Android layouts, so avoid that fragile
+// path and let the game's own alert handle text layout and wrapping.
 static void showFeaturedCoachInfo(std::string const& title, std::string const& message) {
-    if (auto popup = FeaturedCoachInfoPopup::create(title, message)) popup->show();
-    else FLAlertLayer::create(title.c_str(), message.c_str(), "CLOSE")->show();
+    FLAlertLayer::create(title.c_str(), message.c_str(), "CLOSE")->show();
 }
 
 class $modify(FeaturedCoachEditorUI, EditorUI) {
@@ -1546,9 +1497,9 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         }
 
         auto message = fmt::format(
-            "Found <cy>{}</c> exact duplicate plain block(s).\n\n"
-            "This cleanup only considers ungrouped, non-trigger standard blocks (ID 1) whose complete saved object data is identical. It skips grouped blocks, linked-group blocks, and triggers. Identical copies can still be intentional decoration layering.\n\n"
-            "Make a backup of your level before proceeding. Inspect the result after cleanup; use the editor's Undo if available. Remove the extra copies?",
+            "Found {} exact duplicate plain blocks.\n\n"
+            "Only identical, ungrouped standard blocks are included. Grouped blocks and triggers are skipped. Some duplicates may be intentional.\n\n"
+            "Back up your level first. Remove these copies?",
             count
         );
         auto alert = FLAlertLayer::create(
@@ -1651,9 +1602,8 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         }
 
         auto message = fmt::format(
-            "DECORATION PREVIEW\n\n"
-            "Featured Coach can add {} Medium Cloud decoration object(s) above the current highest level object, spaced across the level with staggered heights for a less rigid layout. Existing clouds near those positions will be left alone.\n\n"
-            "These are decorative objects, not gameplay fixes. Check that the placement fits your level's art style. Make a backup first. Each added object is recorded as a normal editor action, so use Undo once per cloud if you want to reverse it. Add them now?",
+            "Add {} cloud decorations above the level?\n\n"
+            "Nearby existing clouds are skipped. These are visual accents, not gameplay fixes. Back up your level first.",
             positions.size()
         );
         auto alert = FLAlertLayer::create(
@@ -1689,7 +1639,8 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             this,
             "FEATURED COACH — NATURE DECORATION PREVIEW",
             fmt::format(
-                "Nature profile confirmed. Add up to {} cloud accents above populated level sections? The pass considers section density and skips positions near existing clouds. It does not inspect the actual scenery or player route. Make a backup first; use Undo once per added object to reverse it.",
+                "Add up to {} Nature-style cloud accents?\n\n"
+                "The pass uses section density and skips nearby clouds. It does not inspect scenery or the player route. Back up your level first.",
                 positions.size()
             ),
             "CANCEL",
