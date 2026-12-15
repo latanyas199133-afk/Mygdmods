@@ -30,6 +30,7 @@ namespace featured_coach {
         std::array<int, 8> sectionSpikes{};
         std::array<int, 8> sectionBlocks{};
         std::array<int, 8> sectionStandardGameplay{};
+        std::array<std::set<int>, 8> sectionObjectTypes{};
         std::map<int, int> objectTypes;
         std::map<int, int> groups;
         std::map<int, int> triggerTypes;
@@ -85,7 +86,7 @@ namespace featured_coach {
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object || object->m_objectID != 1 || object->m_isTrigger ||
-                object->m_groupCount > 0) continue;
+                object->m_groupCount > 0 || object->m_linkedGroup > 0) continue;
             auto key = plainBlockKey(object, layer);
             if (!seen.insert(key).second) duplicates.push_back(object);
         }
@@ -175,6 +176,7 @@ namespace featured_coach {
                 (object->getPositionX() - s.minX) / width * 8.f, 0.f, 7.f
             ));
             ++s.sections[static_cast<size_t>(section)];
+            s.sectionObjectTypes[static_cast<size_t>(section)].insert(object->m_objectID);
             if (object->m_isTrigger) ++s.sectionTriggers[static_cast<size_t>(section)];
             if (object->m_objectID == 8) ++s.sectionSpikes[static_cast<size_t>(section)];
             if (object->m_objectID == 1) ++s.sectionBlocks[static_cast<size_t>(section)];
@@ -278,14 +280,14 @@ namespace featured_coach {
         }
 
         out += "\nSEGMENT-BY-SEGMENT REVIEW (left to right)\n";
-        out += "Segment | Objects | Blocks | Spikes | Triggers | Std gameplay | Review hint\n";
+        out += "Segment | Objects | Types | Blocks | Spikes | Triggers | Std gameplay | Review hint\n";
         for (size_t i = 0; i < s.sections.size(); ++i) {
             char const* hint = "balanced count";
             if (s.sections[i] == 0) hint = "empty in object data";
             else if (s.sections[i] > average * 1.8f) hint = "dense; inspect readability";
             else if (s.sections[i] < average * .25f) hint = "sparse; check pacing";
             else if (s.sectionTriggers[i] > s.sections[i] * .35f) hint = "trigger-heavy; test visibility";
-            out += fmt::format("  {} | {} | {} | {} | {} | {} | {}\n", i + 1, s.sections[i], s.sectionBlocks[i], s.sectionSpikes[i], s.sectionTriggers[i], s.sectionStandardGameplay[i], hint);
+            out += fmt::format("  {} | {} | {} | {} | {} | {} | {} | {}\n", i + 1, s.sections[i], s.sectionObjectTypes[i].size(), s.sectionBlocks[i], s.sectionSpikes[i], s.sectionTriggers[i], s.sectionStandardGameplay[i], hint);
         }
         out += "\nTRIGGER & GROUP AUDIT\n";
         out += fmt::format("Unique assigned Group IDs: {}\n", s.assignedGroups.size());
@@ -325,6 +327,13 @@ namespace featured_coach {
             out += "- Density changes noticeably between sections. Playtest transitions between busy and quiet areas; use intentional pacing rather than filling every gap.\n";
         } else {
             out += "- The horizontal object distribution is fairly consistent. Check that visual rhythm still changes intentionally with the music and gameplay.\n";
+        }
+        int lowVarietySections = 0;
+        for (size_t i = 0; i < s.sections.size(); ++i) {
+            if (s.sections[i] >= 12 && s.sectionObjectTypes[i].size() <= 2) ++lowVarietySections;
+        }
+        if (lowVarietySections > 0) {
+            out += "- One or more object-heavy sections use only one or two object types. If these are decoration sections, consider adding deliberate shape variation; if they are gameplay sections, prioritize readability over extra detail.\\n";
         }
         bool triggerHotspot = false;
         for (size_t i = 0; i < s.sections.size(); ++i) {
