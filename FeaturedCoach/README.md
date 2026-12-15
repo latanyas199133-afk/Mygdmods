@@ -17,7 +17,9 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 5. Use **AUTO ADD SKY ACCENTS** to preview and optionally add cloud decorations above the level's highest object.
 6. Review the result and playtest your edits.
 
-## Current audit (v0.7.8)\n\nThe palette audit reports which base and detail color-channel IDs are assigned to objects. It inventories channel usage; it does not yet read rendered RGB values or automatically recolor the level.
+## Current audit (v0.7.8) 
+
+The palette audit reports which base and detail color-channel IDs are assigned to objects. It inventories channel usage; it does not yet read rendered RGB values or automatically recolor the level.
 
 - Total object count and horizontal/vertical level span.
 - Object density across eight horizontal segments.
