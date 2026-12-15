@@ -16,7 +16,7 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 4. Use **AUTO FIX DUPLICATES** beneath the scan button to preview and confirm the conservative duplicate-block cleanup.
 5. Review the report and playtest your edits.
 
-## Current audit (v0.7.5)
+## Current audit (v0.7.6)
 
 - Total object count and horizontal/vertical level span.
 - Object density across eight horizontal segments.
@@ -31,11 +31,17 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 - Exact serialized-data duplicate detection for ungrouped standard blocks, included directly in the audit report.
 - Coaching notes based on the structural scan.
 
-## First automatic improvement (v0.7.5)
+## First automatic improvement (v0.7.6)
 
 - **AUTO FIX DUPLICATES** checks for exact duplicate plain standard blocks (object ID 1) with identical full serialized object data from Geometry Dash's own object serializer.
 - It skips grouped blocks, linked-group blocks, and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path. Back up the level first and inspect the result; undo behavior still needs in-game verification.
 - This is deliberately conservative: it does not delete spikes, decorations, triggers, grouped blocks, or objects that merely look close together. It compares Geometry Dash's serialized object data rather than only position and transform values. The audit now reports the same duplicate count before cleanup is run.
+
+## First automatic decoration action (v0.7.6)
+
+- **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced positions above the level's current highest object.
+- Existing clouds close to a planned position are skipped, so repeated use does not keep stacking the same accents.
+- A confirmation dialog describes the planned change before anything is added. Each created object is passed through Geometry Dash's normal editor object-creation path with undo recording enabled; use Undo once per added cloud to reverse it. Back up the level first and inspect the placement. This is a simple first decoration preset, not style-aware AI placement or an on-canvas ghost preview.
 
 ## Limitations
 
