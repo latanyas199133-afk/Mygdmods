@@ -126,9 +126,12 @@ namespace featured_coach {
         }
         if (first) return positions;
 
-        const float width = std::max(90.f, maxX - minX);
+        const float width = std::max(0.f, maxX - minX);
         const float accentY = maxY + 75.f;
-        const std::array<float, 3> fractions{0.2f, 0.5f, 0.8f};
+        std::vector<float> fractions;
+        if (width < 180.f) fractions = {0.5f};
+        else if (width < 360.f) fractions = {0.33f, 0.67f};
+        else fractions = {0.2f, 0.5f, 0.8f};
         for (float fraction : fractions) {
             CCPoint candidate{minX + width * fraction, accentY};
             bool cloudNearby = false;
