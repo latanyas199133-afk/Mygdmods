@@ -1391,7 +1391,7 @@ namespace featured_coach {
                 best = std::move(candidate);
             }
         }
-        // Never hand an empty or structurally invalid plan to the editor. If
+        // v0.39: Never hand an empty or structurally invalid plan to the editor. If
         // random generation fails every validation attempt, use a safe floor
         // lane as a recoverable baseline rather than placing a broken layout.
         if (best.empty()) {
