@@ -194,8 +194,14 @@ namespace featured_coach {
             out += "\n";
         }
 
+        out += "\nTRIGGER TYPE INVENTORY\n";
+        appendTopCounts(out, "Effect trigger object IDs (most common first):", sortedCounts(s.triggerTypes), "ID");
+        out += "\nGROUP INVENTORY\n";
+        appendTopCounts(out, "Group IDs assigned to objects:", sortedCounts(s.groups, false), "Group");
+
         out += "\nVISUAL SYSTEMS\n";
         out += fmt::format("Non-default color channels referenced: {}\n", s.colorChannels.size());
+        appendTopCounts(out, "Most-used color channels:", sortedCounts(s.colorChannels), "Channel");
         out += fmt::format("Distinct object IDs used: {}\n", s.objectTypes.size());
 
         out += "\nMOST COMMON OBJECT TYPES\n";
