@@ -17,7 +17,7 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 5. Use **AUTO ADD SKY ACCENTS** to preview and optionally add cloud decorations above the level's highest object.
 6. Review the result and playtest your edits.
 
-## Current audit (v0.7.9) 
+## Current audit (v0.8.0) 
 
 The palette audit reports target-color references plus separate base-color and detail-color channel usage in the on-screen report. It inventories channel IDs; it does not read final rendered RGB values or automatically recolor the level.
 
@@ -40,10 +40,10 @@ The palette audit reports target-color references plus separate base-color and d
 - It skips grouped blocks, linked-group blocks, and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path.
 - Back up the level first and inspect the result. Identical copies can still be intentional decoration layering; undo behavior must be verified in-game.
 
-## First automatic decoration action (v0.7.9)
+## First automatic decoration action (v0.8.0)
 
-- **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced, staggered-height positions above the level's current highest object.
-- Existing clouds close to a planned position are skipped, so repeated use does not keep stacking the same accents.
+- **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced, staggered-height positions above the highest non-cloud object in the level.
+- Existing clouds close to a planned position are skipped. Existing cloud accents are excluded from the bounds calculation, preventing repeated use from drifting the next set progressively higher.
 - A confirmation dialog describes the planned change before anything is added. Each created object uses Geometry Dash's normal editor object-creation path with undo recording enabled; use Undo once per added cloud to reverse it.
 - Back up the level first and inspect the placement. This is a simple first decoration preset, not style-aware AI placement or an on-canvas ghost preview. The placement uses a simple geometric pattern; it does not infer a level theme or palette.
 
