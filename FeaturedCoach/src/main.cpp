@@ -356,7 +356,7 @@ namespace featured_coach {
             if (color != s.activeChannelColors.end()) {
                 auto opacity = s.activeChannelOpacities.find(id);
                 float opacityPct = opacity == s.activeChannelOpacities.end() ? 100.f : opacity->second * 100.f;
-                out += fmt::format("  Channel {}: {} reference(s), {}, {:.0f}% opacity\\n", id, count, color->second, opacityPct);
+                out += fmt::format("  Channel {}: {} reference(s), {}, {:.0f}% opacity\n", id, count, color->second, opacityPct);
             } else {
                 out += fmt::format("  Channel {}: {} reference(s), color unavailable\n", id, count);
             }
