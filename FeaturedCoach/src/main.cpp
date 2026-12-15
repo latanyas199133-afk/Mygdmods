@@ -538,11 +538,36 @@ namespace featured_coach {
         out += "  Style-aware automatic object placement and palette editing are not implemented yet.\n";
     }
 
-    void appendStyleCoaching(std::string& out) {
-        out += "\nSTYLE-DIRECTED COACHING\n";
-        switch (g_manualStyleIndex) {
+    void appendStyleCoaching(std::string& out, Stats const& s) {
+        int coachingStyle = g_manualStyleIndex;
+        if (coachingStyle == 0) {
+            auto detected = detectStyles(s);
+            static std::map<std::string, int> const styleMap = {
+                {"Dark / Horror", 1}, {"Glow", 2}, {"Space", 3}, {"Nature", 4},
+                {"Tech / Cyberpunk", 5}, {"Hell", 6}, {"Underwater", 7},
+                {"Possible Boss Fight", 8}
+            };
+            if (!detected.empty() && detected.front().score >= 18.f) {
+                auto it = styleMap.find(detected.front().name);
+                if (it != styleMap.end()) {
+                    coachingStyle = it->second;
+                    out += fmt::format(
+                        "\nSTYLE-DIRECTED COACHING — AUTO SUGGESTION: {} ({:.0f}/100 heuristic signal)\n",
+                        detected.front().name, detected.front().score
+                    );
+                    out += "- This is a best-effort palette/structure guess, not visual recognition. Override it if it does not match your intended theme.\n";
+                }
+            }
+        }
+        if (coachingStyle == g_manualStyleIndex && g_manualStyleIndex == 0) {
+            out += "\nSTYLE-DIRECTED COACHING — GENERAL\n";
+        } else if (g_manualStyleIndex != 0) {
+            out += "\nSTYLE-DIRECTED COACHING — CREATOR OVERRIDE\n";
+        }
+        switch (coachingStyle) {
             case 0:
-                out += "- AUTO DETECT is selected. Treat detected tags as clues and choose a creator override if the intended theme differs.\n";
+                out += "- No style signal is strong enough to choose a specialized coaching profile. Prioritize clear gameplay silhouettes, consistent palette roles, and deliberate transitions.\n";
+                out += "- Choose a creator style override if you know the intended theme; automatic tags cannot inspect scenery or custom art.\n";
                 break;
             case 1:
                 out += "- DARK / HORROR: preserve readable silhouettes and hazard edges against dark backgrounds; use bright accents sparingly.\n";
@@ -785,7 +810,7 @@ namespace featured_coach {
 
 
         out += "\nCOACHING NOTES\n";
-        appendStyleCoaching(out);
+        appendStyleCoaching(out, s);
         if (denseSections >= 2 || emptySections >= 2) {
             out += "- Density changes noticeably between sections. Playtest transitions between busy and quiet areas; use intentional pacing rather than filling every gap.\n";
         } else {
