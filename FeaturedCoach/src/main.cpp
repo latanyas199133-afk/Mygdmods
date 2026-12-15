@@ -620,6 +620,11 @@ namespace featured_coach {
         std::uniform_int_distribution<int> segmentLength(8, 14);
         std::uniform_int_distribution<int> feature(0, 5);
         std::uniform_int_distribution<int> decoration(0, 3);
+        // Shape choices are rolled independently for each generated feature.
+        // This varies geometry without introducing unverified object IDs.
+        std::uniform_int_distribution<int> shapeVariant(0, 2);
+        std::uniform_int_distribution<int> platformLength(2, 4);
+        std::uniform_int_distribution<int> platformHeight(2, 4);
 
         for (int block = 0; block < length; ++block) {
             float x = startX + static_cast<float>(block) * grid;
@@ -709,20 +714,41 @@ namespace featured_coach {
                     spacing = std::max(spacing, 11);
                 }
             } else if (type == 2) {
-                plan.push_back({1, {x, groundY + grid}});
-                plan.push_back({1, {x + grid, groundY + grid * 2.f}});
-                plan.push_back({1, {x + grid * 2.f, groundY + grid}});
-            } else if (type == 3) {
-                for (int step = 0; step < 3; ++step) {
-                    plan.push_back({1, {x + static_cast<float>(step) * grid, groundY + grid * 2.f}});
+                int variant = shapeVariant(rng);
+                if (variant == 0) {
+                    plan.push_back({1, {x, groundY + grid}});
+                    plan.push_back({1, {x + grid, groundY + grid * 2.f}});
+                    plan.push_back({1, {x + grid * 2.f, groundY + grid}});
+                } else if (variant == 1) {
+                    plan.push_back({1, {x, groundY + grid}});
+                    plan.push_back({1, {x + grid, groundY + grid}});
+                    plan.push_back({1, {x + grid * 2.f, groundY + grid * 2.f}});
+                    plan.push_back({1, {x + grid * 3.f, groundY + grid}});
+                    spacing = std::max(spacing, 10);
+                } else {
+                    plan.push_back({1, {x, groundY + grid * 2.f}});
+                    plan.push_back({1, {x + grid, groundY + grid}});
+                    plan.push_back({1, {x + grid * 2.f, groundY + grid * 2.f}});
                 }
+            } else if (type == 3) {
+                int height = platformHeight(rng);
+                int width = platformLength(rng);
+                for (int step = 0; step < width; ++step) {
+                    plan.push_back({1, {x + static_cast<float>(step) * grid,
+                        groundY + grid * static_cast<float>(height)}});
+                }
+                spacing = std::max(spacing, width + 6);
             } else if (type == 4) {
                 plan.push_back({8, {x, groundY + grid}});
                 plan.push_back({8, {x + grid, groundY + grid}});
                 spacing = std::max(spacing, 13);
             } else {
+                int offset = 2 + shapeVariant(rng);
+                int height = platformHeight(rng);
                 plan.push_back({8, {x, groundY + grid}});
-                plan.push_back({1, {x + grid * 2.f, groundY + grid * 3.f}});
+                plan.push_back({1, {x + grid * static_cast<float>(offset),
+                    groundY + grid * static_cast<float>(height)}});
+                spacing = std::max(spacing, offset + 6);
             }
             cursor += spacing;
         }
