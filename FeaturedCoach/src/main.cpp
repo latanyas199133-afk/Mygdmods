@@ -875,6 +875,110 @@ namespace featured_coach {
         return repaired;
     }
 
+    // Iterative local refinement: identify complete contiguous spike groups,
+    // try small horizontal shifts within their original pacing section, and keep
+    // a mutation only when the same heuristic reviewer scores it higher.
+    // Moving the whole group preserves its internal single/double/burst shape.
+    std::vector<BuildObject> refineAutoBuildPlan(
+        std::vector<BuildObject> best, std::mt19937& rng
+    ) {
+        constexpr float startX = 150.f;
+        constexpr float grid = 30.f;
+        constexpr int levelLength = 112;
+        constexpr int rounds = 4;
+        constexpr int trialsPerRound = 18;
+
+        for (int round = 0; round < rounds; ++round) {
+            float bestScore = scoreAutoBuildPlan(best);
+            std::vector<int> hazardBlocks;
+            for (auto const& item : best) {
+                if (item.objectID == 8) {
+                    hazardBlocks.push_back(static_cast<int>(
+                        std::round((item.position.x - startX) / grid)
+                    ));
+                }
+            }
+            std::sort(hazardBlocks.begin(), hazardBlocks.end());
+            std::vector<std::vector<int>> groups;
+            for (int block : hazardBlocks) {
+                if (groups.empty() || block - groups.back().back() > 1) {
+                    groups.push_back({block});
+                } else {
+                    groups.back().push_back(block);
+                }
+            }
+            if (groups.empty()) break;
+
+            std::uniform_int_distribution<size_t> chooseGroup(0, groups.size() - 1);
+            std::uniform_int_distribution<int> chooseShift(0, 3);
+            for (int trial = 0; trial < trialsPerRound; ++trial) {
+                auto const& group = groups[chooseGroup(rng)];
+                int section = std::clamp(group.front() * 8 / levelLength, 0, 7);
+                int sectionStart = section * levelLength / 8;
+                int sectionEnd = (section + 1) * levelLength / 8 - 1;
+                static constexpr int shifts[] = {-4, -2, 2, 4};
+                int shift = shifts[chooseShift(rng)];
+                int newStart = group.front() + shift;
+                int newEnd = group.back() + shift;
+                if (newStart < std::max(8, sectionStart) ||
+                    newEnd > std::min(103, sectionEnd)) continue;
+
+                std::set<int> occupied;
+                for (int block : hazardBlocks) {
+                    if (block < group.front() || block > group.back()) occupied.insert(block);
+                }
+                bool collision = false;
+                for (int block = newStart; block <= newEnd; ++block) {
+                    if (occupied.count(block)) { collision = true; break; }
+                }
+                if (collision) continue;
+
+                std::vector<BuildObject> candidate;
+                candidate.reserve(best.size());
+                for (auto const& item : best) {
+                    if (item.objectID != 8) {
+                        candidate.push_back(item);
+                        continue;
+                    }
+                    int block = static_cast<int>(std::round(
+                        (item.position.x - startX) / grid
+                    ));
+                    if (block < group.front() || block > group.back()) {
+                        candidate.push_back(item);
+                    } else {
+                        candidate.push_back({8, {
+                            startX + static_cast<float>(block + shift) * grid,
+                            item.position.y
+                        }});
+                    }
+                }
+                candidate = repairAutoBuildPlan(candidate);
+                float candidateScore = scoreAutoBuildPlan(candidate);
+                if (candidateScore > bestScore) {
+                    bestScore = candidateScore;
+                    best = std::move(candidate);
+                    // Refresh the group map after accepting a mutation, so later
+                    // trials never use stale group coordinates.
+                    hazardBlocks.clear();
+                    for (auto const& item : best) {
+                        if (item.objectID == 8) hazardBlocks.push_back(
+                            static_cast<int>(std::round((item.position.x - startX) / grid))
+                        );
+                    }
+                    std::sort(hazardBlocks.begin(), hazardBlocks.end());
+                    groups.clear();
+                    for (int block : hazardBlocks) {
+                        if (groups.empty() || block - groups.back().back() > 1)
+                            groups.push_back({block});
+                        else groups.back().push_back(block);
+                    }
+                    if (groups.empty()) break;
+                }
+            }
+        }
+        return best;
+    }
+
     std::vector<BuildObject> makeAutoBuildPlan() {
         std::random_device source;
         std::mt19937 rng(source());
@@ -890,6 +994,10 @@ namespace featured_coach {
                 best = std::move(candidate);
             }
         }
+        // Run several rounds of local mutation and retain only improvements.
+        // This is genuine iterative refinement of the selected layout, although
+        // the score remains heuristic and does not validate jump physics.
+        best = refineAutoBuildPlan(std::move(best), rng);
         return best;
     }
 
