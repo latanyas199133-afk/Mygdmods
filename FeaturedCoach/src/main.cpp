@@ -1421,7 +1421,8 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 
 
     void toggleFeaturedCoachMenu(CCObject* sender) {
-        auto menu = typeinfo_cast<CCMenu*>(sender ? sender->getParent() : nullptr);
+        auto toggleItem = typeinfo_cast<CCNode*>(sender);
+        auto menu = toggleItem ? typeinfo_cast<CCMenu*>(toggleItem->getParent()) : nullptr;
         if (!menu) return;
         g_featuredCoachMenuOpen = !g_featuredCoachMenuOpen;
         auto children = menu->getChildren();
