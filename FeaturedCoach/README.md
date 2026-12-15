@@ -1,6 +1,6 @@
 # Featured Coach
 
-An editor-side structural and palette coach for Geometry Dash, with experimental automatic editing and a first procedural auto-build action.
+An editor-side structural and palette coach for Geometry Dash, with experimental automatic editing and three-pattern procedural auto-build layouts.
 
 ## Compatibility
 
@@ -14,7 +14,7 @@ An editor-side structural and palette coach for Geometry Dash, with experimental
 2. Open the Geometry Dash editor.
 3. Tap **FEATURE COACH** to run the full audit.
 4. Use **CYCLE LEVEL STYLE** to choose Auto Detect or a creator style profile.
-5. Use **AUTO BUILD STARTER** only in an empty editor to create a starter lane.
+5. Use **CYCLE BUILD PATTERN** to select Calm, Flow, or Rhythm.\n6. Use **AUTO BUILD STARTER** only in an empty editor to generate the selected layout.
 6. Review every automatic edit and playtest the level.
 
 ## Analysis and coaching
@@ -49,15 +49,15 @@ Adds up to three Medium Cloud decoration objects (object ID 129) above the level
 
 Adds up to four cloud accents above populated sections when Nature is explicitly selected or confidently detected from palette data. Placement uses each section's local object height and skips nearby clouds. It does not inspect scenery or the player's route.
 
-### AUTO BUILD STARTER — first procedural builder pass
+### AUTO BUILD STARTER — three procedural hazard rhythms
 
 Runs only when the editor contains no placed objects other than a normal Start Position marker. After confirmation, it creates:
 
 - 48 standard ground blocks (object ID 1).
-- Four widely spaced single-spike hazards (object ID 8).
+- A selectable single-spike rhythm: Calm (4 hazards), Flow (6 hazards), or Rhythm (5 hazards).
 - A clear runway at the beginning and end.
 
-This is a deterministic starter template, not a full level generator. It does not yet create complete themed decoration, sync to music, evaluate physics, or iteratively improve its own layout. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
+These are deterministic layout variants, not a full level generator. The patterns only change hazard spacing; they do not yet create jumps, gaps, platforms, themed decoration, or section transitions. It does not yet create complete themed decoration, sync to music, evaluate physics, or iteratively improve its own layout. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
 
 ## Important limitations
 
