@@ -197,53 +197,6 @@ namespace featured_coach {
         return added;
     }
 
-    // Nature-only decoration pass: place a small number of cloud accents above
-    // populated level sections, rather than distributing them at fixed global fractions.
-    bool natureStyleIsSelected(Stats const& stats) {
-        if (g_manualStyleIndex != 0) return g_manualStyleIndex == 4;
-        auto styles = detectStyles(stats);
-        return !styles.empty() && styles.front().name == "Nature" &&
-            styles.front().score >= 18.f;
-    }
-
-    std::vector<CCPoint> natureAccentPositions(LevelEditorLayer* layer, Stats const& stats) {
-        std::vector<CCPoint> positions;
-        auto objects = layer ? layer->getAllObjects() : nullptr;
-        if (!objects || objects->count() == 0 || !natureStyleIsSelected(stats)) return positions;
-        float width = std::max(1.f, stats.maxX - stats.minX);
-        float sectionWidth = width / 8.f;
-        float accentY = stats.maxY + 75.f;
-        for (size_t section = 0; section < stats.sections.size() && positions.size() < 4; ++section) {
-            if (stats.sections[section] < 6) continue;
-            CCPoint candidate{
-                stats.minX + sectionWidth * (static_cast<float>(section) + .5f),
-                accentY + ((section % 2) ? 18.f : 0.f)
-            };
-            bool cloudNearby = false;
-            for (unsigned int i = 0; i < objects->count(); ++i) {
-                auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
-                if (!object || object->m_objectID != 129) continue;
-                float dx = object->getPositionX() - candidate.x;
-                float dy = object->getPositionY() - candidate.y;
-                if (dx * dx + dy * dy < 55.f * 55.f) {
-                    cloudNearby = true;
-                    break;
-                }
-            }
-            if (!cloudNearby) positions.push_back(candidate);
-        }
-        return positions;
-    }
-
-    int addNatureAccents(LevelEditorLayer* layer, Stats const& stats) {
-        if (!layer) return 0;
-        auto positions = natureAccentPositions(layer, stats);
-        int added = 0;
-        for (auto const& position : positions) {
-            if (layer->createObject(129, position, false)) ++added;
-        }
-        return added;
-    }
 
     Stats analyze(LevelEditorLayer* layer) {
         Stats s;
@@ -564,6 +517,55 @@ namespace featured_coach {
         });
         return result;
     }
+
+    // Nature-only decoration pass: place a small number of cloud accents above
+    // populated level sections, rather than distributing them at fixed global fractions.
+    bool natureStyleIsSelected(Stats const& stats) {
+        if (g_manualStyleIndex != 0) return g_manualStyleIndex == 4;
+        auto styles = detectStyles(stats);
+        return !styles.empty() && styles.front().name == "Nature" &&
+            styles.front().score >= 18.f;
+    }
+
+    std::vector<CCPoint> natureAccentPositions(LevelEditorLayer* layer, Stats const& stats) {
+        std::vector<CCPoint> positions;
+        auto objects = layer ? layer->getAllObjects() : nullptr;
+        if (!objects || objects->count() == 0 || !natureStyleIsSelected(stats)) return positions;
+        float width = std::max(1.f, stats.maxX - stats.minX);
+        float sectionWidth = width / 8.f;
+        float accentY = stats.maxY + 75.f;
+        for (size_t section = 0; section < stats.sections.size() && positions.size() < 4; ++section) {
+            if (stats.sections[section] < 6) continue;
+            CCPoint candidate{
+                stats.minX + sectionWidth * (static_cast<float>(section) + .5f),
+                accentY + ((section % 2) ? 18.f : 0.f)
+            };
+            bool cloudNearby = false;
+            for (unsigned int i = 0; i < objects->count(); ++i) {
+                auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
+                if (!object || object->m_objectID != 129) continue;
+                float dx = object->getPositionX() - candidate.x;
+                float dy = object->getPositionY() - candidate.y;
+                if (dx * dx + dy * dy < 55.f * 55.f) {
+                    cloudNearby = true;
+                    break;
+                }
+            }
+            if (!cloudNearby) positions.push_back(candidate);
+        }
+        return positions;
+    }
+
+    int addNatureAccents(LevelEditorLayer* layer, Stats const& stats) {
+        if (!layer) return 0;
+        auto positions = natureAccentPositions(layer, stats);
+        int added = 0;
+        for (auto const& position : positions) {
+            if (layer->createObject(129, position, false)) ++added;
+        }
+        return added;
+    }
+
 
     void appendSectionStyleHints(std::string& out, Stats const& s) {
         out += "\nSECTION-BY-SECTION PALETTE STYLE HINTS — EXPERIMENTAL\n";
