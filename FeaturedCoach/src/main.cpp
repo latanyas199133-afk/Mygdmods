@@ -208,10 +208,10 @@ namespace featured_coach {
         auto commonTypes = sortedCounts(s.objectTypes);
         int typeLimit = std::min(18, static_cast<int>(commonTypes.size()));
         for (int i = 0; i < typeLimit; ++i) {
-            out += fmt::format("  Object ID {}: {}\\n", commonTypes[i].first, commonTypes[i].second);
+            out += fmt::format("  Object ID {}: {}\n", commonTypes[i].first, commonTypes[i].second);
         }
         if (commonTypes.size() > static_cast<size_t>(typeLimit)) {
-            out += fmt::format("  ... and {} less common type(s)\\n", commonTypes.size() - typeLimit);
+            out += fmt::format("  ... and {} less common type(s)\n", commonTypes.size() - typeLimit);
         }
 
         out += "\nCOACHING NOTES\n";
