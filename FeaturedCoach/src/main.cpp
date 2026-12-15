@@ -630,7 +630,7 @@ namespace featured_coach {
         // varied middle, recovery, harder build, variation, climax, and cooldown.
         // The random choices are made independently inside each section; these
         // weights guide pacing rather than selecting a fixed layout/pattern.
-        const std::array<std::array<int, 6>, 8> sectionWeights{{
+        std::array<std::array<int, 6>, 8> sectionWeights{{
             {{42, 4, 18, 20, 0, 16}},
             {{25, 12, 20, 16, 8, 19}},
             {{18, 18, 18, 16, 14, 16}},
@@ -640,6 +640,53 @@ namespace featured_coach {
             {{8, 24, 16, 12, 28, 12}},
             {{38, 5, 20, 20, 2, 15}}
         }};
+
+        // Creator profiles influence the actual gameplay rhythm, not just the
+        // decorative accents. The six columns represent the six generated
+        // feature families; these weights bias decisions but never prescribe
+        // a fixed sequence.
+        if (g_manualStyleIndex == 8 || g_manualStyleIndex == 10) {
+            // Boss Fight: opening tell, first attack, recovery, rising waves,
+            // second recovery, faster pressure, climax, then a clear exit.
+            sectionWeights = {{
+                {{48, 4, 18, 18, 0, 12}},
+                {{18, 24, 14, 10, 20, 14}},
+                {{52, 3, 18, 17, 0, 10}},
+                {{12, 22, 16, 12, 24, 14}},
+                {{46, 4, 18, 18, 0, 14}},
+                {{10, 20, 18, 12, 26, 14}},
+                {{5, 28, 15, 10, 30, 12}},
+                {{55, 3, 18, 16, 0, 8}}
+            }};
+        } else if (g_manualStyleIndex == 1 || g_manualStyleIndex == 6) {
+            // Dark/Hell: deliberate tension, compact pressure bursts, pauses.
+            sectionWeights = {{
+                {{50, 3, 18, 18, 0, 11}},
+                {{20, 18, 18, 14, 12, 18}},
+                {{12, 22, 18, 12, 20, 16}},
+                {{48, 3, 18, 18, 0, 13}},
+                {{12, 22, 18, 12, 20, 16}},
+                {{18, 18, 18, 14, 16, 16}},
+                {{7, 26, 16, 10, 27, 14}},
+                {{52, 3, 18, 17, 0, 10}}
+            }};
+        } else if (g_manualStyleIndex == 4 || g_manualStyleIndex == 7) {
+            // Nature/Underwater: more breathing room and fewer dense bursts.
+            for (auto& weights : sectionWeights) {
+                weights[0] += 10;
+                weights[1] = std::max(2, weights[1] - 3);
+                weights[4] = std::max(0, weights[4] - 5);
+                weights[5] += 2;
+            }
+        } else if (g_manualStyleIndex == 5 || g_manualStyleIndex == 2 || g_manualStyleIndex == 12) {
+            // Tech/Glow: more frequent changes of feature type and momentum.
+            for (size_t section = 1; section < 7; ++section) {
+                sectionWeights[section][1] += 5;
+                sectionWeights[section][2] += 3;
+                sectionWeights[section][4] += 4;
+                sectionWeights[section][0] = std::max(4, sectionWeights[section][0] - 8);
+            }
+        }
 
         int cursor = 10;
         while (cursor < length - 12) {
@@ -1444,7 +1491,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             g_pendingBuildPlan.clear();
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO BUILD",
-                fmt::format("Generated {} objects. The builder compared 16 candidate layouts and selected one using automatic pacing and section-coverage scoring. The level includes varied hazard groups, raised block formations, and style-based accents. It is still experimental and not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added),
+                fmt::format("Generated {} objects. The builder compared 16 candidate layouts and selected one using automatic pacing and section-coverage scoring. The level includes varied hazard groups, raised block formations, and creator-profile pacing. Visual theming remains limited, and the result is not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added),
                 "CLOSE"
             )->show();
             return;
@@ -1466,7 +1513,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             "FEATURED COACH — AUTO BUILD PREVIEW",
             fmt::format(
                 "Generate a complete procedural starter level with {} objects?\n\n"
-                "Featured Coach will generate 16 candidate layouts, compare their hazard spacing and section coverage, and automatically choose the strongest-scoring result. It then places varied hazard groupings, raised block structures, pacing, and style accents. The floor remains continuous in this first generator version.\n\n"
+                "Featured Coach will generate 16 candidate layouts, compare their hazard spacing and section coverage, and automatically choose the strongest-scoring result. It then places varied hazard groupings, raised block structures, and creator-profile pacing (including attack/recovery phases for Boss Fight). The floor remains continuous in this generator version; visual theming is still limited.\n\n"
                 "This is experimental, not physics-validated, and does not guarantee a Featured rating. Make a backup first. Each object is a separate editor action, so Undo once per object to reverse the build.",
                 g_pendingBuildPlan.size()
             ),
