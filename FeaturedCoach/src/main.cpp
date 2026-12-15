@@ -39,6 +39,7 @@ namespace featured_coach {
         std::map<int, int> colorChannels;
         std::map<int, int> baseColorChannels;
         std::map<int, int> detailColorChannels;
+        std::map<int, std::string> activeChannelColors;
         std::set<int> assignedGroups;
         std::set<int> missingTargets;
         std::map<int, int> missingTargetUses;
@@ -297,6 +298,23 @@ namespace featured_coach {
                 s.stackedHazardObjects += entry.second - 1;
             }
         }
+        // Snapshot the editor's currently resolved color values for referenced channels.
+        // Trigger-driven/animated color changes may differ during actual gameplay.
+        if (layer->m_effectManager) {
+            std::set<int> referencedChannels;
+            for (auto const& entry : s.colorChannels) referencedChannels.insert(entry.first);
+            for (auto const& entry : s.baseColorChannels) referencedChannels.insert(entry.first);
+            for (auto const& entry : s.detailColorChannels) referencedChannels.insert(entry.first);
+            for (int channelID : referencedChannels) {
+                auto color = layer->m_effectManager->activeColorForIndex(channelID);
+                s.activeChannelColors[channelID] = fmt::format(
+                    "#{:02X}{:02X}{:02X}",
+                    static_cast<int>(color.r),
+                    static_cast<int>(color.g),
+                    static_cast<int>(color.b)
+                );
+            }
+        }
         return s;
     }
 
@@ -314,6 +332,29 @@ namespace featured_coach {
                 break;
             }
             out += fmt::format("  {} {}: {} object(s)\n", label, id, count);
+        }
+    }
+
+    void appendActiveColorSnapshot(std::string& out, Stats const& s,
+        char const* heading, std::map<int, int> const& channels) {
+        out += fmt::format("{}\\n", heading);
+        auto counts = sortedCounts(channels);
+        if (counts.empty()) {
+            out += "  No referenced channels\\n";
+            return;
+        }
+        int shown = 0;
+        for (auto const& [id, count] : counts) {
+            if (shown++ >= 12) {
+                out += fmt::format("  ... and {} more channel(s)\\n", counts.size() - 12);
+                break;
+            }
+            auto color = s.activeChannelColors.find(id);
+            if (color != s.activeChannelColors.end()) {
+                out += fmt::format("  Channel {}: {} reference(s), {}\\n", id, count, color->second);
+            } else {
+                out += fmt::format("  Channel {}: {} reference(s), color unavailable\\n", id, count);
+            }
         }
     }
 
@@ -402,6 +443,12 @@ namespace featured_coach {
         out += fmt::format("Detail-color palette references: {} distinct channel(s)\n", s.detailColorChannels.size());
         appendTopCounts(out, "Most-used detail-color channels:", sortedCounts(s.detailColorChannels), "Channel");
         out += fmt::format("Distinct object IDs used: {}\n", s.objectTypes.size());
+
+        out += "\\nACTIVE EDITOR COLOR SNAPSHOT\\n";
+        out += "Resolved colors from the editor's current color state (not a gameplay-wide animation preview):\\n";
+        appendActiveColorSnapshot(out, s, "Target-color channel values:", s.colorChannels);
+        appendActiveColorSnapshot(out, s, "Base-color channel values:", s.baseColorChannels);
+        appendActiveColorSnapshot(out, s, "Detail-color channel values:", s.detailColorChannels);
 
         out += "\nPALETTE BY LEVEL SECTION\n";
         out += "Segment | Base channels | Detail channels | Palette note\n";
