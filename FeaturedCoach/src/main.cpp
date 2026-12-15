@@ -42,6 +42,7 @@ namespace featured_coach {
         int duplicateTypeObjects = 0;
         int stackedHazardPositions = 0;
         int stackedHazardObjects = 0;
+        int exactDuplicatePlainBlocks = 0;
     };
 
     template <class Map>
@@ -52,6 +53,56 @@ namespace featured_coach {
             return a.first < b.first;
         });
         return result;
+    }
+
+
+    using PlainBlockKey = std::tuple<int, int, int, int, int, int, int, int>;
+
+    PlainBlockKey plainBlockKey(GameObject* object) {
+        return {
+            static_cast<int>(std::round(object->getPositionX() * 100.f)),
+            static_cast<int>(std::round(object->getPositionY() * 100.f)),
+            static_cast<int>(std::round(object->getRotation() * 10.f)),
+            static_cast<int>(std::round(object->getScaleX() * 100.f)),
+            static_cast<int>(std::round(object->getScaleY() * 100.f)),
+            object->isFlipX() ? 1 : 0,
+            object->isFlipY() ? 1 : 0,
+            object->m_targetColor
+        };
+    }
+
+    int countSafeDuplicateBlocks(LevelEditorLayer* layer) {
+        auto objects = layer ? layer->getAllObjects() : nullptr;
+        if (!objects) return 0;
+        std::set<PlainBlockKey> seen;
+        int duplicates = 0;
+        for (unsigned int i = 0; i < objects->count(); ++i) {
+            auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
+            if (!object || object->m_objectID != 1 || object->m_isTrigger ||
+                object->m_groupCount > 0) continue;
+            auto key = plainBlockKey(object);
+            if (!seen.insert(key).second) ++duplicates;
+        }
+        return duplicates;
+    }
+
+    int removeSafeDuplicateBlocks(EditorUI* editor, LevelEditorLayer* layer) {
+        auto objects = layer ? layer->getAllObjects() : nullptr;
+        if (!editor || !objects) return 0;
+        std::set<PlainBlockKey> seen;
+        std::vector<GameObject*> duplicates;
+        for (unsigned int i = 0; i < objects->count(); ++i) {
+            auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
+            if (!object || object->m_objectID != 1 || object->m_isTrigger ||
+                object->m_groupCount > 0) continue;
+            auto key = plainBlockKey(object);
+            if (!seen.insert(key).second) duplicates.push_back(object);
+        }
+        for (auto object : duplicates) {
+            // noUndo=false asks the editor to retain its normal undo history.
+            editor->deleteObject(object, false);
+        }
+        return static_cast<int>(duplicates.size());
     }
 
     Stats analyze(LevelEditorLayer* layer) {
@@ -329,7 +380,7 @@ namespace featured_coach {
     }
 }
 
-class $modify(FeaturedCoachEditorUI, EditorUI) {
+static FLAlertLayer* g_pendingCleanupAlert = nullptr;\n\nclass $modify(FeaturedCoachEditorUI, EditorUI) {
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
 
@@ -352,6 +403,49 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         menu->addChild(button);
         this->addChild(menu, 10000);
         return true;
+    }
+
+
+    void onAutoFixDuplicates(CCObject*) {
+        int count = featured_coach::countSafeDuplicateBlocks(m_editorLayer);
+        if (count == 0) {
+            FLAlertLayer::create(
+                "FEATURED COACH — AUTO FIX",
+                "No exact duplicate plain blocks were found. This tool only checks standard block objects (ID 1) with matching position, rotation, scale, flip, and color channel, and skips grouped or trigger objects.",
+                "CLOSE"
+            )->show();
+            return;
+        }
+
+        auto message = fmt::format(
+            "Found <cy>{}</c> exact duplicate plain block(s).\n\n"
+            "This cleanup only considers standard blocks (ID 1) that have the same position, rotation, scale, flip, and color channel. It skips grouped and trigger objects.\n\n"
+            "Remove the extra copies? The editor's normal undo history will be used where supported. You can also cancel.",
+            count
+        );
+        auto alert = FLAlertLayer::create(
+            this,
+            "FEATURED COACH — CONFIRM AUTO FIX",
+            message,
+            "CANCEL",
+            "REMOVE",
+            320.f
+        );
+        g_pendingCleanupAlert = alert;
+        alert->show();
+    }
+
+    void FLAlert_Clicked(FLAlertLayer* alert, bool btn2) {
+        if (alert != g_pendingCleanupAlert) return;
+        g_pendingCleanupAlert = nullptr;
+        if (!btn2) return;
+
+        int removed = featured_coach::removeSafeDuplicateBlocks(this, m_editorLayer);
+        FLAlertLayer::create(
+            "FEATURED COACH — AUTO FIX",
+            fmt::format("Removed {} exact duplicate plain block(s). Check the result in the editor and use Undo if anything looks wrong.", removed),
+            "CLOSE"
+        )->show();
     }
 
     void runFeatureCheck(CCObject*) {
