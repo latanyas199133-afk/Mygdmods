@@ -1627,9 +1627,9 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             this,
             "FEATURED COACH — AUTO BUILD PREVIEW",
             fmt::format(
-                "Generate a complete procedural starter level with {} objects?\n\n"
-                "Featured Coach will generate 48 candidate layouts, compare their hazard spacing and section coverage, and automatically choose the strongest-scoring result. It then places varied hazard groupings, raised block structures, and creator-profile pacing (including attack/recovery phases for Boss Fight). The floor remains continuous in this generator version; visual theming is still limited.\n\n"
-                "This is experimental, not physics-validated, and does not guarantee a Featured rating. Make a backup first. Each object is a separate editor action, so Undo once per object to reverse the build.",
+                "Build a starter level with {} objects?\n\n"
+                "Featured Coach compares 48 original layouts and picks its highest-scoring design. It includes varied hazards, platforms, and style-based pacing.\n\n"
+                "Experimental: gameplay is not physics-tested. Save a backup first.",
                 g_pendingBuildPlan.size()
             ),
             "CANCEL",
