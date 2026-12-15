@@ -13,7 +13,8 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 1. Install the `.geode` package with Geode.
 2. Open an editable level in the editor.
 3. Tap **FEATURE COACH** near the upper-right corner.
-4. Use **AUTO FIX DUPLICATES** beneath the scan button to preview and confirm the conservative duplicate-block cleanup.\n5. Review the report and playtest your edits.
+4. Use **AUTO FIX DUPLICATES** beneath the scan button to preview and confirm the conservative duplicate-block cleanup.
+5. Review the report and playtest your edits.
 
 ## Current audit (v0.7.1)
 
