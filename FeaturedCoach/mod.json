@@ -3,10 +3,10 @@
   "gd": {
     "android": "2.2081"
   },
-  "version": "v0.10.1",
+  "version": "v0.11.0",
   "id": "latanyas199133-afk.featured-coach",
   "name": "Featured Coach",
   "developer": "latanyas199133-afk",
-  "description": "Geometry Dash editor coaching with experimental whole-level and per-section palette style hints, blended style suggestions, persistent creator overrides, section-aware Nature decoration, per-section palette/RGB/opacity audits, readability hints, structural checks, duplicate cleanup, and repeat-safe sky decoration. Boss-fight coaching requires creator confirmation.",
+  "description": "Geometry Dash editor coaching, palette/style analysis, section-aware Nature decoration, duplicate cleanup, sky accents, and an experimental procedural auto-build starter for empty levels. Boss-fight coaching requires creator confirmation.",
   "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
