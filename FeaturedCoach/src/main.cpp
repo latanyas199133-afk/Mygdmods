@@ -1350,6 +1350,10 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         if (!EditorUI::init(layer)) return false;
 
         auto menu = CCMenu::create();
+        // CCMenu's default anchor can vary with its content bounds. Set it
+        // explicitly because all action items are positioned around x = 0.
+        // This keeps the computed centerX aligned to the actual menu center.
+        menu->setAnchorPoint({0.5f, 0.5f});
         menu->setID("featured-coach-menu"_spr);
         menu->setZOrder(10000);
 
@@ -1360,8 +1364,9 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         const float menuWidth = std::min(156.f, std::max(108.f, size.width - 16.f));
         const float rowStep = std::min(29.f, std::max(17.f, (size.height - 52.f) / 7.f));
         const float tileHeight = std::max(15.f, rowStep * 0.82f);
-        const float centerX = std::clamp(size.width - menuWidth / 2.f - 8.f,
-            menuWidth / 2.f + 8.f, size.width - menuWidth / 2.f - 8.f);
+        const float horizontalMargin = 8.f;
+        const float centerX = std::max(menuWidth / 2.f + horizontalMargin,
+            size.width - menuWidth / 2.f - horizontalMargin);
         menu->setPosition({centerX, size.height - rowStep / 2.f - 8.f});
 
         auto makeButton = [&](char const* title, ccColor4B color, SEL_MenuHandler callback,
