@@ -41,6 +41,7 @@ namespace featured_coach {
         std::map<int, int> detailColorChannels;
         std::map<int, std::string> activeChannelColors;
         std::map<int, float> activeChannelOpacities;
+        std::map<std::pair<int, int>, int> baseDetailPairs;
         std::set<int> assignedGroups;
         std::set<int> missingTargets;
         std::map<int, int> missingTargetUses;
