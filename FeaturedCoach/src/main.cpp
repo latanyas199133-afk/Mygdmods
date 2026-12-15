@@ -6,6 +6,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 using namespace geode::prelude;
@@ -37,6 +38,9 @@ namespace featured_coach {
         std::map<int, int> missingTargetUses;
         int coLocatedObjects = 0;
         int crowdedPositions = 0;
+        int duplicateTypeObjects = 0;
+        int stackedHazardPositions = 0;
+        int stackedHazardObjects = 0;
     };
 
     template <class Map>
@@ -56,6 +60,8 @@ namespace featured_coach {
 
         bool first = true;
         std::map<std::pair<int, int>, int> positionBuckets;
+        std::map<std::tuple<int, int, int>, int> sameTypePositionBuckets;
+        std::map<std::pair<int, int>, int> gameplayPositionBuckets;
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object) continue;
@@ -70,6 +76,10 @@ namespace featured_coach {
             float y = object->getPositionY();
             auto positionKey = std::make_pair(static_cast<int>(std::round(x / 2.f)), static_cast<int>(std::round(y / 2.f)));
             ++positionBuckets[positionKey];
+            ++sameTypePositionBuckets[{positionKey.first, positionKey.second, object->m_objectID}];
+            if (object->m_objectID == 1 || object->m_objectID == 8) {
+                ++gameplayPositionBuckets[positionKey];
+            }
             if (first) {
                 s.minX = s.maxX = x;
                 s.minY = s.maxY = y;
@@ -138,6 +148,15 @@ namespace featured_coach {
                 ++s.crowdedPositions;
             }
         }
+        for (auto const& entry : sameTypePositionBuckets) {
+            if (entry.second > 1) s.duplicateTypeObjects += entry.second - 1;
+        }
+        for (auto const& entry : gameplayPositionBuckets) {
+            if (entry.second > 1) {
+                ++s.stackedHazardPositions;
+                s.stackedHazardObjects += entry.second - 1;
+            }
+        }
         return s;
     }
 
@@ -191,7 +210,8 @@ namespace featured_coach {
             "Objects sharing near-identical positions: {} across {} locations\n\n",
             s.objects, s.maxX - s.minX, s.maxY - s.minY, minSection, maxSection,
             s.blocks, s.spikes, s.triggers, triggerPct, s.effectObjects,
-            s.groupedObjects, groupedPct, s.ungroupedTriggers, s.coLocatedObjects, s.crowdedPositions
+            s.groupedObjects, groupedPct, s.ungroupedTriggers, s.coLocatedObjects, s.crowdedPositions,
+            s.duplicateTypeObjects, s.stackedHazardObjects, s.stackedHazardPositions
         );
 
         out += "SECTION DENSITY (left to right)\n";
