@@ -387,9 +387,13 @@ namespace featured_coach {
         appendTopCounts(out, "Group IDs assigned to objects:", sortedCounts(s.groups, false), "Group");
 
         out += "\nVISUAL SYSTEMS\n";
-        out += fmt::format("Non-default color channels referenced: {}\n", s.colorChannels.size());
-        appendTopCounts(out, "Most-used color channels:", sortedCounts(s.colorChannels), "Channel");
-        out += fmt::format("Distinct object IDs used: {}\n", s.objectTypes.size());
+        out += fmt::format("Non-default target-color references: {} distinct channel(s)\\n", s.colorChannels.size());
+        appendTopCounts(out, "Most-used target-color channels:", sortedCounts(s.colorChannels), "Channel");
+        out += fmt::format("Base-color palette references: {} distinct channel(s)\\n", s.baseColorChannels.size());
+        appendTopCounts(out, "Most-used base-color channels:", sortedCounts(s.baseColorChannels), "Channel");
+        out += fmt::format("Detail-color palette references: {} distinct channel(s)\\n", s.detailColorChannels.size());
+        appendTopCounts(out, "Most-used detail-color channels:", sortedCounts(s.detailColorChannels), "Channel");
+        out += fmt::format("Distinct object IDs used: {}\\n", s.objectTypes.size());
 
         out += "\nMOST COMMON OBJECT TYPES\n";
         auto commonTypes = sortedCounts(s.objectTypes);
@@ -459,10 +463,10 @@ namespace featured_coach {
         if (groupedPct < 10.f && s.effectObjects > 0) {
             out += "- Few objects have groups despite effect triggers being present. Review whether animated objects are assigned to the intended groups.\n";
         }
-        if (s.colorChannels.empty()) {
-            out += "- No non-default color channel references were detected. A deliberate palette and strong gameplay contrast can help visual clarity.\n";
+        if (s.colorChannels.empty() && s.baseColorChannels.empty() && s.detailColorChannels.empty()) {
+            out += "- No non-default target, base, or detail color-channel references were detected. A deliberate palette and strong gameplay contrast can help visual clarity.\\n";
         } else {
-            out += "- Review channel reuse and transitions so important gameplay objects remain visible against the background.\n";
+            out += "- Review target, base, and detail channel reuse together; keep important gameplay objects readable against the background. Channel counts do not reveal the final rendered RGB colors.\\n";
         }
 
         out += "\nIMPORTANT LIMITS\n";
