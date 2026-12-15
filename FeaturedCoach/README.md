@@ -116,3 +116,9 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 - Refinement now prioritizes movable hazard groups in the weakest eligible section instead of choosing groups uniformly across the whole level.
 - Accepted improvements still must increase the overall heuristic score, and existing section boundaries and geometry-conflict checks remain in place.
 - This is targeted heuristic refinement, not player simulation or proof of jump fairness.
+
+
+### v0.32.0
+- Added a second refinement pass that targets a raised structure in the weakest refinable section.
+- It tests alternate existing height bands while keeping the structure column fixed; it does not increase the number of hazards.
+- The heuristic accepts only a change that improves the overall layout score. This does not simulate player physics or certify playability.
