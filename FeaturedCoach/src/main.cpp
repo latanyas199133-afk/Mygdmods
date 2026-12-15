@@ -1211,7 +1211,8 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 
         auto buildModeTile = CCLayerColor::create({115, 95, 62, 245}, 120.f, 24.f);
         auto buildModeLabel = CCLabelBMFont::create("CYCLE BUILD PATTERN", "bigFont.fnt");
-        buildModeLabel->setScale(.195f);\n        buildModeLabel->setPosition({60.f, 12.f});\n        buildModeTile->addChild(buildModeLabel);
+        buildModeLabel->setScale(.195f);
+        buildModeLabel->setPosition({60.f, 12.f});\n        buildModeTile->addChild(buildModeLabel);
         auto buildModeButton = CCMenuItemSpriteExtra::create(\n            buildModeTile, this, menu_selector(FeaturedCoachEditorUI::onCycleBuildPattern)\n        );
         buildModeButton->setID("featured-coach-build-pattern"_spr);
         buildModeButton->setPosition({0.f, -174.f});
@@ -1331,7 +1332,11 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
     void onCycleBuildPattern(CCObject*) {
         auto selected = featured_coach::cycleBuildPattern();
         Mod::get()->setSavedValue<int>("build-pattern-index", featured_coach::g_buildPatternIndex);
-        FLAlertLayer::create(\n            "FEATURED COACH — BUILD PATTERN",\n            fmt::format("Auto-build pattern set to <cy>{}</c>. This changes the spacing of single-spike hazards in the next generated layout.", selected),\n            "CLOSE"\n        )->show();
+        FLAlertLayer::create(
+            "FEATURED COACH — BUILD PATTERN",
+            fmt::format("Auto-build pattern set to <cy>{}</c>. This changes the spacing of single-spike hazards in the next generated layout.", selected),
+            "CLOSE"
+        )->show();
     }
 
     void onAutoBuildStarter(CCObject*) {
