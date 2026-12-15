@@ -1209,7 +1209,14 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         natureButton->setPosition({0.f, -116.f});
         menu->addChild(natureButton);
 
-        auto buildModeTile = CCLayerColor::create({115, 95, 62, 245}, 120.f, 24.f);\n        auto buildModeLabel = CCLabelBMFont::create("CYCLE BUILD PATTERN", "bigFont.fnt");\n        buildModeLabel->setScale(.195f);\n        buildModeLabel->setPosition({60.f, 12.f});\n        buildModeTile->addChild(buildModeLabel);\n        auto buildModeButton = CCMenuItemSpriteExtra::create(\n            buildModeTile, this, menu_selector(FeaturedCoachEditorUI::onCycleBuildPattern)\n        );\n        buildModeButton->setID("featured-coach-build-pattern"_spr);\n        buildModeButton->setPosition({0.f, -174.f});\n        menu->addChild(buildModeButton);\n\n        auto buildTile = CCLayerColor::create({174, 91, 58, 245}, 120.f, 24.f);
+        auto buildModeTile = CCLayerColor::create({115, 95, 62, 245}, 120.f, 24.f);
+        auto buildModeLabel = CCLabelBMFont::create("CYCLE BUILD PATTERN", "bigFont.fnt");\n        buildModeLabel->setScale(.195f);\n        buildModeLabel->setPosition({60.f, 12.f});\n        buildModeTile->addChild(buildModeLabel);
+        auto buildModeButton = CCMenuItemSpriteExtra::create(\n            buildModeTile, this, menu_selector(FeaturedCoachEditorUI::onCycleBuildPattern)\n        );
+        buildModeButton->setID("featured-coach-build-pattern"_spr);
+        buildModeButton->setPosition({0.f, -174.f});
+        menu->addChild(buildModeButton);
+
+        auto buildTile = CCLayerColor::create({174, 91, 58, 245}, 120.f, 24.f);
         auto buildLabel = CCLabelBMFont::create("AUTO BUILD STARTER", "bigFont.fnt");
         buildLabel->setScale(.205f);
         buildLabel->setPosition({60.f, 12.f});
@@ -1320,7 +1327,12 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         }
     }
 
-    void onCycleBuildPattern(CCObject*) {\n        auto selected = featured_coach::cycleBuildPattern();\n        Mod::get()->setSavedValue<int>("build-pattern-index", featured_coach::g_buildPatternIndex);\n        FLAlertLayer::create(\n            "FEATURED COACH — BUILD PATTERN",\n            fmt::format("Auto-build pattern set to <cy>{}</c>. This changes the spacing of single-spike hazards in the next generated layout.", selected),\n            "CLOSE"\n        )->show();\n    }\n\n    void onAutoBuildStarter(CCObject*) {
+    void onCycleBuildPattern(CCObject*) {
+        auto selected = featured_coach::cycleBuildPattern();\n        Mod::get()->setSavedValue<int>("build-pattern-index", featured_coach::g_buildPatternIndex);
+        FLAlertLayer::create(\n            "FEATURED COACH — BUILD PATTERN",\n            fmt::format("Auto-build pattern set to <cy>{}</c>. This changes the spacing of single-spike hazards in the next generated layout.", selected),\n            "CLOSE"\n        )->show();
+    }
+
+    void onAutoBuildStarter(CCObject*) {
         if (!featured_coach::editorIsEmptyForAutoBuild(m_editorLayer)) {
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO BUILD",
@@ -1334,9 +1346,9 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             this,
             "FEATURED COACH — AUTO BUILD PREVIEW",
             fmt::format(
-                "Generate a starter layout with {} objects?\n\n"
-                "The template contains 48 standard ground blocks and four widely spaced single-spike hazards, with clear runways at the start and end. It uses only standard object IDs 1 and 8.\n\n"
-                "This is the first procedural building step, not a complete decorated level or a verified difficulty rating. Make a backup first. Each placed object is a separate editor action, so Undo once per object to reverse the build.",
+                "Generate a {} layout with {} objects?\n\n"
+                "The layout contains 48 standard ground blocks and a {} single-spike hazard rhythm, with clear runways at the start and end. It uses only standard object IDs 1 and 8.\n\n"
+                "This is an experimental procedural layout, not a complete decorated level or a verified difficulty rating. Make a backup first. Each placed object is a separate editor action, so Undo once per object to reverse the build.",
                 featured_coach::buildPatternName(), plan.size(), featured_coach::buildPatternName()
             ),
             "CANCEL",
@@ -1421,7 +1433,12 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 };
 
 $on_mod(Loaded) {
-    featured_coach::g_buildPatternIndex = std::clamp(\n        Mod::get()->getSavedValue<int>("build-pattern-index", 0),\n        0,\n        static_cast<int>(featured_coach::buildPatternOptions().size()) - 1\n    );\n    featured_coach::g_manualStyleIndex = std::clamp(
+    featured_coach::g_buildPatternIndex = std::clamp(
+        Mod::get()->getSavedValue<int>("build-pattern-index", 0),
+        0,
+        static_cast<int>(featured_coach::buildPatternOptions().size()) - 1
+    );
+    featured_coach::g_manualStyleIndex = std::clamp(
         Mod::get()->getSavedValue<int>("creator-style-index", 0),
         0,
         static_cast<int>(featured_coach::manualStyleOptions().size()) - 1
