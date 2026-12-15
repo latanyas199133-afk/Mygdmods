@@ -16,7 +16,7 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 4. Use **AUTO FIX DUPLICATES** beneath the scan button to preview and confirm the conservative duplicate-block cleanup.
 5. Review the report and playtest your edits.
 
-## Current audit (v0.7.1)
+## Current audit (v0.7.2)
 
 - Total object count and horizontal/vertical level span.
 - Object density across eight horizontal segments.
@@ -29,11 +29,11 @@ An editor-side structural audit and coaching tool for Geometry Dash creators.
 - Object ID inventory and non-default color-channel usage.
 - Coaching notes based on the structural scan.
 
-## First automatic improvement (v0.7.1)
+## First automatic improvement (v0.7.2)
 
-- **AUTO FIX DUPLICATES** checks for exact duplicate plain standard blocks (object ID 1) with matching position, rotation, scale, flip state, and target color channel.
+- **AUTO FIX DUPLICATES** checks for exact duplicate plain standard blocks (object ID 1) with identical full serialized object data from Geometry Dash's own object serializer.
 - It skips grouped blocks and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path so undo history can be retained where supported.
-- This is deliberately conservative: it does not delete spikes, decorations, triggers, or objects that merely look close together.
+- This is deliberately conservative: it does not delete spikes, decorations, triggers, grouped blocks, or objects that merely look close together. It compares Geometry Dash's serialized object data rather than only position and transform values.
 
 ## Limitations
 
