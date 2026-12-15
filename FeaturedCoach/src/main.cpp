@@ -839,6 +839,7 @@ namespace featured_coach {
         // warning; it does not model hitboxes or player movement.
         std::sort(hazardBlocks.begin(), hazardBlocks.end());
         std::vector<int> hazardGroupStarts;
+        std::vector<int> hazardGroupEnds;
         std::array<int, 3> hazardGroupSizes{};
         for (size_t i = 0; i < hazardBlocks.size();) {
             size_t end = i + 1;
@@ -846,6 +847,7 @@ namespace featured_coach {
             int groupSize = static_cast<int>(end - i);
             int block = hazardBlocks[i];
             hazardGroupStarts.push_back(block);
+            hazardGroupEnds.push_back(hazardBlocks[end - 1]);
             ++hazardGroupSizes[static_cast<size_t>(groupSize == 1 ? 0 : (groupSize == 2 ? 1 : 2))];
             int section = std::clamp(block * 8 / 112, 0, 7);
             // Distinguish singles, doubles, and larger bursts so the reviewer
@@ -924,6 +926,18 @@ namespace featured_coach {
             if (gap >= 8 && gap <= 16) score += 4.f;
             else if (gap < 6) score -= static_cast<float>(6 - gap) * 7.f;
             else score -= 1.f;
+        }
+        // Estimate recovery space using the end of the previous obstacle
+        // group, not just the distance between group starts. This catches a
+        // double-spike followed too closely by another jump demand. It is a
+        // conservative pacing heuristic, not a simulated jump trajectory.
+        for (size_t i = 1; i < hazardGroupStarts.size(); ++i) {
+            int clearBlocks = hazardGroupStarts[i] - hazardGroupEnds[i - 1] - 1;
+            if (clearBlocks < 3) {
+                score -= static_cast<float>(3 - clearBlocks) * 6.f;
+            } else if (clearBlocks >= 4 && clearBlocks <= 9) {
+                score += 2.5f;
+            }
         }
         score += 12.f - std::abs(elevatedBlocks - 10) * 0.8f;
 
