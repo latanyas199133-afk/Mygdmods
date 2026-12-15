@@ -544,8 +544,7 @@ namespace featured_coach {
             auto detected = detectStyles(s);
             static std::map<std::string, int> const styleMap = {
                 {"Dark / Horror", 1}, {"Glow", 2}, {"Space", 3}, {"Nature", 4},
-                {"Tech / Cyberpunk", 5}, {"Hell", 6}, {"Underwater", 7},
-                {"Possible Boss Fight", 8}
+                {"Tech / Cyberpunk", 5}, {"Hell", 6}, {"Underwater", 7}
             };
             if (!detected.empty() && detected.front().score >= 18.f) {
                 auto it = styleMap.find(detected.front().name);
