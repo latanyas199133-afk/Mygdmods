@@ -200,7 +200,7 @@ namespace featured_coach {
             else if (share >= 85.f) hint = "dense; inspect readability";
             else if (s.sections[i] < average * .25f) hint = "sparse; check pacing";
             else if (s.sectionTriggers[i] > s.sections[i] * .35f) hint = "trigger-heavy; test visibility";
-            out += fmt::format("  {} | {} | {} | {} | {} | {}\\n", i + 1, s.sections[i], s.sectionBlocks[i], s.sectionSpikes[i], s.sectionTriggers[i], hint);
+            out += fmt::format("  {} | {} | {} | {} | {} | {}\n", i + 1, s.sections[i], s.sectionBlocks[i], s.sectionSpikes[i], s.sectionTriggers[i], hint);
         }
         out += "\nTRIGGER & GROUP AUDIT\n";
         out += fmt::format("Unique assigned Group IDs: {}\n", s.assignedGroups.size());
