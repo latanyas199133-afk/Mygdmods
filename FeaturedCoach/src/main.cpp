@@ -199,15 +199,13 @@ namespace featured_coach {
         out += fmt::format("Distinct object IDs used: {}\n", s.objectTypes.size());
 
         out += "\nMOST COMMON OBJECT TYPES\n";
-        for (auto const& [id, count] : sortedCounts(s.objectTypes)) {
-            static int unused = 0;
-            (void)unused;
-            if (count <= 0) continue;
-            out += fmt::format("  Object ID {}: {}\n", id, count);
-            if (id == sortedCounts(s.objectTypes).front().first) {
-                // The list is intentionally bounded below by the map's sorted inventory.
-            }
-            if (out.size() > 7000) break;
+        auto commonTypes = sortedCounts(s.objectTypes);
+        int typeLimit = std::min(18, static_cast<int>(commonTypes.size()));
+        for (int i = 0; i < typeLimit; ++i) {
+            out += fmt::format("  Object ID {}: {}\\n", commonTypes[i].first, commonTypes[i].second);
+        }
+        if (commonTypes.size() > static_cast<size_t>(typeLimit)) {
+            out += fmt::format("  ... and {} less common type(s)\\n", commonTypes.size() - typeLimit);
         }
 
         out += "\nCOACHING NOTES\n";
