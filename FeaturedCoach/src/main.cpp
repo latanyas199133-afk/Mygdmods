@@ -413,10 +413,14 @@ namespace featured_coach {
         std::string evidence;
     };
 
-    // First-pass heuristic classification from editor data; not screenshot AI.
+    // First-pass style classifier from editor data. Palette signals are weighted
+    // by actual channel references so one rarely-used channel cannot dominate.
+    // This is deliberately conservative and is not screenshot/texture recognition.
     std::vector<StyleSignal> detectStyles(Stats const& s) {
         float dark = 0.f, bright = 0.f, blue = 0.f, green = 0.f;
         float red = 0.f, warm = 0.f, purple = 0.f, cyan = 0.f;
+        float totalWeight = 0.f;
+
         for (auto const& [id, hex] : s.activeChannelColors) {
             if (hex.size() != 7 || hex[0] != '#') continue;
             int r = 0, g = 0, b = 0;
@@ -425,13 +429,21 @@ namespace featured_coach {
                 g = std::stoi(hex.substr(3, 2), nullptr, 16);
                 b = std::stoi(hex.substr(5, 2), nullptr, 16);
             } catch (...) { continue; }
+
+            int references = 0;
+            if (auto it = s.colorChannels.find(id); it != s.colorChannels.end()) references += it->second;
+            if (auto it = s.baseColorChannels.find(id); it != s.baseColorChannels.end()) references += it->second;
+            if (auto it = s.detailColorChannels.find(id); it != s.detailColorChannels.end()) references += it->second;
+            float weight = static_cast<float>(std::max(1, references));
+            if (auto it = s.activeChannelOpacities.find(id); it != s.activeChannelOpacities.end()) {
+                weight *= std::clamp(it->second, 0.f, 1.f);
+            }
+            totalWeight += weight;
+
             float mx = static_cast<float>(std::max({r, g, b}));
             float mn = static_cast<float>(std::min({r, g, b}));
             float brightness = mx / 255.f;
             float saturation = mx <= 0.f ? 0.f : (mx - mn) / mx;
-            float weight = 1.f;
-            auto opacity = s.activeChannelOpacities.find(id);
-            if (opacity != s.activeChannelOpacities.end()) weight *= std::clamp(opacity->second, 0.f, 1.f);
             if (brightness < .24f) dark += weight;
             if (brightness > .72f && saturation > .45f) bright += weight;
             if (b > r * 1.18f && b > g * 1.05f) blue += weight;
@@ -441,29 +453,41 @@ namespace featured_coach {
             if (b > r * 1.12f && r > g * 1.08f) purple += weight;
             if (g > r * 1.05f && b > r * 1.05f && std::abs(g - b) < 100) cyan += weight;
         }
-        float channelCount = static_cast<float>(std::max<size_t>(1, s.activeChannelColors.size()));
-        auto pct = [channelCount](float value) { return 100.f * value / channelCount; };
+
+        auto pct = [totalWeight](float value) {
+            return totalWeight > 0.f ? 100.f * value / totalWeight : 0.f;
+        };
         float triggerRatio = s.objects > 0 ? static_cast<float>(s.triggers) / s.objects : 0.f;
         float groupedRatio = s.objects > 0 ? static_cast<float>(s.groupedObjects) / s.objects : 0.f;
         float effectRatio = s.objects > 0 ? static_cast<float>(s.effectObjects) / s.objects : 0.f;
+
         std::vector<StyleSignal> result;
         auto add = [&](std::string name, float score, std::string evidence) {
             result.push_back({std::move(name), std::clamp(score, 0.f, 100.f), std::move(evidence)});
         };
-        add("Dark / Horror", pct(dark) * .85f, "low-brightness palette channels");
-        add("Glow", pct(bright) * .75f + std::min(25.f, effectRatio * 35.f),
-            "bright saturated palette and effect-trigger presence");
-        add("Space", pct(dark) * .35f + pct(blue) * .45f + pct(purple) * .35f,
-            "dark palette with blue/purple channel signals");
-        add("Nature", pct(green) * .9f, "green-dominant palette channels");
-        add("Tech / Cyberpunk", pct(cyan) * .55f + pct(purple) * .3f +
-            std::min(20.f, triggerRatio * 25.f), "cyan/purple palette and trigger activity");
-        add("Hell", pct(red) * .55f + pct(warm) * .4f, "red/orange palette channels");
-        add("Underwater", pct(blue) * .9f, "blue-dominant palette channels");
-        float structural = std::min(45.f, triggerRatio * 80.f) +
-            std::min(30.f, groupedRatio * 35.f) + std::min(25.f, effectRatio * 80.f);
+        add("Dark / Horror", pct(dark) * .9f,
+            "share of referenced palette colors with low RGB brightness");
+        add("Glow", pct(bright) * .75f + std::min(18.f, effectRatio * 25.f),
+            "bright saturated referenced colors plus effect-trigger density");
+        add("Space", pct(dark) * .25f + pct(blue) * .4f + pct(purple) * .35f,
+            "dark, blue, and purple palette signals; no background-art recognition");
+        add("Nature", pct(green) * .9f,
+            "share of referenced palette colors with green-dominant RGB values");
+        add("Tech / Cyberpunk", pct(cyan) * .55f + pct(purple) * .25f +
+            std::min(15.f, triggerRatio * 20.f),
+            "cyan/purple palette signals and trigger density");
+        add("Hell", pct(red) * .55f + pct(warm) * .4f,
+            "red/orange palette signals");
+        add("Underwater", pct(blue) * .85f,
+            "blue-dominant referenced palette colors; aquatic objects are not recognized");
+        // Generic group/trigger density is weak evidence only. Custom boss art and
+        // attack logic cannot reliably be inferred from these counts.
+        float structural = std::min(18.f, triggerRatio * 35.f) +
+            std::min(10.f, groupedRatio * 15.f) +
+            std::min(12.f, effectRatio * 25.f);
         add("Possible Boss Fight", structural,
-            "trigger, group, and effect-object structure; not proof of boss mechanics");
+            "weak structural hint from triggers, groups, and effects—not boss detection");
+
         std::sort(result.begin(), result.end(), [](auto const& a, auto const& b) {
             return a.score > b.score;
         });
@@ -473,7 +497,7 @@ namespace featured_coach {
     void appendStyleEngine(std::string& out, Stats const& s) {
         auto styles = detectStyles(s);
         out += "\nDETECTED LEVEL STYLE — EXPERIMENTAL\n";
-        out += "Multiple styles can overlap. Scores are heuristic signals, not visual AI recognition.\n";
+        out += "Multiple styles can overlap. Scores are heuristic evidence strengths, not probabilities or visual AI recognition. Palette scores are weighted by channel usage and current opacity.\n";
         int shown = 0;
         for (auto const& style : styles) {
             if (style.score < 12.f || shown >= 5) continue;
@@ -482,7 +506,8 @@ namespace featured_coach {
         }
         if (shown == 0) out += "  Not enough reliable palette/structure signals yet.\n";
         out += "  Boss-fight detection is especially uncertain: custom boss art and attack logic may not be inferable from object data.\n";
-        out += "  Style-aware automatic edits and manual style overrides are not implemented yet.\n";
+        out += "  This pass cannot identify scenery, object textures, background art, or custom boss sprites. Underwater, Space, Nature, and similar tags are palette hints only.\n";
+        out += "  Manual style overrides and style-aware automatic edits are still not implemented.\n";
     }
 
     std::string buildReport(Stats const& s) {
