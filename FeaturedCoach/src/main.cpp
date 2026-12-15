@@ -807,8 +807,11 @@ namespace featured_coach {
             if (raisedColumns.count(block)) return false;
         }
         std::sort(hazards.begin(), hazards.end());
-        for (size_t i = 2; i < hazards.size(); ++i) {
-            if (hazards[i] - hazards[i - 2] <= 2) return false;
+        // Triple-spike groups are an intentional supported feature.
+        // Reject only a dense run of four or more spikes in four consecutive
+        // columns; do not accidentally invalidate a legitimate triple.
+        for (size_t i = 3; i < hazards.size(); ++i) {
+            if (hazards[i] - hazards[i - 3] <= 3) return false;
         }
         return true;
     }
