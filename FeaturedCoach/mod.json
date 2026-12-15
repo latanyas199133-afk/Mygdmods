@@ -3,10 +3,10 @@
   "gd": {
     "android": "2.2081"
   },
-  "version": "v0.2.0",
+  "version": "v0.3.0",
   "id": "latanyas199133-afk.featured-coach",
   "name": "Featured Coach",
   "developer": "latanyas199133-afk",
-  "description": "A level-editor coaching and audit tool for Geometry Dash creators. Reviews object distribution, groups, trigger targets, object types, and color-channel usage.",
+  "description": "A Geometry Dash editor coaching tool with per-segment structure, trigger, group, object-type, and color-channel audits.",
   "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
