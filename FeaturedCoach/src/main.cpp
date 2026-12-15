@@ -1361,12 +1361,11 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         // responsive action menu. The vertical spacing is derived from the
         // current viewport so the final action remains on-screen on short phones.
         auto size = CCDirector::sharedDirector()->getWinSize();
-        const float menuWidth = std::min(156.f, std::max(108.f, size.width - 16.f));
+        const float menuWidth = std::max(72.f, std::min(156.f, size.width - 16.f));
         const float rowStep = std::min(29.f, std::max(17.f, (size.height - 52.f) / 7.f));
         const float tileHeight = std::max(15.f, rowStep * 0.82f);
         const float horizontalMargin = 8.f;
-        const float centerX = std::max(menuWidth / 2.f + horizontalMargin,
-            size.width - menuWidth / 2.f - horizontalMargin);
+        const float centerX = size.width - menuWidth / 2.f - horizontalMargin;
         menu->setPosition({centerX, size.height - rowStep / 2.f - 8.f});
 
         auto makeButton = [&](char const* title, ccColor4B color, SEL_MenuHandler callback,
