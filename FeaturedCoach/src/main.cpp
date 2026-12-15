@@ -209,7 +209,7 @@ namespace featured_coach {
             int shown = 0;
             for (int id : s.missingTargets) {
                 if (shown++ == 12) { out += "..."; break; }
-                out += fmt::format("{} ({} trigger refs) ", id, s.missingTargetUses[id]);
+                out += fmt::format("{} ({} trigger refs) ", id, s.missingTargetUses.at(id));
             }
             out += "\n";
         }
