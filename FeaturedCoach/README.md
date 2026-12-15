@@ -144,24 +144,29 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 - This is a layout heuristic and does not simulate the player's hitbox or jump physics.
 
 
-### v0.39.0
+### v0.40.0
 - Added middle-section feature coverage scoring.
 - The reviewer rewards sections that contain at least one gameplay feature and penalizes sections that become overloaded.
 - This works alongside the section-level spacing checks to encourage a more deliberate full-level rhythm.
 
 
-### v0.39.0
+### v0.40.0
 - Auto Build now tests complete replacements for its weakest pacing section using fresh independently generated feature layouts.
 - The floor lane is preserved; only hazards and raised structures in the selected section are replaced.
 - A rebuilt section is kept only when the full-level heuristic score improves. This remains heuristic review, not jump-physics validation.
 
 
-### v0.39.0
+### v0.40.0
 - Added structural validation before accepting Auto Build refinements and whole-section replacements.
 - Rejects malformed grid coordinates, unsupported object placements, duplicate placements, hazard/raised-structure column conflicts, and unusually long adjacent spike runs.
 - This is a conservative geometry sanity check, not a collision or jump-physics simulator.
 
 
-### v0.39.0
+### v0.40.0
 - Initial Auto Build candidates are now checked by the structural validator before scoring.
 - If every random candidate fails validation, Auto Build falls back to a safe 112-block floor lane instead of returning an empty or malformed build.
+
+
+### v0.40.0
+- Obstacle pacing now measures clear recovery blocks after the previous spike group, not only distance between group starts.
+- Very short recovery gaps are penalized; moderate recovery gaps are rewarded. This is a pacing heuristic, not a physics simulation.
