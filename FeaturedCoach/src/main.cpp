@@ -605,19 +605,16 @@ namespace featured_coach {
         return true;
     }
 
-    // Generate a fresh, varied starter level on each build. The generator keeps
-    // a continuous floor for a safer first pass, then varies hazard groupings,
-    // raised block formations, and section pacing. It is procedural, not AI or
-    // physics-validated; all object IDs used here are standard GD objects.
-    std::vector<BuildObject> makeAutoBuildPlan() {
+    // Build several candidate layouts, score their hazard pacing and section
+    // coverage, and keep the strongest candidate. This is a small heuristic
+    // self-review pass, not machine learning or a substitute for playtesting.
+    std::vector<BuildObject> makeAutoBuildCandidate(std::mt19937& rng) {
         std::vector<BuildObject> plan;
         constexpr int length = 112;
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
         constexpr float groundY = 15.f;
 
-        std::random_device source;
-        std::mt19937 rng(source());
         std::uniform_int_distribution<int> segmentLength(8, 14);
         std::uniform_int_distribution<int> feature(0, 5);
         std::uniform_int_distribution<int> decoration(0, 3);
@@ -633,38 +630,30 @@ namespace featured_coach {
             int spacing = segmentLength(rng);
             float x = startX + static_cast<float>(cursor) * grid;
             if (type == 0 || type == 1) {
-                // Single and paired spike challenges, separated by runways.
                 plan.push_back({8, {x, groundY + grid}});
                 if (type == 1 && cursor + 1 < length - 5) {
                     plan.push_back({8, {x + grid, groundY + grid}});
                     spacing = std::max(spacing, 11);
                 }
             } else if (type == 2) {
-                // Short raised block steps create a different silhouette while
-                // leaving the main floor intact.
                 plan.push_back({1, {x, groundY + grid}});
                 plan.push_back({1, {x + grid, groundY + grid * 2.f}});
                 plan.push_back({1, {x + grid * 2.f, groundY + grid}});
             } else if (type == 3) {
-                // A short raised platform section.
                 for (int step = 0; step < 3; ++step) {
                     plan.push_back({1, {x + static_cast<float>(step) * grid, groundY + grid * 2.f}});
                 }
             } else if (type == 4) {
-                // A brief double-spike followed by a longer recovery runway.
                 plan.push_back({8, {x, groundY + grid}});
                 plan.push_back({8, {x + grid, groundY + grid}});
                 spacing = std::max(spacing, 13);
             } else {
-                // A single hazard with a small overhead block motif.
                 plan.push_back({8, {x, groundY + grid}});
                 plan.push_back({1, {x + grid * 2.f, groundY + grid * 3.f}});
             }
             cursor += spacing;
         }
 
-        // Style-aware accents: Nature gets a few clouds; other styles get a
-        // restrained set of raised block motifs. No unverified custom IDs.
         if (g_manualStyleIndex == 4) {
             for (int section = 1; section <= 4; ++section) {
                 float x = startX + static_cast<float>(section * 22) * grid;
@@ -678,6 +667,55 @@ namespace featured_coach {
             }
         }
         return plan;
+    }
+
+    float scoreAutoBuildPlan(std::vector<BuildObject> const& plan) {
+        constexpr float startX = 150.f;
+        constexpr float grid = 30.f;
+        std::vector<int> hazardBlocks;
+        std::array<int, 8> hazardSections{};
+        int elevatedBlocks = 0;
+        for (auto const& item : plan) {
+            if (item.objectID == 8) {
+                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                hazardBlocks.push_back(block);
+                int section = std::clamp(block * 8 / 112, 0, 7);
+                ++hazardSections[section];
+            } else if (item.objectID == 1 && item.position.y > 15.f) {
+                ++elevatedBlocks;
+            }
+        }
+        std::sort(hazardBlocks.begin(), hazardBlocks.end());
+        float score = 0.f;
+        int hazards = static_cast<int>(hazardBlocks.size());
+        score += 18.f - std::abs(hazards - 8) * 3.f;
+        int coveredSections = 0;
+        for (int count : hazardSections) if (count > 0) ++coveredSections;
+        score += static_cast<float>(coveredSections) * 5.f;
+        for (size_t i = 1; i < hazardBlocks.size(); ++i) {
+            int gap = hazardBlocks[i] - hazardBlocks[i - 1];
+            if (gap < 6) score -= static_cast<float>(6 - gap) * 8.f;
+            else if (gap >= 7 && gap <= 15) score += 3.f;
+            else score -= 1.f;
+        }
+        score += 12.f - std::abs(elevatedBlocks - 10) * 0.8f;
+        return score;
+    }
+
+    std::vector<BuildObject> makeAutoBuildPlan() {
+        std::random_device source;
+        std::mt19937 rng(source());
+        std::vector<BuildObject> best;
+        float bestScore = -std::numeric_limits<float>::infinity();
+        for (int attempt = 0; attempt < 16; ++attempt) {
+            auto candidate = makeAutoBuildCandidate(rng);
+            float score = scoreAutoBuildPlan(candidate);
+            if (score > bestScore) {
+                bestScore = score;
+                best = std::move(candidate);
+            }
+        }
+        return best;
     }
 
     int addAutoBuild(LevelEditorLayer* layer, std::vector<BuildObject> const& plan) {
