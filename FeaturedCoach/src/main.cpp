@@ -774,6 +774,7 @@ namespace featured_coach {
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
         std::vector<int> hazardBlocks;
+        std::set<int> raisedStructureColumns;
         int elevatedBlocks = 0;
         std::set<int> elevatedHeightBands;
         std::array<std::array<int, 6>, 8> sectionFeatures{};
@@ -783,12 +784,16 @@ namespace featured_coach {
             if (item.objectID == 8) {
                 hazardBlocks.push_back(block);
             } else if (item.objectID == 1 && item.position.y > 15.f) {
+                raisedStructureColumns.insert(block);
                 ++elevatedBlocks;
                 elevatedHeightBands.insert(static_cast<int>(std::round((item.position.y - 15.f) / 30.f)));
                 int shapeType = item.position.y >= 105.f ? 3 : 2;
                 ++sectionFeatures[static_cast<size_t>(section)][static_cast<size_t>(shapeType)];
             }
         }
+        // A spike and a raised block occupying the same horizontal grid column
+        // are a likely geometry conflict. This is only a conservative layout
+        // warning; it does not model hitboxes or player movement.
         std::sort(hazardBlocks.begin(), hazardBlocks.end());
         std::vector<int> hazardGroupStarts;
         std::array<int, 3> hazardGroupSizes{};
@@ -808,6 +813,9 @@ namespace featured_coach {
             i = end;
         }
         float score = 0.f;
+        for (int block : hazardBlocks) {
+            if (raisedStructureColumns.count(block)) score -= 8.f;
+        }
         int groups = static_cast<int>(hazardGroupStarts.size());
         // Reward more than one hazard-group size and more than one raised
         // structure height. These checks discourage repetitive one-note layouts.
@@ -927,6 +935,16 @@ namespace featured_coach {
                     newEnd > std::min(103, sectionEnd)) continue;
 
                 std::set<int> occupied;
+                std::set<int> raisedColumns;
+                for (auto const& item : best) {
+                    if (item.objectID == 1 && item.position.y > 15.f) {
+                        raisedColumns.insert(static_cast<int>(std::round((item.position.x - startX) / grid)));
+                    }
+                }
+                for (int block = newStart; block <= newEnd; ++block) {
+                    if (raisedColumns.count(block)) { collision = true; break; }
+                }
+                if (collision) continue;
                 for (int block : hazardBlocks) {
                     if (block < group.front() || block > group.back()) occupied.insert(block);
                 }
