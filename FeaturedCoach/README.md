@@ -73,7 +73,7 @@ Featured Coach is still an experimental editor assistant, not a fully autonomous
 
 
 ## Editor menu
-Featured Coach uses a compact collapsible editor menu. The launcher remains visible while the six actions (Level Audit, Auto Fix Duplicates, Add Sky Accents, Change Level Style, Nature Accents, and Auto Build Level) stay hidden until opened. Menu width and row spacing adapt to the current viewport to reduce clipping on smaller Android screens.
+Featured Coach uses a compact collapsible editor menu. The launcher remains visible while the six actions (Level Audit, Auto Fix Duplicates, Add Sky Accents, Change Level Style, Nature Accents, and Auto Build Level) stay hidden until opened. Menu width and row spacing adapt to the current viewport. The menu origin is positioned using its full width (rather than half-width) because its child items extend from the left edge; this corrects right-edge clipping seen on some Android screen layouts.
 
 
 - Feature geometry variation: each generated raised structure independently rolls among alternate step shapes, platform lengths/heights, and spike-to-platform offsets. The generator still uses only standard verified object IDs and retains conservative spacing rules; these variations increase structural variety but are not physics-validated.
