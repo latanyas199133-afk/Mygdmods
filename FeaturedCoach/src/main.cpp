@@ -658,7 +658,7 @@ namespace featured_coach {
                 {{5, 28, 15, 10, 30, 12}},
                 {{55, 3, 18, 16, 0, 8}}
             }};
-        } else if (g_manualStyleIndex == 1 || g_manualStyleIndex == 6) {
+        } else if (g_manualStyleIndex == 1 || g_manualStyleIndex == 6 || g_manualStyleIndex == 9 || g_manualStyleIndex == 14) {
             // Dark/Hell: deliberate tension, compact pressure bursts, pauses.
             sectionWeights = {{
                 {{50, 3, 18, 18, 0, 11}},
@@ -670,7 +670,7 @@ namespace featured_coach {
                 {{7, 26, 16, 10, 27, 14}},
                 {{52, 3, 18, 17, 0, 10}}
             }};
-        } else if (g_manualStyleIndex == 4 || g_manualStyleIndex == 7) {
+        } else if (g_manualStyleIndex == 4 || g_manualStyleIndex == 7 || g_manualStyleIndex == 11) {
             // Nature/Underwater: more breathing room and fewer dense bursts.
             for (auto& weights : sectionWeights) {
                 weights[0] += 10;
@@ -678,7 +678,7 @@ namespace featured_coach {
                 weights[4] = std::max(0, weights[4] - 5);
                 weights[5] += 2;
             }
-        } else if (g_manualStyleIndex == 5 || g_manualStyleIndex == 2 || g_manualStyleIndex == 12) {
+        } else if (g_manualStyleIndex == 5 || g_manualStyleIndex == 2 || g_manualStyleIndex == 12 || g_manualStyleIndex == 13) {
             // Tech/Glow: more frequent changes of feature type and momentum.
             for (size_t section = 1; section < 7; ++section) {
                 sectionWeights[section][1] += 5;
