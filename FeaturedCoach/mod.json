@@ -3,10 +3,10 @@
   "gd": {
     "android": "2.2081"
   },
-  "version": "v0.9.2",
+  "version": "v0.9.3",
   "id": "latanyas199133-afk.featured-coach",
   "name": "Featured Coach",
   "developer": "latanyas199133-afk",
-  "description": "Geometry Dash editor coaching with usage-weighted experimental multi-style palette signals, creator-selectable style overrides and style-directed coaching, per-section RGB/opacity snapshots, readability hints, structural audits, duplicate cleanup, and repeat-safe sky decoration.",
+  "description": "Geometry Dash editor coaching with experimental multi-style signals, persistent creator style overrides and style-directed recommendations, per-section palette/RGB/opacity audits, readability hints, structural checks, duplicate cleanup, and repeat-safe sky decoration.",
   "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
