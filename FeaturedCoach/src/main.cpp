@@ -680,9 +680,8 @@ namespace featured_coach {
         return plan;
     }
 
-    int addAutoBuild(LevelEditorLayer* layer) {
+    int addAutoBuild(LevelEditorLayer* layer, std::vector<BuildObject> const& plan) {
         if (!layer || !editorIsEmptyForAutoBuild(layer)) return 0;
-        auto plan = makeAutoBuildPlan();
         int added = 0;
         for (auto const& item : plan) {
             if (layer->createObject(item.objectID, item.position, false)) ++added;
@@ -1168,6 +1167,7 @@ static FLAlertLayer* g_pendingCleanupAlert = nullptr;
 static FLAlertLayer* g_pendingSkyAlert = nullptr;
 static FLAlertLayer* g_pendingNatureAlert = nullptr;
 static FLAlertLayer* g_pendingBuildAlert = nullptr;
+static std::vector<featured_coach::BuildObject> g_pendingBuildPlan;
 
 class $modify(FeaturedCoachEditorUI, EditorUI) {
     bool init(LevelEditorLayer* layer) {
@@ -1331,7 +1331,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         }
         if (alert == g_pendingBuildAlert) {
             g_pendingBuildAlert = nullptr;
-            if (!btn2) return;
+            if (!btn2) { g_pendingBuildPlan.clear(); return; }
             if (!featured_coach::editorIsEmptyForAutoBuild(m_editorLayer)) {
                 FLAlertLayer::create(
                     "FEATURED COACH — AUTO BUILD",
@@ -1340,7 +1340,8 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
                 )->show();
                 return;
             }
-            int added = featured_coach::addAutoBuild(m_editorLayer);
+            int added = featured_coach::addAutoBuild(m_editorLayer, g_pendingBuildPlan);
+            g_pendingBuildPlan.clear();
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO BUILD",
                 fmt::format("Generated {} objects. The level includes automatically varied hazard groups, raised block formations, and style-based accents. It is still experimental and not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added),
@@ -1359,7 +1360,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             )->show();
             return;
         }
-        auto plan = featured_coach::makeAutoBuildPlan();
+        g_pendingBuildPlan = featured_coach::makeAutoBuildPlan();
         auto alert = FLAlertLayer::create(
             this,
             "FEATURED COACH — AUTO BUILD PREVIEW",
@@ -1367,7 +1368,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
                 "Generate a complete procedural starter level with {} objects?\n\n"
                 "Featured Coach will decide the hazard groupings, raised block structures, pacing, and style accents automatically. The floor remains continuous in this first generator version.\n\n"
                 "This is experimental, not physics-validated, and does not guarantee a Featured rating. Make a backup first. Each object is a separate editor action, so Undo once per object to reverse the build.",
-                plan.size()
+                g_pendingBuildPlan.size()
             ),
             "CANCEL",
             "BUILD",
