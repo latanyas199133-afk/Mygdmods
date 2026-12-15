@@ -17,7 +17,7 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 5. Use **AUTO ADD SKY ACCENTS** to preview and optionally add cloud decorations above the level's highest object.
 6. Review the result and playtest your edits.
 
-## Current audit (v0.7.6)
+## Current audit (v0.7.7)
 
 - Total object count and horizontal/vertical level span.
 - Object density across eight horizontal segments.
@@ -38,12 +38,12 @@ An editor-side structural audit and early automatic-improvement tool for Geometr
 - It skips grouped blocks, linked-group blocks, and trigger objects, asks for confirmation before changing anything, and calls the editor's normal delete path.
 - Back up the level first and inspect the result. Identical copies can still be intentional decoration layering; undo behavior must be verified in-game.
 
-## First automatic decoration action (v0.7.6)
+## First automatic decoration action (v0.7.7)
 
-- **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced positions above the level's current highest object.
+- **AUTO ADD SKY ACCENTS** offers up to three Medium Cloud decoration objects (object ID 129) at spaced, staggered-height positions above the level's current highest object.
 - Existing clouds close to a planned position are skipped, so repeated use does not keep stacking the same accents.
 - A confirmation dialog describes the planned change before anything is added. Each created object uses Geometry Dash's normal editor object-creation path with undo recording enabled; use Undo once per added cloud to reverse it.
-- Back up the level first and inspect the placement. This is a simple first decoration preset, not style-aware AI placement or an on-canvas ghost preview.
+- Back up the level first and inspect the placement. This is a simple first decoration preset, not style-aware AI placement or an on-canvas ghost preview. The placement uses a simple geometric pattern; it does not infer a level theme or palette.
 
 ## Limitations
 
