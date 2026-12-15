@@ -406,6 +406,13 @@ namespace featured_coach {
         out += "\nPALETTE BY LEVEL SECTION\n";
         out += "Segment | Base channels | Detail channels | Palette note\n";
         int mixedPaletteSections = 0;
+        int abruptPaletteTransitions = 0;
+        auto sharesChannel = [](auto const& left, auto const& right) {
+            for (auto const& entry : left) {
+                if (right.count(entry.first) != 0) return true;
+            }
+            return false;
+        };
         for (size_t i = 0; i < s.sections.size(); ++i) {
             auto const& base = s.sectionBaseColorChannels[i];
             auto const& detail = s.sectionDetailColorChannels[i];
@@ -413,10 +420,17 @@ namespace featured_coach {
             auto detailTop = sortedCounts(detail);
             int baseId = baseTop.empty() ? 0 : baseTop.front().first;
             int detailId = detailTop.empty() ? 0 : detailTop.front().first;
+            bool baseShift = i > 0 && !base.empty() && !s.sectionBaseColorChannels[i - 1].empty()
+                && !sharesChannel(base, s.sectionBaseColorChannels[i - 1]);
+            bool detailShift = i > 0 && !detail.empty() && !s.sectionDetailColorChannels[i - 1].empty()
+                && !sharesChannel(detail, s.sectionDetailColorChannels[i - 1]);
             char const* note = "limited channel spread";
             if (base.size() > 4 || detail.size() > 4) {
                 note = "many channels; check palette cohesion";
                 ++mixedPaletteSections;
+            } else if (baseShift || detailShift) {
+                note = "no shared channel with previous segment; review transition";
+                ++abruptPaletteTransitions;
             } else if (base.empty() && detail.empty()) {
                 note = "no explicit base/detail channel refs";
             }
@@ -424,6 +438,7 @@ namespace featured_coach {
                 i + 1, base.size(), baseId ? fmt::format("{}", baseId) : "-",
                 detail.size(), detailId ? fmt::format("{}", detailId) : "-", note);
         }
+        out += fmt::format("Adjacent sections with a complete base/detail channel break: {}\n", abruptPaletteTransitions);
 
         out += "\nMOST COMMON OBJECT TYPES\n";
         auto commonTypes = sortedCounts(s.objectTypes);
@@ -500,6 +515,9 @@ namespace featured_coach {
         }
         if (mixedPaletteSections > 0) {
             out += "- Some sections reference more than four distinct base or detail channels. This is not automatically a problem, but check whether those sections share a coherent palette or whether color changes are intentional.\n";
+        }
+        if (abruptPaletteTransitions > 0) {
+            out += "- Some adjacent sections have no base or detail channel IDs in common. This may be an intentional color transition; review the boundary to make sure it feels deliberate rather than accidental.\n";
         }
 
         out += "\nIMPORTANT LIMITS\n";
