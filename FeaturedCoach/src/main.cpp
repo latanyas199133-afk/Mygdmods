@@ -35,6 +35,8 @@ namespace featured_coach {
         std::map<int, int> groups;
         std::map<int, int> triggerTypes;
         std::map<int, int> colorChannels;
+        std::map<int, int> baseColorChannels;
+        std::map<int, int> detailColorChannels;
         std::set<int> assignedGroups;
         std::set<int> missingTargets;
         std::map<int, int> missingTargetUses;
@@ -191,6 +193,14 @@ namespace featured_coach {
                 }
             }
             if (object->m_targetColor > 0) ++s.colorChannels[object->m_targetColor];
+            // GameObject's 2.2081 bindings expose base/detail GJSpriteColor
+            // records, whose color IDs identify the palette channels used.
+            if (object->m_baseColor && object->m_baseColor->m_colorID > 0) {
+                ++s.baseColorChannels[object->m_baseColor->m_colorID];
+            }
+            if (object->m_detailColor && object->m_detailColor->m_colorID > 0) {
+                ++s.detailColorChannels[object->m_detailColor->m_colorID];
+            }
 
             float x = object->getPositionX();
             float y = object->getPositionY();
