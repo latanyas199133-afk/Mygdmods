@@ -13,6 +13,7 @@ using namespace geode::prelude;
 
 namespace featured_coach {
     static int g_manualStyleIndex = 0;
+    static int g_buildPatternIndex = 0;
 
     std::vector<std::string> const& manualStyleOptions() {
         static std::vector<std::string> const options = {
@@ -604,14 +605,41 @@ namespace featured_coach {
         return true;
     }
 
+    std::vector<std::string> const& buildPatternOptions() {
+        static std::vector<std::string> const options = {
+            "CALM", "FLOW", "RHYTHM"
+        };
+        return options;
+    }
+
+    std::string buildPatternName() {
+        auto const& options = buildPatternOptions();
+        int index = std::clamp(g_buildPatternIndex, 0, static_cast<int>(options.size()) - 1);
+        return options[index];
+    }
+
+    std::string cycleBuildPattern() {
+        auto const& options = buildPatternOptions();
+        g_buildPatternIndex = (g_buildPatternIndex + 1) % static_cast<int>(options.size());
+        return buildPatternName();
+    }
+
     std::vector<BuildObject> makeStarterBuildPlan() {
         std::vector<BuildObject> plan;
         constexpr int groundBlocks = 48;
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
         constexpr float groundY = 15.f;
-        // Long clear runways keep this first template deliberately forgiving.
-        std::array<int, 4> const hazardBlocks = {8, 18, 29, 40};
+
+        // Three deterministic hazard rhythms change the gameplay spacing while
+        // keeping each obstacle a single standard spike and preserving runways.
+        std::vector<int> hazardBlocks;
+        switch (std::clamp(g_buildPatternIndex, 0, 2)) {
+            case 1: hazardBlocks = {6, 13, 20, 27, 34, 41}; break;
+            case 2: hazardBlocks = {7, 16, 25, 34, 42}; break;
+            default: hazardBlocks = {8, 18, 29, 40}; break;
+        }
+
         for (int block = 0; block < groundBlocks; ++block) {
             float x = startX + static_cast<float>(block) * grid;
             plan.push_back({1, {x, groundY}});
@@ -1181,7 +1209,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         natureButton->setPosition({0.f, -116.f});
         menu->addChild(natureButton);
 
-        auto buildTile = CCLayerColor::create({174, 91, 58, 245}, 120.f, 24.f);
+        auto buildModeTile = CCLayerColor::create({115, 95, 62, 245}, 120.f, 24.f);\n        auto buildModeLabel = CCLabelBMFont::create("CYCLE BUILD PATTERN", "bigFont.fnt");\n        buildModeLabel->setScale(.195f);\n        buildModeLabel->setPosition({60.f, 12.f});\n        buildModeTile->addChild(buildModeLabel);\n        auto buildModeButton = CCMenuItemSpriteExtra::create(\n            buildModeTile, this, menu_selector(FeaturedCoachEditorUI::onCycleBuildPattern)\n        );\n        buildModeButton->setID("featured-coach-build-pattern"_spr);\n        buildModeButton->setPosition({0.f, -174.f});\n        menu->addChild(buildModeButton);\n\n        auto buildTile = CCLayerColor::create({174, 91, 58, 245}, 120.f, 24.f);
         auto buildLabel = CCLabelBMFont::create("AUTO BUILD STARTER", "bigFont.fnt");
         buildLabel->setScale(.205f);
         buildLabel->setPosition({60.f, 12.f});
@@ -1285,14 +1313,14 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             int added = featured_coach::addStarterBuild(m_editorLayer);
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO BUILD",
-                fmt::format("Placed {} starter objects. This is a first procedural template: a long ground lane with four widely spaced single-spike hazards. It is not yet a full style-aware level generator or physics-verified layout. Each object is a separate editor action; use Undo once per object to reverse it.", added),
+                fmt::format("Placed {} objects using the {} pattern. This is a procedural ground-lane template with single-spike hazards; it is not yet a full style-aware level generator or physics-verified layout. Each object is a separate editor action; use Undo once per object to reverse it.", added, featured_coach::buildPatternName()),
                 "CLOSE"
             )->show();
             return;
         }
     }
 
-    void onAutoBuildStarter(CCObject*) {
+    void onCycleBuildPattern(CCObject*) {\n        auto selected = featured_coach::cycleBuildPattern();\n        Mod::get()->setSavedValue<int>("build-pattern-index", featured_coach::g_buildPatternIndex);\n        FLAlertLayer::create(\n            "FEATURED COACH — BUILD PATTERN",\n            fmt::format("Auto-build pattern set to <cy>{}</c>. This changes the spacing of single-spike hazards in the next generated layout.", selected),\n            "CLOSE"\n        )->show();\n    }\n\n    void onAutoBuildStarter(CCObject*) {
         if (!featured_coach::editorIsEmptyForAutoBuild(m_editorLayer)) {
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO BUILD",
@@ -1309,7 +1337,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
                 "Generate a starter layout with {} objects?\n\n"
                 "The template contains 48 standard ground blocks and four widely spaced single-spike hazards, with clear runways at the start and end. It uses only standard object IDs 1 and 8.\n\n"
                 "This is the first procedural building step, not a complete decorated level or a verified difficulty rating. Make a backup first. Each placed object is a separate editor action, so Undo once per object to reverse the build.",
-                plan.size()
+                featured_coach::buildPatternName(), plan.size(), featured_coach::buildPatternName()
             ),
             "CANCEL",
             "BUILD",
@@ -1393,7 +1421,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
 };
 
 $on_mod(Loaded) {
-    featured_coach::g_manualStyleIndex = std::clamp(
+    featured_coach::g_buildPatternIndex = std::clamp(\n        Mod::get()->getSavedValue<int>("build-pattern-index", 0),\n        0,\n        static_cast<int>(featured_coach::buildPatternOptions().size()) - 1\n    );\n    featured_coach::g_manualStyleIndex = std::clamp(
         Mod::get()->getSavedValue<int>("creator-style-index", 0),
         0,
         static_cast<int>(featured_coach::manualStyleOptions().size()) - 1
