@@ -56,31 +56,22 @@ namespace featured_coach {
     }
 
 
-    using PlainBlockKey = std::tuple<int, int, int, int, int, int, int, int>;
-
-    PlainBlockKey plainBlockKey(GameObject* object) {
-        return {
-            static_cast<int>(std::round(object->getPositionX() * 100.f)),
-            static_cast<int>(std::round(object->getPositionY() * 100.f)),
-            static_cast<int>(std::round(object->getRotation() * 10.f)),
-            static_cast<int>(std::round(object->getScaleX() * 100.f)),
-            static_cast<int>(std::round(object->getScaleY() * 100.f)),
-            object->isFlipX() ? 1 : 0,
-            object->isFlipY() ? 1 : 0,
-            object->m_targetColor
-        };
+    // Use Geometry Dash's own serialized object data as the duplicate key.
+    // This compares the complete saved object properties rather than a hand-picked subset.
+    std::string plainBlockKey(GameObject* object, LevelEditorLayer* layer) {
+        return object->getSaveString(layer);
     }
 
     int countSafeDuplicateBlocks(LevelEditorLayer* layer) {
         auto objects = layer ? layer->getAllObjects() : nullptr;
         if (!objects) return 0;
-        std::set<PlainBlockKey> seen;
+        std::set<std::string> seen;
         int duplicates = 0;
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object || object->m_objectID != 1 || object->m_isTrigger ||
                 object->m_groupCount > 0) continue;
-            auto key = plainBlockKey(object);
+            auto key = plainBlockKey(object, layer);
             if (!seen.insert(key).second) ++duplicates;
         }
         return duplicates;
@@ -89,17 +80,17 @@ namespace featured_coach {
     int removeSafeDuplicateBlocks(EditorUI* editor, LevelEditorLayer* layer) {
         auto objects = layer ? layer->getAllObjects() : nullptr;
         if (!editor || !objects) return 0;
-        std::set<PlainBlockKey> seen;
+        std::set<std::string> seen;
         std::vector<GameObject*> duplicates;
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object || object->m_objectID != 1 || object->m_isTrigger ||
                 object->m_groupCount > 0) continue;
-            auto key = plainBlockKey(object);
+            auto key = plainBlockKey(object, layer);
             if (!seen.insert(key).second) duplicates.push_back(object);
         }
         for (auto object : duplicates) {
-            // noUndo=false asks the editor to retain its normal undo history.
+            // Keep the editor's standard object-removal path.
             editor->deleteObject(object, false);
         }
         return static_cast<int>(duplicates.size());
@@ -426,7 +417,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
         if (count == 0) {
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO FIX",
-                "No exact duplicate plain blocks were found. This tool only checks standard block objects (ID 1) with matching position, rotation, scale, flip, and color channel, and skips grouped or trigger objects.",
+                "No exact duplicate plain blocks were found. This tool only checks standard block objects (ID 1) with identical serialized object data, and skips grouped or trigger objects.",
                 "CLOSE"
             )->show();
             return;
