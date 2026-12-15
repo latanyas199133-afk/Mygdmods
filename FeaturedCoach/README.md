@@ -109,3 +109,10 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 - Improved Auto Build's layout reviewer to penalize hazard placements sharing a horizontal grid column with raised structures.
 - Local hazard-group refinement now rejects shifts that would move a spike group into a raised-structure column.
 - This is a conservative geometry-conflict check, not hitbox analysis, jump simulation, or proof of playability.
+
+
+### v0.31.0
+- Added section-level weakness diagnosis to Auto Build refinement. It compares hazard-group coverage, hazard-size variety, elevated-structure presence, and section crowding.
+- Refinement now prioritizes movable hazard groups in the weakest eligible section instead of choosing groups uniformly across the whole level.
+- Accepted improvements still must increase the overall heuristic score, and existing section boundaries and geometry-conflict checks remain in place.
+- This is targeted heuristic refinement, not player simulation or proof of jump fairness.
