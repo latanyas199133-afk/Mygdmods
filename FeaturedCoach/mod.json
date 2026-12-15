@@ -3,10 +3,10 @@
   "gd": {
     "android": "2.2081"
   },
-  "version": "v0.7.6",
+  "version": "v0.7.7",
   "id": "latanyas199133-afk.featured-coach",
   "name": "Featured Coach",
   "developer": "latanyas199133-afk",
-  "description": "Geometry Dash editor coaching with structural audits, conservative duplicate cleanup, and undoable automatic sky decoration accents.",
+  "description": "Geometry Dash editor coaching with structural audits, conservative duplicate cleanup, and staggered automatic sky decoration.",
   "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
