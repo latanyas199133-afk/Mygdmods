@@ -1192,6 +1192,46 @@ namespace featured_coach {
                     improved = std::move(candidate);
                 }
             }
+
+            // Also test moving the entire feature within its own pacing section.
+            // Preserve every block's relative height and spacing; reject moves
+            // that collide with hazards or another raised feature.
+            int sectionStart = section * 14;
+            int sectionEnd = section == 7 ? 111 : sectionStart + 13;
+            for (int shift : {-3, -2, -1, 1, 2, 3}) {
+                int movedFirst = first + shift;
+                int movedLast = last + shift;
+                if (movedFirst < sectionStart || movedLast > sectionEnd) continue;
+                bool blocked = false;
+                for (int block = movedFirst; block <= movedLast; ++block) {
+                    if (hazardColumns.count(block)) blocked = true;
+                    if (raisedColumns.count(block) &&
+                        (block < first || block > last)) blocked = true;
+                }
+                if (blocked) continue;
+
+                std::vector<BuildObject> candidate;
+                candidate.reserve(best.size());
+                for (auto const& item : best) {
+                    if (item.objectID == 1 && item.position.y > 15.f) {
+                        int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                        if (block >= first && block <= last) {
+                            candidate.push_back({item.objectID, {
+                                item.position.x + static_cast<float>(shift) * grid,
+                                item.position.y
+                            }});
+                            continue;
+                        }
+                    }
+                    candidate.push_back(item);
+                }
+                candidate = repairAutoBuildPlan(candidate);
+                float score = scoreAutoBuildPlan(candidate);
+                if (score > bestScore) {
+                    bestScore = score;
+                    improved = std::move(candidate);
+                }
+            }
         }
         return improved;
     }
