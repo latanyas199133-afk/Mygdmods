@@ -640,7 +640,9 @@ namespace featured_coach {
             }
         }
 
-        appendStyleEngine(out, s);\n\n        out += "\nPALETTE BY LEVEL SECTION\n";
+        appendStyleEngine(out, s);
+
+        out += "\nPALETTE BY LEVEL SECTION\n";
         out += "Segment | Base channels | Detail channels | Palette note\n";
         int mixedPaletteSections = 0;
         int abruptPaletteTransitions = 0;
