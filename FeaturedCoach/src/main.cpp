@@ -207,7 +207,9 @@ namespace featured_coach {
             "Effect trigger objects: {}\n"
             "Objects with at least one group: {} ({:.1f}%)\n"
             "Trigger-flagged objects with no group: {}\n"
-            "Objects sharing near-identical positions: {} across {} locations\n\n",
+            "Objects sharing near-identical positions: {} across {} locations\n"
+            "Same-type duplicate candidates: {}\n"
+            "Stacked block/spike candidates: {} across {} locations\n\n",
             s.objects, s.maxX - s.minX, s.maxY - s.minY, minSection, maxSection,
             s.blocks, s.spikes, s.triggers, triggerPct, s.effectObjects,
             s.groupedObjects, groupedPct, s.ungroupedTriggers, s.coLocatedObjects, s.crowdedPositions,
