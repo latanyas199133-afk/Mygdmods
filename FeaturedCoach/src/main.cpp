@@ -1392,7 +1392,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             g_pendingBuildPlan.clear();
             FLAlertLayer::create(
                 "FEATURED COACH — AUTO BUILD",
-                fmt::format("Generated {} objects. The level includes automatically varied hazard groups, raised block formations, and style-based accents. It is still experimental and not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added),
+                fmt::format("Generated {} objects. The builder compared 16 candidate layouts and selected one using automatic pacing and section-coverage scoring. The level includes varied hazard groups, raised block formations, and style-based accents. It is still experimental and not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added),
                 "CLOSE"
             )->show();
             return;
@@ -1414,7 +1414,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             "FEATURED COACH — AUTO BUILD PREVIEW",
             fmt::format(
                 "Generate a complete procedural starter level with {} objects?\n\n"
-                "Featured Coach will decide the hazard groupings, raised block structures, pacing, and style accents automatically. The floor remains continuous in this first generator version.\n\n"
+                "Featured Coach will generate 16 candidate layouts, compare their hazard spacing and section coverage, and automatically choose the strongest-scoring result. It then places varied hazard groupings, raised block structures, pacing, and style accents. The floor remains continuous in this first generator version.\n\n"
                 "This is experimental, not physics-validated, and does not guarantee a Featured rating. Make a backup first. Each object is a separate editor action, so Undo once per object to reverse the build.",
                 g_pendingBuildPlan.size()
             ),
