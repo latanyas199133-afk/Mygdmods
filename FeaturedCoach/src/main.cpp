@@ -1384,10 +1384,23 @@ namespace featured_coach {
         // independently generated layouts to compare before building.
         for (int attempt = 0; attempt < 48; ++attempt) {
             auto candidate = repairAutoBuildPlan(makeAutoBuildCandidate(rng));
+            if (!isAutoBuildPlanStructurallyValid(candidate)) continue;
             float score = scoreAutoBuildPlan(candidate);
             if (score > bestScore) {
                 bestScore = score;
                 best = std::move(candidate);
+            }
+        }
+        // Never hand an empty or structurally invalid plan to the editor. If
+        // random generation fails every validation attempt, use a safe floor
+        // lane as a recoverable baseline rather than placing a broken layout.
+        if (best.empty()) {
+            best.reserve(112);
+            for (int block = 0; block < 112; ++block) {
+                best.push_back({1, {
+                    150.f + static_cast<float>(block) * 30.f,
+                    15.f
+                }});
             }
         }
         // Run several rounds of local mutation and retain only improvements.
