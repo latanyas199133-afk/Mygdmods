@@ -122,3 +122,10 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 - Added a second refinement pass that targets a raised structure in the weakest refinable section.
 - It tests alternate existing height bands while keeping the structure column fixed; it does not increase the number of hazards.
 - The heuristic accepts only a change that improves the overall layout score. This does not simulate player physics or certify playability.
+
+
+### v0.33.0
+- Added whole-feature rebuilding in the weakest refinable section.
+- The reviewer tests alternate raised-block silhouettes (flat, rising, falling, and peaked) while preserving the feature's horizontal span.
+- A replacement is kept only when it improves the overall heuristic score; existing hazard columns are excluded.
+- This remains geometry/score-based review, not live player-physics simulation.
