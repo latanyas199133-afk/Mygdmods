@@ -31,6 +31,8 @@ namespace featured_coach {
         std::array<int, 8> sectionBlocks{};
         std::array<int, 8> sectionStandardGameplay{};
         std::array<std::set<int>, 8> sectionObjectTypes{};
+        std::array<std::map<int, int>, 8> sectionBaseColorChannels{};
+        std::array<std::map<int, int>, 8> sectionDetailColorChannels{};
         std::map<int, int> objectTypes;
         std::map<int, int> groups;
         std::map<int, int> triggerTypes;
@@ -260,6 +262,12 @@ namespace featured_coach {
             if (object->m_objectID == 8) ++s.sectionSpikes[static_cast<size_t>(section)];
             if (object->m_objectID == 1) ++s.sectionBlocks[static_cast<size_t>(section)];
             if (object->m_objectID == 1 || object->m_objectID == 8) ++s.sectionStandardGameplay[static_cast<size_t>(section)];
+            if (object->m_baseColor && object->m_baseColor->m_colorID > 0) {
+                ++s.sectionBaseColorChannels[static_cast<size_t>(section)][object->m_baseColor->m_colorID];
+            }
+            if (object->m_detailColor && object->m_detailColor->m_colorID > 0) {
+                ++s.sectionDetailColorChannels[static_cast<size_t>(section)][object->m_detailColor->m_colorID];
+            }
         }
 
         // Check trigger targets only after the complete set of assigned groups is known.
@@ -395,6 +403,28 @@ namespace featured_coach {
         appendTopCounts(out, "Most-used detail-color channels:", sortedCounts(s.detailColorChannels), "Channel");
         out += fmt::format("Distinct object IDs used: {}\n", s.objectTypes.size());
 
+        out += "\nPALETTE BY LEVEL SECTION\n";
+        out += "Segment | Base channels | Detail channels | Palette note\n";
+        int mixedPaletteSections = 0;
+        for (size_t i = 0; i < s.sections.size(); ++i) {
+            auto const& base = s.sectionBaseColorChannels[i];
+            auto const& detail = s.sectionDetailColorChannels[i];
+            auto baseTop = sortedCounts(base);
+            auto detailTop = sortedCounts(detail);
+            int baseId = baseTop.empty() ? 0 : baseTop.front().first;
+            int detailId = detailTop.empty() ? 0 : detailTop.front().first;
+            char const* note = "limited channel spread";
+            if (base.size() > 4 || detail.size() > 4) {
+                note = "many channels; check palette cohesion";
+                ++mixedPaletteSections;
+            } else if (base.empty() && detail.empty()) {
+                note = "no explicit base/detail channel refs";
+            }
+            out += fmt::format("  {} | {} (top {}) | {} (top {}) | {}\n",
+                i + 1, base.size(), baseId ? fmt::format("{}", baseId) : "-",
+                detail.size(), detailId ? fmt::format("{}", detailId) : "-", note);
+        }
+
         out += "\nMOST COMMON OBJECT TYPES\n";
         auto commonTypes = sortedCounts(s.objectTypes);
         int typeLimit = std::min(18, static_cast<int>(commonTypes.size()));
@@ -467,6 +497,9 @@ namespace featured_coach {
             out += "- No non-default target, base, or detail color-channel references were detected. A deliberate palette and strong gameplay contrast can help visual clarity.\n";
         } else {
             out += "- Review target, base, and detail channel reuse together; keep important gameplay objects readable against the background. Channel counts do not reveal the final rendered RGB colors.\n";
+        }
+        if (mixedPaletteSections > 0) {
+            out += "- Some sections reference more than four distinct base or detail channels. This is not automatically a problem, but check whether those sections share a coherent palette or whether color changes are intentional.\n";
         }
 
         out += "\nIMPORTANT LIMITS\n";
