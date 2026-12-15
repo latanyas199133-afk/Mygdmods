@@ -29,6 +29,7 @@ namespace featured_coach {
         std::array<int, 8> sectionTriggers{};
         std::array<int, 8> sectionSpikes{};
         std::array<int, 8> sectionBlocks{};
+        std::array<int, 8> sectionStandardGameplay{};
         std::map<int, int> objectTypes;
         std::map<int, int> groups;
         std::map<int, int> triggerTypes;
@@ -128,6 +129,7 @@ namespace featured_coach {
             if (object->m_isTrigger) ++s.sectionTriggers[static_cast<size_t>(section)];
             if (object->m_objectID == 8) ++s.sectionSpikes[static_cast<size_t>(section)];
             if (object->m_objectID == 1) ++s.sectionBlocks[static_cast<size_t>(section)];
+            if (object->m_objectID == 1 || object->m_objectID == 8) ++s.sectionStandardGameplay[static_cast<size_t>(section)];
         }
 
         // Check trigger targets only after the complete set of assigned groups is known.
@@ -225,14 +227,14 @@ namespace featured_coach {
         }
 
         out += "\nSEGMENT-BY-SEGMENT REVIEW (left to right)\n";
-        out += "Segment | Objects | Blocks | Spikes | Triggers | Review hint\n";
+        out += "Segment | Objects | Blocks | Spikes | Triggers | Std gameplay | Review hint\n";
         for (size_t i = 0; i < s.sections.size(); ++i) {
             char const* hint = "balanced count";
             if (s.sections[i] == 0) hint = "empty in object data";
             else if (s.sections[i] > average * 1.8f) hint = "dense; inspect readability";
             else if (s.sections[i] < average * .25f) hint = "sparse; check pacing";
             else if (s.sectionTriggers[i] > s.sections[i] * .35f) hint = "trigger-heavy; test visibility";
-            out += fmt::format("  {} | {} | {} | {} | {} | {}\n", i + 1, s.sections[i], s.sectionBlocks[i], s.sectionSpikes[i], s.sectionTriggers[i], hint);
+            out += fmt::format("  {} | {} | {} | {} | {} | {} | {}\n", i + 1, s.sections[i], s.sectionBlocks[i], s.sectionSpikes[i], s.sectionTriggers[i], s.sectionStandardGameplay[i], hint);
         }
         out += "\nTRIGGER & GROUP AUDIT\n";
         out += fmt::format("Unique assigned Group IDs: {}\n", s.assignedGroups.size());
@@ -279,6 +281,13 @@ namespace featured_coach {
         }
         if (triggerHotspot) {
             out += "- One segment contains a large share of the level's trigger objects. Play through that segment with effects enabled and disabled to check for visual clutter or obscured hazards.\n";
+        }
+        int objectHeavyNoStandardGameplay = 0;
+        for (size_t i = 0; i < s.sections.size(); ++i) {
+            if (s.sections[i] >= 12 && s.sectionStandardGameplay[i] == 0) ++objectHeavyNoStandardGameplay;
+        }
+        if (objectHeavyNoStandardGameplay > 0) {
+            out += "- At least one object-heavy segment contains no standard block/spike objects. If that stretch is decoration, ensure gameplay remains clear; if it contains custom hazards or platforms, review their hitboxes manually.\n";
         }
         if (s.coLocatedObjects > 0) {
             out += "- Some objects share nearly identical editor positions. This can be intentional decoration layering, but inspect these spots for accidental duplicates or stacked gameplay objects.\n";
