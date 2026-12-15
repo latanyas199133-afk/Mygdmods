@@ -472,17 +472,17 @@ namespace featured_coach {
 
     void appendStyleEngine(std::string& out, Stats const& s) {
         auto styles = detectStyles(s);
-        out += "\\nDETECTED LEVEL STYLE — EXPERIMENTAL\\n";
-        out += "Multiple styles can overlap. Scores are heuristic signals, not visual AI recognition.\\n";
+        out += "\nDETECTED LEVEL STYLE — EXPERIMENTAL\n";
+        out += "Multiple styles can overlap. Scores are heuristic signals, not visual AI recognition.\n";
         int shown = 0;
         for (auto const& style : styles) {
             if (style.score < 12.f || shown >= 5) continue;
-            out += fmt::format("  {}: {:.0f}/100 — {}\\n", style.name, style.score, style.evidence);
+            out += fmt::format("  {}: {:.0f}/100 — {}\n", style.name, style.score, style.evidence);
             ++shown;
         }
-        if (shown == 0) out += "  Not enough reliable palette/structure signals yet.\\n";
-        out += "  Boss-fight detection is especially uncertain: custom boss art and attack logic may not be inferable from object data.\\n";
-        out += "  Style-aware automatic edits and manual style overrides are not implemented yet.\\n";
+        if (shown == 0) out += "  Not enough reliable palette/structure signals yet.\n";
+        out += "  Boss-fight detection is especially uncertain: custom boss art and attack logic may not be inferable from object data.\n";
+        out += "  Style-aware automatic edits and manual style overrides are not implemented yet.\n";
     }
 
     std::string buildReport(Stats const& s) {
