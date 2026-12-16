@@ -1312,6 +1312,13 @@ namespace featured_coach {
             }
         }
 
+        // A platform column occupied by a spike is not a safe route node.
+        // Remove these columns only after collecting all hazards so object
+        // ordering in the plan cannot make an unsafe platform look connected.
+        for (int column : hazardColumns) {
+            platformNodes.erase(column);
+        }
+
         // Inspect consecutive route nodes in spatial order. A one- or two-column
         // gap with a modest height change can be bridged only when no spike
         // occupies the missing columns. Newly added nodes become part of the
