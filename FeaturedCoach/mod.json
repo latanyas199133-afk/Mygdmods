@@ -3,10 +3,10 @@
   "gd": {
     "android": "2.2081"
   },
-  "version": "v0.64.0",
+  "version": "v0.64.1",
   "id": "latanyas199133-afk.featured-coach",
   "name": "Featured Coach",
   "developer": "latanyas199133-afk",
-  "description": "Geometry Dash editor coaching, palette/style analysis, and single-pass Auto Build with explicit section briefs, pacing bounds, and section intent (v0.64). Boss-fight coaching requires creator confirmation. Android64 build.",
+  "description": "Geometry Dash editor coaching, palette/style analysis, and single-pass Auto Build with explicit section briefs, pacing bounds, and section intent (v0.64.1). Boss-fight coaching requires creator confirmation. Android64 build.",
   "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
