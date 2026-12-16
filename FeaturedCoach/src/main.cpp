@@ -1090,6 +1090,23 @@ namespace featured_coach {
             score -= static_cast<float>(longestFeatureLeadRun - 4) * 1.25f;
         }
 
+        // Give each pacing section a little breathing room at its edges.
+        // Features pushed directly against a section boundary can make two
+        // adjacent chapters feel fused together, so prefer a small lead-in
+        // and a short recovery margin without forcing empty sections.
+        int sectionsWithCleanEntry = 0;
+        int sectionsWithCleanExit = 0;
+        for (size_t section = 0; section < sectionFeatureStarts.size(); ++section) {
+            const auto& starts = sectionFeatureStarts[section];
+            if (starts.empty()) continue;
+            const int sectionStart = static_cast<int>(section) * 14;
+            const int sectionEnd = sectionStart + 13;
+            if (starts.front() - sectionStart >= 2) ++sectionsWithCleanEntry;
+            if (sectionEnd - starts.back() >= 2) ++sectionsWithCleanExit;
+        }
+        score += static_cast<float>(std::min(sectionsWithCleanEntry, 6)) * 0.5f;
+        score += static_cast<float>(std::min(sectionsWithCleanExit, 6)) * 0.5f;
+
         int groups = static_cast<int>(hazardGroupStarts.size());
         // Review the order of obstacle sizes, not just the total counts. A
         // sequence that alternates singles, doubles and triples creates more
