@@ -1075,18 +1075,44 @@ namespace featured_coach {
                         (item.objectID == 8 || item.position.y > 15.5f);
                 }), plan.end());
 
-                // Build a compact raised platform just after the phrase entry.
-                // The phrase's spacing reserves this footprint before the next
-                // feature; the section boundary is an additional hard limit.
+                // Recompose the phrase as a traversal idea chosen from its
+                // neighboring feature families. The replacement stays inside
+                // the original spacing reservation and recovery-section bounds.
                 const int sectionEnd = (recoverySection + 1) * 14;
                 const int width = std::min(3, std::max(1, phrase.spacingAfter - 2));
                 const int platformEnd = std::min(sectionEnd, firstBlock + width + 1);
-                const int height = 2 + ((firstBlock + recoverySection) % 3);
-                for (int block = firstBlock + 1; block < platformEnd; ++block) {
-                    plan.push_back({1, {startX + static_cast<float>(block) * grid,
+
+                int previousType = -1;
+                int nextType = -1;
+                for (auto const& neighbor : revisedPhrases) {
+                    if (neighbor.sectionIndex != recoverySection || &neighbor == &phrase) continue;
+                    if (neighbor.endBlock <= firstBlock &&
+                        (previousType < 0 || neighbor.endBlock > firstBlock - 1000)) {
+                        previousType = neighbor.featureType;
+                    }
+                    if (neighbor.startBlock >= lastBlock &&
+                        (nextType < 0 || neighbor.startBlock < lastBlock + 1000)) {
+                        nextType = neighbor.featureType;
+                    }
+                }
+                // Alternate the traversal contour when adjacent phrases already
+                // use raised structures, avoiding a repeated flat-platform answer.
+                const bool neighboringTraversal =
+                    previousType == 2 || previousType == 3 ||
+                    nextType == 2 || nextType == 3;
+                const int pattern = neighboringTraversal
+                    ? (firstBlock + recoverySection) % 2
+                    : (firstBlock + recoverySection) % 3;
+                const int availableColumns = std::max(0, platformEnd - firstBlock - 1);
+                for (int offset = 0; offset < availableColumns; ++offset) {
+                    int height = 2;
+                    if (pattern == 0) height = 2 + offset;       // ascending
+                    else if (pattern == 1) height = 2 + (availableColumns - 1 - offset); // descending
+                    else height = 2 + ((firstBlock + offset) % 2); // staggered platform
+                    plan.push_back({1, {startX + static_cast<float>(firstBlock + 1 + offset) * grid,
                         15.f + grid * static_cast<float>(height)}});
                 }
-                phrase.featureType = 3; // traversal/platform phrase
+                phrase.featureType = pattern == 2 ? 3 : 2;
                 phrase.endBlock = platformEnd;
                 recoveryPhrases.erase(selected);
             }
