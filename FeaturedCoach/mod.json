@@ -3,10 +3,10 @@
   "gd": {
     "android": "2.2081"
   },
-  "version": "v0.58.0",
+  "version": "v0.59.0",
   "id": "latanyas199133-afk.featured-coach",
   "name": "Featured Coach",
   "developer": "latanyas199133-afk",
-  "description": "Geometry Dash editor coaching, palette/style analysis, automatic procedural level generation with section pacing, feature handoff, section-boundary breathing room, and hazard/platform approach-spacing review (v0.58). Boss-fight coaching requires creator confirmation.",
+  "description": "Geometry Dash editor coaching, palette/style analysis, automatic procedural level generation with section pacing, feature handoff, section-boundary breathing room, and recovery spacing tuned to incoming hazard-group width (v0.59). Boss-fight coaching requires creator confirmation.",
   "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
