@@ -1027,6 +1027,32 @@ namespace featured_coach {
             }
         }
 
+        // Evaluate the level's section-by-section density contour. A good
+        // layout alternates quieter, balanced, and busier passages instead
+        // of keeping every section at the same intensity.
+        std::vector<int> sectionDensityBands;
+        sectionDensityBands.reserve(sectionFeatureStarts.size());
+        for (const auto& starts : sectionFeatureStarts) {
+            const int featureCount = static_cast<int>(starts.size());
+            sectionDensityBands.push_back(featureCount <= 1 ? 0 : (featureCount <= 3 ? 1 : 2));
+        }
+        int densityBandTransitions = 0;
+        int longestDensityBandRun = sectionDensityBands.empty() ? 0 : 1;
+        int currentDensityBandRun = longestDensityBandRun;
+        for (size_t index = 1; index < sectionDensityBands.size(); ++index) {
+            if (sectionDensityBands[index] != sectionDensityBands[index - 1]) {
+                ++densityBandTransitions;
+                currentDensityBandRun = 1;
+            } else {
+                ++currentDensityBandRun;
+                longestDensityBandRun = std::max(longestDensityBandRun, currentDensityBandRun);
+            }
+        }
+        score += static_cast<float>(std::min(densityBandTransitions, 4)) * 1.25f;
+        if (longestDensityBandRun >= 4) {
+            score -= static_cast<float>(longestDensityBandRun - 3) * 1.5f;
+        }
+
         int groups = static_cast<int>(hazardGroupStarts.size());
         // Review the order of obstacle sizes, not just the total counts. A
         // sequence that alternates singles, doubles and triples creates more
