@@ -995,7 +995,8 @@ namespace featured_coach {
     // structure presence; it intentionally avoids claiming physics validation.
     int weakestRefinableSection(
         std::vector<BuildObject> const& plan,
-        std::vector<std::vector<int>> const& groups
+        std::vector<std::vector<int>> const& groups,
+        bool includeEmptySections = false
     ) {
         constexpr int levelLength = 112;
         std::array<int, 8> groupCounts{};
@@ -1020,7 +1021,7 @@ namespace featured_coach {
         int weakest = -1;
         float weakestScore = std::numeric_limits<float>::infinity();
         for (int section = 0; section < 8; ++section) {
-            if (groupCounts[static_cast<size_t>(section)] == 0) continue;
+            if (!includeEmptySections && groupCounts[static_cast<size_t>(section)] == 0) continue;
             int kinds = 0;
             for (bool present : featureKinds[static_cast<size_t>(section)]) {
                 if (present) ++kinds;
@@ -1179,7 +1180,9 @@ namespace featured_coach {
     ) {
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
-        int section = weakestRefinableSection(best, hazardGroups);
+        // Include empty sections so a section with no hazards can be selected
+        // for rebuilding instead of repeatedly polishing only populated areas.
+        int section = weakestRefinableSection(best, hazardGroups, true);
         if (section < 0) return best;
 
         std::set<int> hazardColumns;
