@@ -919,18 +919,6 @@ namespace featured_coach {
             cursor = std::min(cursor + spacing, brief.endBlock);
         }
 
-        if (g_manualStyleIndex == 4 || g_manualStyleIndex == 11) {
-            for (int section = 1; section <= 4; ++section) {
-                float x = startX + static_cast<float>(section * 22) * grid;
-                plan.push_back({129, {x, groundY + 180.f + static_cast<float>(decoration(rng)) * 12.f}});
-            }
-        } else {
-            for (int section = 1; section <= 4; ++section) {
-                float x = startX + static_cast<float>(section * 22) * grid;
-                plan.push_back({1, {x, groundY + grid * 3.f}});
-                plan.push_back({1, {x + grid, groundY + grid * 3.f}});
-            }
-        }
         return composition;
     }
 
@@ -1256,6 +1244,26 @@ namespace featured_coach {
         auto composition = composeLevelDesign(rng);
         auto design = repairAutoBuildPlan(composition.objects);
         design = reviseAutoBuildPlan(std::move(design), composition.phrases);
+
+        // Add style landmarks only after phrase review. Keeping decorative
+        // objects outside the phrase-revision pass prevents a gameplay rewrite
+        // from accidentally deleting a nearby visual landmark.
+        constexpr float startX = 150.f;
+        constexpr float grid = 30.f;
+        constexpr float groundY = 15.f;
+        std::uniform_int_distribution<int> decoration(0, 3);
+        if (g_manualStyleIndex == 4 || g_manualStyleIndex == 11) {
+            for (int section = 1; section <= 4; ++section) {
+                float x = startX + static_cast<float>(section * 22) * grid;
+                design.push_back({129, {x, groundY + 180.f + static_cast<float>(decoration(rng)) * 12.f}});
+            }
+        } else {
+            for (int section = 1; section <= 4; ++section) {
+                float x = startX + static_cast<float>(section * 22) * grid;
+                design.push_back({1, {x, groundY + grid * 3.f}});
+                design.push_back({1, {x + grid, groundY + grid * 3.f}});
+            }
+        }
 
         if (!isAutoBuildPlanStructurallyValid(design)) {
             // Fail safely with a simple continuous floor rather than placing
