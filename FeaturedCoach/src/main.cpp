@@ -1240,6 +1240,24 @@ namespace featured_coach {
                 score += 2.5f;
             }
         }
+        // Review the rhythm of actual clear space after each hazard group.
+        // Different clear-space bands help the level breathe instead of repeating
+        // one identical recovery interval throughout. These are grid heuristics,
+        // not jump-distance or player-physics guarantees.
+        std::set<int> recoveryGapBands;
+        std::map<int, int> exactRecoveryGaps;
+        for (size_t i = 1; i < hazardGroupStarts.size(); ++i) {
+            int clearBlocks = hazardGroupStarts[i] - hazardGroupEnds[i - 1] - 1;
+            ++exactRecoveryGaps[clearBlocks];
+            if (clearBlocks <= 2) recoveryGapBands.insert(0);       // Tight
+            else if (clearBlocks <= 5) recoveryGapBands.insert(1);  // Short
+            else if (clearBlocks <= 9) recoveryGapBands.insert(2);  // Comfortable
+            else recoveryGapBands.insert(3);                        // Extended
+        }
+        score += static_cast<float>(std::min<size_t>(recoveryGapBands.size(), 3)) * 1.5f;
+        for (auto const& [gap, count] : exactRecoveryGaps) {
+            if (count >= 4) score -= static_cast<float>(count - 3) * 0.8f;
+        }
         score += 12.f - std::abs(elevatedBlocks - 10) * 0.8f;
 
         // Reward sections that contain more than one kind of gameplay feature,
