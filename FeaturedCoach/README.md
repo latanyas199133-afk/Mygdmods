@@ -51,38 +51,20 @@ Adds up to four cloud accents above populated sections when Nature is explicitly
 
 ### AUTO BUILD FULL LEVEL
 
-Runs only when the editor contains no placed objects other than a normal Start Position marker. After confirmation, it procedurally generates a fresh layout each time:
+Runs only when the editor contains no placed objects other than a normal Start Position marker. After confirmation, the designer composes one level in a single forward pass from section briefs and gameplay-phrase decisions. It does not create a tournament of competing candidate layouts.
 
-- A continuous 112-block floor.
-- Automatically selected single- and paired-spike challenges with varied spacing and recovery runways sized to the preceding hazard group.
-- Raised block steps, short elevated platforms with independently varied lengths/heights, stepped shapes, and overhead block motifs.
-- Style-dependent accents: Nature adds cloud objects; other styles add restrained raised block motifs.
+The current composition and review process includes:
 
-- Automatic candidate cleanup: the builder now removes exact duplicate same-type placements from generated candidates before scoring, and compares 48 independently generated layouts instead of 16. Cleanup is conservative and does not remove different object types that happen to overlap.
-- Creator-profile pacing: Boss Fight profiles bias the eight sections toward an opening tell, attack waves, recovery windows, a climax, and an exit; Dark/Hell, Nature/Underwater, and Tech/Glow profiles apply different gameplay-rhythm weights. These are pacing profiles, not complete visual themes or functional boss mechanics.
+- A continuous 112-block floor and eight intent-driven sections.
+- Gameplay phrases selected and arranged according to each section's role, with transitions informed by the preceding section.
+- Post-composition phrase-sequence review that can redesign neighboring phrases to improve contrast and pacing.
+- Recovery and resolution review that revises hazard-heavy phrases rather than simply deleting their space.
+- Geometry-aware review of raised-platform contours and short gaps between adjacent phrases.
+- Cross-section route-continuity review for consecutive sections, adding a short interpolated connector only when the measured platform gap, height difference, and hazard checks satisfy conservative limits.
+- Protected style landmarks added after phrase revision so that phrase redesign does not erase them.
+- Structural validation before the build is accepted. If validation fails, the fallback is a simple continuous floor lane, not a finished designed level.
 
-The generator makes its own layout decisions; there are no user-selectable hazard presets. It currently uses standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. Before placing anything, it generates 48 candidate layouts and selects one using heuristic checks for hazard-group spacing, size-aware recovery runways, distribution across the level, and the amount of raised structure. This is automatic self-review and candidate selection, not machine learning, not a physics simulator, and not proof that every jump is possible. It now performs iterative local refinement by moving complete hazard groups within their original pacing sections and retaining only mutations that improve the heuristic score. This is not physics-based playtesting. It is not yet a full themed boss-fight creator. It does not yet synchronize to music or validate jump trajectories and hitboxes. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
-
-## Popup layout
-
-Information popups use a screen-adaptive Geode popup with wrapped text inside a vertically scrollable area. Body text uses a smaller scale suitable for phone screens, and the wrapping width is compensated for that scale so short messages remain visible and long audits fit the scroll viewport. Confirmation dialogs still use the game's standard alert layer. This layout change needs in-game confirmation on the target device.
-
-## Important limitations
-
-Featured Coach is still an experimental editor assistant, not a fully autonomous AI creator. It cannot reliably judge gameplay fairness, actual jump timing, hitbox interactions, music sync, decoration quality, originality, or fun. The procedural starter has not been validated through in-game playtesting. No tool can guarantee a Featured rating. Review and playtest all generated content.
-
-- Better candidate scoring: the automatic reviewer now distinguishes single-spike, double-spike, and larger spike bursts when measuring gameplay variety across sections, rather than treating every hazard group as identical.
-
-- Combined creator-profile pacing: Dark + Glow, Nature + Underwater, Space + Glow, and Hell + Glow now receive the same corresponding pacing logic as their base profiles, rather than falling back to generic pacing.
-
-
-## Editor menu
-Featured Coach uses a compact collapsible editor menu. The launcher remains visible while the six actions (Level Audit, Auto Fix Duplicates, Add Sky Accents, Change Level Style, Nature Accents, and Auto Build Level) stay hidden until opened. Menu width and row spacing adapt to the current viewport. The menu origin is positioned using its full width (rather than half-width) because its child items extend from the left edge; this corrects right-edge clipping seen on some Android screen layouts.
-
-
-- Feature geometry variation: each generated raised structure independently rolls among alternate step shapes, platform lengths/heights, and spike-to-platform offsets. The generator still uses only standard verified object IDs and retains conservative spacing rules; these variations increase structural variety but are not physics-validated.
-
-
+The current object vocabulary is deliberately limited to standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. The route checks inspect object geometry; they do not simulate Geometry Dash physics, player hitboxes, jump arcs, collision timing, or actual playability. A geometrically connected route is not proof that every jump is possible. Review the result and playtest it in Geometry Dash. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
 ### v0.26.0
 - Shortened the Auto Build confirmation text so key information fits better in the standard confirmation dialog on mobile screens.
 - Retains the candidate-selection summary and physics-testing warning without long implementation details.
