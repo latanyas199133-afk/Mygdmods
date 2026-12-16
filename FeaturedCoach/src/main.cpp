@@ -1080,6 +1080,28 @@ namespace featured_coach {
                 score -= static_cast<float>(featureCount - 5) * 2.f;
             }
         }
+        // Reward intentional changes in the dominant gameplay feature from
+        // one middle section to the next. This nudges the generator away from
+        // six sections that all feel like the same obstacle recipe.
+        std::array<int, 8> dominantSectionKinds{};
+        dominantSectionKinds.fill(-1);
+        for (size_t section = 1; section <= 6; ++section) {
+            int largestCount = 0;
+            for (size_t kind = 0; kind < sectionFeatures[section].size(); ++kind) {
+                if (sectionFeatures[section][kind] > largestCount) {
+                    largestCount = sectionFeatures[section][kind];
+                    dominantSectionKinds[section] = static_cast<int>(kind);
+                }
+            }
+        }
+        for (size_t section = 2; section <= 6; ++section) {
+            int previousKind = dominantSectionKinds[section - 1];
+            int currentKind = dominantSectionKinds[section];
+            if (previousKind < 0 || currentKind < 0) continue;
+            if (previousKind != currentKind) score += 2.f;
+            else score -= 1.5f;
+        }
+
         // Keep the first and final stretch clear so the player has time to
         // enter/exit the sequence rather than meeting an immediate hazard.
         for (int block : hazardGroupStarts) {
