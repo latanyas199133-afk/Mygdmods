@@ -866,10 +866,12 @@ namespace featured_coach {
         std::vector<int> hazardGroupStarts;
         std::vector<int> hazardGroupEnds;
         std::array<int, 3> hazardGroupSizes{};
+        std::vector<int> hazardGroupSizeSequence;
         for (size_t i = 0; i < hazardBlocks.size();) {
             size_t end = i + 1;
             while (end < hazardBlocks.size() && hazardBlocks[end] - hazardBlocks[end - 1] <= 1) ++end;
             int groupSize = static_cast<int>(end - i);
+            hazardGroupSizeSequence.push_back(std::min(groupSize, 3));
             int block = hazardBlocks[i];
             hazardGroupStarts.push_back(block);
             hazardGroupEnds.push_back(hazardBlocks[end - 1]);
@@ -1006,6 +1008,25 @@ namespace featured_coach {
         }
 
         int groups = static_cast<int>(hazardGroupStarts.size());
+        // Review the order of obstacle sizes, not just the total counts. A
+        // sequence that alternates singles, doubles and triples creates more
+        // deliberate gameplay phrasing than repeating one group size in a row.
+        int sizeChanges = 0;
+        int longestSameSizeRun = 1;
+        int currentSameSizeRun = 1;
+        for (size_t index = 1; index < hazardGroupSizeSequence.size(); ++index) {
+            if (hazardGroupSizeSequence[index] != hazardGroupSizeSequence[index - 1]) {
+                ++sizeChanges;
+                currentSameSizeRun = 1;
+            } else {
+                ++currentSameSizeRun;
+                longestSameSizeRun = std::max(longestSameSizeRun, currentSameSizeRun);
+            }
+        }
+        score += static_cast<float>(std::min(sizeChanges, 5)) * 1.25f;
+        if (longestSameSizeRun >= 4) {
+            score -= static_cast<float>(longestSameSizeRun - 3) * 1.5f;
+        }
         // Reward more than one hazard-group size and more than one raised
         // structure height. These checks discourage repetitive one-note layouts.
         int hazardSizeKinds = 0;
