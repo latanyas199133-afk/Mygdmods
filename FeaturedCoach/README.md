@@ -187,3 +187,8 @@ Whole-section rebuilding now focuses on the six middle gameplay sections. It can
 ### v0.45.0
 - Fixed the combined Nature + Underwater creator profile so Auto Build receives Nature-style cloud accents as well as its breathing-room gameplay pacing.
 - The standalone Nature profile keeps the same behavior; no new or unverified object IDs were introduced.
+
+
+### v0.46.0
+- Auto Build's self-review now evaluates the widths and simple height silhouettes of complete raised-block structures, rewarding structural variety and discouraging repeated identical platforms.
+- This is a layout-variety heuristic, not jump-physics validation.
