@@ -3,10 +3,10 @@
   "gd": {
     "android": "2.2081"
   },
-  "version": "v0.62.0",
+  "version": "v0.63.0",
   "id": "latanyas199133-afk.featured-coach",
   "name": "Featured Coach",
   "developer": "latanyas199133-afk",
-  "description": "Geometry Dash editor coaching, palette/style analysis, and single-pass section-directed Auto Build composition; removes the 48-layout tournament and score-based winner selection (v0.62). Boss-fight coaching requires creator confirmation. Android64 build refresh.",
+  "description": "Geometry Dash editor coaching, palette/style analysis, and single-pass section-directed Auto Build composition; removes obsolete candidate scoring and refinement code (v0.63). Boss-fight coaching requires creator confirmation. Android64 build.",
   "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
