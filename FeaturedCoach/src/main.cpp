@@ -715,7 +715,9 @@ namespace featured_coach {
                 sections[static_cast<size_t>(section)].featureWeights.end()
             );
             int type = chooseFeature(rng);
-            int spacing = segmentLength(rng);\n            auto const& brief = sections[static_cast<size_t>(section)];\n            spacing = std::clamp(spacing, brief.minSpacing, brief.maxSpacing);
+            int spacing = segmentLength(rng);
+            auto const& brief = sections[static_cast<size_t>(section)];
+            spacing = std::clamp(spacing, brief.minSpacing, brief.maxSpacing);
             // Busy sections receive slightly more breathing room after a
             // double hazard; recovery sections intentionally spread features.
             if (section == 0 || section == 3 || section == 7) spacing += 2;
