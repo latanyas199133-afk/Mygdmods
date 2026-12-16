@@ -1084,14 +1084,20 @@ namespace featured_coach {
 
                 int previousType = -1;
                 int nextType = -1;
+                int nearestPreviousEnd = std::numeric_limits<int>::min();
+                int nearestNextStart = std::numeric_limits<int>::max();
                 for (auto const& neighbor : revisedPhrases) {
                     if (neighbor.sectionIndex != recoverySection || &neighbor == &phrase) continue;
+                    // Select the closest phrase on each side, rather than the
+                    // first phrase encountered in the section's stored order.
                     if (neighbor.endBlock <= firstBlock &&
-                        (previousType < 0 || neighbor.endBlock > firstBlock - 1000)) {
+                        neighbor.endBlock > nearestPreviousEnd) {
+                        nearestPreviousEnd = neighbor.endBlock;
                         previousType = neighbor.featureType;
                     }
                     if (neighbor.startBlock >= lastBlock &&
-                        (nextType < 0 || neighbor.startBlock < lastBlock + 1000)) {
+                        neighbor.startBlock < nearestNextStart) {
+                        nearestNextStart = neighbor.startBlock;
                         nextType = neighbor.featureType;
                     }
                 }
