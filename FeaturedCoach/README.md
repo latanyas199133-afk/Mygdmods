@@ -60,7 +60,7 @@ The current autonomous design and review process includes:
 - Post-composition phrase-sequence review that can redesign neighboring phrases to improve contrast and pacing.
 - Recovery and resolution review that revises hazard-heavy phrases rather than simply deleting their space.
 - Geometry-aware review of raised-platform contours and short gaps between adjacent phrases.
-- A lightweight platform-route graph review that scans elevated platform columns in spatial order, including across empty or non-platform phrases and section boundaries. Spike-occupied platform columns are excluded as unsafe route nodes; short connectors are added only when the gap is one or two columns, the height difference is at most 60 units, and no spike occupies the gap.
+- A lightweight platform-route graph review that scans elevated platform columns in spatial order, including across empty or non-platform phrases and section boundaries. Spike-occupied platform columns are excluded as unsafe route nodes. It can also bridge a lone platform component between two larger groups when both gaps are exactly three columns, height changes are modest, and neither gap contains a spike. These are geometric heuristics, not physics checks.
 - Protected style landmarks added after phrase revision so that phrase redesign does not erase them.
 - Structural validation before the build is accepted. If validation fails, the fallback is a simple continuous floor lane, not a finished designed level.
 
