@@ -1228,7 +1228,11 @@ namespace featured_coach {
         for (size_t i = 1; i < hazardGroupStarts.size(); ++i) {
             int clearBlocks = hazardGroupStarts[i] - hazardGroupEnds[i - 1] - 1;
             int previousGroupWidth = hazardGroupEnds[i - 1] - hazardGroupStarts[i - 1] + 1;
-            int minimumClearBlocks = 2 + std::clamp(previousGroupWidth, 1, 3);
+            int nextGroupWidth = hazardGroupEnds[i] - hazardGroupStarts[i] + 1;
+            // Give a wider incoming burst a little more approach room too.
+            // This remains a coarse grid-spacing heuristic, not a jump simulation.
+            int demandingGroupWidth = std::max(previousGroupWidth, nextGroupWidth);
+            int minimumClearBlocks = 2 + std::clamp(demandingGroupWidth, 1, 3);
             if (clearBlocks < minimumClearBlocks) {
                 score -= static_cast<float>(minimumClearBlocks - clearBlocks) * 7.f;
             } else if (clearBlocks >= minimumClearBlocks + 1 &&
