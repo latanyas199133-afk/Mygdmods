@@ -636,19 +636,26 @@ namespace featured_coach {
             plan.push_back({1, {x, groundY}});
         }
 
-        // Eight intentional pacing sections: gentle opening, gradual ramp,
-        // varied middle, recovery, harder build, variation, climax, and cooldown.
-        // The random choices are made independently inside each section; these
-        // weights guide pacing rather than selecting a fixed layout/pattern.
-        std::array<std::array<int, 6>, 8> sectionWeights{{
-            {{42, 4, 18, 20, 0, 16}},
-            {{25, 12, 20, 16, 8, 19}},
-            {{18, 18, 18, 16, 14, 16}},
-            {{48, 3, 18, 18, 0, 13}},
-            {{12, 20, 18, 12, 22, 16}},
-            {{20, 14, 22, 18, 12, 14}},
-            {{8, 24, 16, 12, 28, 12}},
-            {{38, 5, 20, 20, 2, 15}}
+        // A section brief records the creative job of each part of the level.
+        // These briefs are the first explicit design representation; the feature
+        // weights are constraints/preferences, not a pre-authored object layout.
+        struct SectionBrief {
+            char const* intent;
+            int firstBlock;
+            int endBlock;
+            int minSpacing;
+            int maxSpacing;
+            std::array<int, 6> featureWeights;
+        };
+        std::array<SectionBrief, 8> sections{{
+            {"introduce", 0, 14, 10, 16, {{42, 4, 18, 20, 0, 16}}},
+            {"escalate", 14, 28, 8, 14, {{25, 12, 20, 16, 8, 19}}},
+            {"vary", 28, 42, 8, 14, {{18, 18, 18, 16, 14, 16}}},
+            {"recover", 42, 56, 10, 16, {{48, 3, 18, 18, 0, 13}}},
+            {"rebuild", 56, 70, 7, 13, {{12, 20, 18, 12, 22, 16}}},
+            {"contrast", 70, 84, 8, 14, {{20, 14, 22, 18, 12, 14}}},
+            {"climax", 84, 98, 7, 12, {{8, 24, 16, 12, 28, 12}}},
+            {"resolve", 98, 112, 10, 16, {{38, 5, 20, 20, 2, 15}}}
         }};
 
         // Creator profiles influence the actual gameplay rhythm, not just the
@@ -658,15 +665,15 @@ namespace featured_coach {
         if (g_manualStyleIndex == 8 || g_manualStyleIndex == 10) {
             // Boss Fight: opening tell, first attack, recovery, rising waves,
             // second recovery, faster pressure, climax, then a clear exit.
-            sectionWeights = {{
-                {{48, 4, 18, 18, 0, 12}},
-                {{18, 24, 14, 10, 20, 14}},
-                {{52, 3, 18, 17, 0, 10}},
-                {{12, 22, 16, 12, 24, 14}},
-                {{46, 4, 18, 18, 0, 14}},
-                {{10, 20, 18, 12, 26, 14}},
-                {{5, 28, 15, 10, 30, 12}},
-                {{55, 3, 18, 16, 0, 8}}
+            sections = {{{
+                {"introduce", 0, 14, 10, 16, {{48, 4, 18, 18, 0, 12}}},
+                {"escalate", 14, 28, 8, 14, {{18, 24, 14, 10, 20, 14}}},
+                {"recover", 28, 42, 10, 16, {{52, 3, 18, 17, 0, 10}}},
+                {"rebuild", 42, 56, 7, 13, {{12, 22, 16, 12, 24, 14}}},
+                {"recover", 56, 70, 10, 16, {{46, 4, 18, 18, 0, 14}}},
+                {"contrast", 70, 84, 8, 14, {{10, 20, 18, 12, 26, 14}}},
+                {"climax", 84, 98, 7, 12, {{5, 28, 15, 10, 30, 12}}},
+                {"resolve", 98, 112, 10, 16, {{55, 3, 18, 16, 0, 8}}}
             }};
         } else if (g_manualStyleIndex == 1 || g_manualStyleIndex == 6 || g_manualStyleIndex == 9 || g_manualStyleIndex == 14) {
             // Dark/Hell: deliberate tension, compact pressure bursts, pauses.
@@ -691,7 +698,7 @@ namespace featured_coach {
         } else if (g_manualStyleIndex == 5 || g_manualStyleIndex == 2 || g_manualStyleIndex == 12 || g_manualStyleIndex == 13) {
             // Tech/Glow: more frequent changes of feature type and momentum.
             for (size_t section = 1; section < 7; ++section) {
-                sectionWeights[section][1] += 5;
+                sections[section].featureWeights[1] += 5;
                 sectionWeights[section][2] += 3;
                 sectionWeights[section][4] += 4;
                 sectionWeights[section][0] = std::max(4, sectionWeights[section][0] - 8);
@@ -700,13 +707,13 @@ namespace featured_coach {
 
         int cursor = 10;
         while (cursor < length - 12) {
-            int section = std::clamp(cursor * 8 / length, 0, 7);
+            int section = 0;\n            while (section < 7 && cursor >= sections[static_cast<size_t>(section)].endBlock) ++section;
             std::discrete_distribution<int> chooseFeature(
-                sectionWeights[static_cast<size_t>(section)].begin(),
-                sectionWeights[static_cast<size_t>(section)].end()
+                sections[static_cast<size_t>(section)].featureWeights.begin(),
+                sections[static_cast<size_t>(section)].featureWeights.end()
             );
             int type = chooseFeature(rng);
-            int spacing = segmentLength(rng);
+            int spacing = segmentLength(rng);\n            auto const& brief = sections[static_cast<size_t>(section)];\n            spacing = std::clamp(spacing, brief.minSpacing, brief.maxSpacing);
             // Busy sections receive slightly more breathing room after a
             // double hazard; recovery sections intentionally spread features.
             if (section == 0 || section == 3 || section == 7) spacing += 2;
