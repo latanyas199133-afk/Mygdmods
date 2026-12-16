@@ -176,3 +176,9 @@ Section rebuilding evaluates empty sections too, allowing the reviewer to consid
 
 
 Whole-section rebuilding now focuses on the six middle gameplay sections. It can select an empty middle section for added coverage while preserving the deliberately quieter opening and ending sections.
+
+
+### v0.44.0
+- Connected empty-middle-section selection to the final whole-section rebuild pass, not just the earlier structure-height pass.
+- Whole-section rebuilding can now actually propose fresh hazards and raised structures for an empty middle gameplay section while leaving the opening and ending breathing rooms alone.
+- The complete level must still pass structural checks and score better before the replacement is kept. This remains heuristic review, not physics simulation.
