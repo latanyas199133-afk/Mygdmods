@@ -1418,34 +1418,52 @@ namespace featured_coach {
             }
         };
 
-        // A one- or two-node component is bridged only when it is flanked by larger
-        // components, both gaps are exactly three columns, both height changes
-        // are modest, and neither gap contains a spike. Other disconnected
-        // groups are preserved rather than aggressively joined.
-        for (size_t index = 1; index + 1 < components.size(); ++index) {
-            const auto& left = components[index - 1];
-            const auto& middle = components[index];
-            const auto& right = components[index + 1];
-            if (middle.nodeCount < 1 || middle.nodeCount > 2 ||
-                left.nodeCount < 2 || right.nodeCount < 2) continue;
+        // A chain of one- or two-node components can be bridged only when it
+        // is bounded by larger components and every adjacent gap is exactly
+        // three columns, with modest height changes and no spikes. This repairs
+        // a short sequence of isolated stepping stones without joining arbitrary
+        // distant route groups.
+        for (size_t leftIndex = 0; leftIndex + 2 < components.size(); ++leftIndex) {
+            const auto& left = components[leftIndex];
+            if (left.nodeCount < 2) continue;
 
-            const int leftGap = middle.firstColumn - left.lastColumn - 1;
-            const int rightGap = right.firstColumn - middle.lastColumn - 1;
-            if (leftGap != 3 || rightGap != 3) continue;
-            if (std::abs(left.lastHeight - middle.firstHeight) > 60.f ||
-                std::abs(middle.lastHeight - right.firstHeight) > 60.f) continue;
-
-            bool blocked = false;
-            for (int column = left.lastColumn + 1; column < middle.firstColumn; ++column) {
-                if (hazardColumns.count(column)) blocked = true;
+            size_t rightIndex = leftIndex + 1;
+            while (rightIndex < components.size() && components[rightIndex].nodeCount <= 2) {
+                ++rightIndex;
             }
-            for (int column = middle.lastColumn + 1; column < right.firstColumn; ++column) {
-                if (hazardColumns.count(column)) blocked = true;
-            }
-            if (blocked) continue;
+            if (rightIndex >= components.size()) continue;
+            const auto& right = components[rightIndex];
+            if (right.nodeCount < 2 || rightIndex == leftIndex + 1) continue;
 
-            bridgeRouteGap(left.lastColumn, left.lastHeight, middle.firstColumn, middle.firstHeight);
-            bridgeRouteGap(middle.lastColumn, middle.lastHeight, right.firstColumn, right.firstHeight);
+            bool safeChain = true;
+            for (size_t segment = leftIndex; segment < rightIndex; ++segment) {
+                const auto& from = components[segment];
+                const auto& to = components[segment + 1];
+                if (to.nodeCount < 1 || to.nodeCount > 2 && segment + 1 != rightIndex) {
+                    safeChain = false;
+                    break;
+                }
+                const int gap = to.firstColumn - from.lastColumn - 1;
+                if (gap != 3 || std::abs(from.lastHeight - to.firstHeight) > 60.f) {
+                    safeChain = false;
+                    break;
+                }
+                for (int column = from.lastColumn + 1; column < to.firstColumn; ++column) {
+                    if (hazardColumns.count(column)) {
+                        safeChain = false;
+                        break;
+                    }
+                }
+                if (!safeChain) break;
+            }
+
+            if (!safeChain) continue;
+            for (size_t segment = leftIndex; segment < rightIndex; ++segment) {
+                const auto& from = components[segment];
+                const auto& to = components[segment + 1];
+                bridgeRouteGap(from.lastColumn, from.lastHeight, to.firstColumn, to.firstHeight);
+            }
+            leftIndex = rightIndex - 1;
         }
         return plan;
     }
