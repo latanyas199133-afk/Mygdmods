@@ -182,3 +182,8 @@ Whole-section rebuilding now focuses on the six middle gameplay sections. It can
 - Connected empty-middle-section selection to the final whole-section rebuild pass, not just the earlier structure-height pass.
 - Whole-section rebuilding can now actually propose fresh hazards and raised structures for an empty middle gameplay section while leaving the opening and ending breathing rooms alone.
 - The complete level must still pass structural checks and score better before the replacement is kept. This remains heuristic review, not physics simulation.
+
+
+### v0.45.0
+- Fixed the combined Nature + Underwater creator profile so Auto Build receives Nature-style cloud accents as well as its breathing-room gameplay pacing.
+- The standalone Nature profile keeps the same behavior; no new or unverified object IDs were introduced.
