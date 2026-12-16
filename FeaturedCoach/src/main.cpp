@@ -706,17 +706,30 @@ namespace featured_coach {
             }
         }
 
-        int cursor = 10;
+        int cursor = 4;
         while (cursor < length - 12) {
-            int section = 0;
-            while (section < 7 && cursor >= sections[static_cast<size_t>(section)].endBlock) ++section;
+            int section = -1;
+            for (int index = 0; index < static_cast<int>(sections.size()); ++index) {
+                auto const& candidate = sections[static_cast<size_t>(index)];
+                if (cursor >= candidate.firstBlock && cursor < candidate.endBlock) {
+                    section = index;
+                    break;
+                }
+            }
+            if (section < 0) break;
+            auto const& brief = sections[static_cast<size_t>(section)];
+            // Keep each authored feature inside its section. The widest current
+            // feature occupies five columns (mixed hazard + raised platform), so
+            // leave a short, clear ground-only transition when less room remains.
+            if (brief.endBlock - cursor < 5) {
+                cursor = brief.endBlock;
+                continue;
+            }
             std::discrete_distribution<int> chooseFeature(
-                sections[static_cast<size_t>(section)].featureWeights.begin(),
-                sections[static_cast<size_t>(section)].featureWeights.end()
+                brief.featureWeights.begin(), brief.featureWeights.end()
             );
             int type = chooseFeature(rng);
             int spacing = segmentLength(rng);
-            auto const& brief = sections[static_cast<size_t>(section)];
             spacing = std::clamp(spacing, brief.minSpacing, brief.maxSpacing);
             // Busy sections receive slightly more breathing room after a
             // double hazard; recovery sections intentionally spread features.
