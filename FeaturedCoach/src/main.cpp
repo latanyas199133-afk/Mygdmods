@@ -1365,7 +1365,7 @@ namespace featured_coach {
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
         constexpr int levelLength = 112;
-        int section = weakestRefinableSection(best, hazardGroups);
+        int section = weakestRefinableSection(best, hazardGroups, true);
         if (section < 0) return best;
 
         float bestScore = scoreAutoBuildPlan(best);
