@@ -173,3 +173,6 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 
 
 Section rebuilding evaluates empty sections too, allowing the reviewer to consider missing gameplay coverage instead of only revisiting sections that already contain hazards.
+
+
+Whole-section rebuilding now focuses on the six middle gameplay sections. It can select an empty middle section for added coverage while preserving the deliberately quieter opening and ending sections.
