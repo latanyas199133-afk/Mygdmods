@@ -1292,6 +1292,70 @@ namespace featured_coach {
             middle.endBlock = platformEnd;
             redesigned.insert(middleIndex);
         }
+
+        // Route-continuity review: inspect the final raised-block footprints
+        // of adjacent phrases. If two nearby platforms are separated by only
+        // one or two empty columns, have compatible heights, and the gap has
+        // no spike, add a short interpolated connector. This is a geometric
+        // continuity heuristic, not a claim of physics or jump simulation.
+        std::set<int> hazardColumns;
+        for (auto const& item : plan) {
+            if (item.objectID != 8) continue;
+            hazardColumns.insert(static_cast<int>(std::round((item.position.x - startX) / grid)));
+        }
+        for (size_t index = 1; index < ordered.size(); ++index) {
+            auto const& previous = revisedPhrases[ordered[index - 1]];
+            auto const& next = revisedPhrases[ordered[index]];
+            if (previous.sectionIndex != next.sectionIndex) continue;
+
+            int previousLast = std::numeric_limits<int>::min();
+            int nextFirst = std::numeric_limits<int>::max();
+            float previousHeight = 15.f;
+            float nextHeight = 15.f;
+            bool hasPreviousPlatform = false;
+            bool hasNextPlatform = false;
+            for (auto const& item : plan) {
+                if (item.objectID != 1 || item.position.y <= 15.5f) continue;
+                const int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                if (block >= previous.startBlock && block < previous.endBlock &&
+                    block > previousLast) {
+                    previousLast = block;
+                    previousHeight = item.position.y;
+                    hasPreviousPlatform = true;
+                }
+                if (block >= next.startBlock && block < next.endBlock &&
+                    block < nextFirst) {
+                    nextFirst = block;
+                    nextHeight = item.position.y;
+                    hasNextPlatform = true;
+                }
+            }
+            if (!hasPreviousPlatform || !hasNextPlatform || nextFirst <= previousLast) continue;
+            const int gap = nextFirst - previousLast - 1;
+            if (gap < 1 || gap > 2 || std::abs(previousHeight - nextHeight) > 60.f) continue;
+
+            bool blocked = false;
+            for (int column = previousLast + 1; column < nextFirst; ++column) {
+                if (hazardColumns.count(column)) {
+                    blocked = true;
+                    break;
+                }
+            }
+            if (blocked) continue;
+
+            for (int offset = 1; offset <= gap; ++offset) {
+                const float progress = static_cast<float>(offset) /
+                    static_cast<float>(gap + 1);
+                const float interpolated = previousHeight +
+                    (nextHeight - previousHeight) * progress;
+                const int height = std::clamp(
+                    static_cast<int>(std::round((interpolated - 15.f) / grid)),
+                    2, 4
+                );
+                plan.push_back({1, {startX + static_cast<float>(previousLast + offset) * grid,
+                    15.f + grid * static_cast<float>(height)}});
+            }
+        }
         return plan;
     }
 
