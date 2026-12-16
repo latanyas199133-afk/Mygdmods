@@ -593,9 +593,24 @@ namespace featured_coach {
         CCPoint position;
     };
 
-    // First procedural builder pass: create a clean, playable-looking starter
-    // lane using only standard blocks and widely spaced single-spike hazards.
-    // This is a deterministic template, not an AI judge or physics simulator.
+    // A gameplay phrase is the designer's unit of composition and revision.
+    // Its column range lets later reviews reason about the complete phrase
+    // rather than treating every placed object as an unrelated decision.
+    struct GameplayPhrase {
+        int featureType = -1;
+        int sectionIndex = -1;
+        int startBlock = 0;
+        int endBlock = 0; // exclusive
+        int spacingAfter = 0;
+    };
+
+    struct BuildComposition {
+        std::vector<BuildObject> objects;
+        std::vector<GameplayPhrase> phrases;
+    };
+
+    // The designer builds one section-directed composition from gameplay
+    // phrases. Structural checks remain separate from actual physics testing.
     bool editorIsEmptyForAutoBuild(LevelEditorLayer* layer) {
         auto objects = layer ? layer->getAllObjects() : nullptr;
         if (!objects) return false;
@@ -609,11 +624,11 @@ namespace featured_coach {
         return true;
     }
 
-    // Build several candidate layouts, score their hazard pacing and section
-    // coverage, and keep the strongest candidate. This is a small heuristic
-    // self-review pass, not machine learning or a substitute for playtesting.
-    std::vector<BuildObject> composeLevelDesign(std::mt19937& rng) {
-        std::vector<BuildObject> plan;
+    // Compose one level in a forward pass and retain explicit phrase records
+    // so later review can revise coherent gameplay units.
+    BuildComposition composeLevelDesign(std::mt19937& rng) {
+        BuildComposition composition;
+        auto& plan = composition.objects;
         constexpr int length = 112;
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
@@ -782,6 +797,8 @@ namespace featured_coach {
             if (section == 0 || section == 3 || section == 7) spacing += 2;
             if (section == 6) spacing = std::max(7, spacing - 1);
             float x = startX + static_cast<float>(cursor) * grid;
+            const int phraseStartBlock = cursor;
+            const size_t phraseObjectStart = plan.size();
             if (type == 0 || type == 1) {
                 plan.push_back({8, {x, groundY + grid}});
                 if (type == 1 && cursor + 1 < length - 5) {
@@ -844,6 +861,19 @@ namespace featured_coach {
                     groundY + grid * static_cast<float>(height)}});
                 spacing = std::max(spacing, offset + 6);
             }
+            // Record the full footprint of this selected phrase. The range is
+            // derived from its actual objects, not guessed from its feature ID.
+            int phraseEndBlock = phraseStartBlock + 1;
+            for (size_t objectIndex = phraseObjectStart; objectIndex < plan.size(); ++objectIndex) {
+                int objectBlock = static_cast<int>(std::round(
+                    (plan[objectIndex].position.x - startX) / grid
+                ));
+                phraseEndBlock = std::max(phraseEndBlock, objectBlock + 1);
+            }
+            composition.phrases.push_back({
+                type, section, phraseStartBlock, phraseEndBlock, spacing
+            });
+
             // Advance only to this section's boundary; never skip the next brief.
             cursor = std::min(cursor + spacing, brief.endBlock);
         }
@@ -860,7 +890,7 @@ namespace featured_coach {
                 plan.push_back({1, {x + grid, groundY + grid * 3.f}});
             }
         }
-        return plan;
+        return composition;
     }
 
     // Structural sanity checks run before heuristic scoring. These checks
@@ -929,7 +959,10 @@ namespace featured_coach {
 
     // Review the composed plan and revise only objectively unsafe structural
     // conflicts. This is a bounded repair pass, not a gameplay physics test.
-    std::vector<BuildObject> reviseAutoBuildPlan(std::vector<BuildObject> plan) {
+    std::vector<BuildObject> reviseAutoBuildPlan(
+        std::vector<BuildObject> plan,
+        std::vector<GameplayPhrase> const& phrases
+    ) {
         constexpr float startX = 150.f;
         constexpr float grid = 30.f;
         for (int pass = 0; pass < 112; ++pass) {
@@ -1001,44 +1034,43 @@ namespace featured_coach {
             }
         }
 
-        // Difficulty-contour review: recovery and resolution should ease off
-        // relative to the section immediately before them. Hazard-column count
-        // is only a lightweight pressure signal; it does not predict jump
-        // difficulty or replace hitbox/physics simulation.
-        auto hazardColumnsInSection = [&](int sectionIndex) {
-            std::vector<int> columns;
-            int first = sectionIndex * 14;
-            int last = first + 14;
-            for (auto const& item : plan) {
-                if (item.objectID != 8) continue;
-                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
-                if (block >= first && block < last) columns.push_back(block);
-            }
-            std::sort(columns.begin(), columns.end());
-            columns.erase(std::unique(columns.begin(), columns.end()), columns.end());
-            return columns;
+        // Phrase-level difficulty-contour review: recovery and resolution
+        // should contain fewer hazard-bearing design phrases than the preceding
+        // section. A selected phrase is revised as a unit, not by deleting an
+        // arbitrary spike. This remains a structural pressure proxy, not physics.
+        auto hazardBearingPhrase = [](GameplayPhrase const& phrase) {
+            return phrase.featureType == 0 || phrase.featureType == 1 ||
+                phrase.featureType == 4 || phrase.featureType == 5;
         };
         for (int recoverySection : {3, 7}) {
-            auto preceding = hazardColumnsInSection(recoverySection - 1);
-            auto recovery = hazardColumnsInSection(recoverySection);
-            const size_t targetCount = preceding.empty() ? 0 : preceding.size() - 1;
-            for (size_t pass = 0; recovery.size() > targetCount && pass < 14; ++pass) {
-                size_t selected = recovery.size() / 2;
-                int tightestGap = std::numeric_limits<int>::max();
-                for (size_t i = 1; i + 1 < recovery.size(); ++i) {
-                    int gap = std::min(recovery[i] - recovery[i - 1],
-                        recovery[i + 1] - recovery[i]);
-                    if (gap < tightestGap) {
-                        tightestGap = gap;
-                        selected = i;
+            const int precedingSection = recoverySection - 1;
+            std::vector<GameplayPhrase const*> precedingPhrases;
+            std::vector<GameplayPhrase const*> recoveryPhrases;
+            for (auto const& phrase : phrases) {
+                if (!hazardBearingPhrase(phrase)) continue;
+                if (phrase.sectionIndex == precedingSection) precedingPhrases.push_back(&phrase);
+                if (phrase.sectionIndex == recoverySection) recoveryPhrases.push_back(&phrase);
+            }
+            const size_t targetCount = precedingPhrases.empty() ? 0 : precedingPhrases.size() - 1;
+            while (recoveryPhrases.size() > targetCount) {
+                // Prefer removing the most compact phrase footprint; this
+                // preserves more breathing room and avoids arbitrary object cuts.
+                auto selected = std::min_element(
+                    recoveryPhrases.begin(), recoveryPhrases.end(),
+                    [](GameplayPhrase const* a, GameplayPhrase const* b) {
+                        return (a->endBlock - a->startBlock) < (b->endBlock - b->startBlock);
                     }
-                }
-                int removeColumn = recovery[selected];
+                );
+                if (selected == recoveryPhrases.end()) break;
+                const int firstBlock = (*selected)->startBlock;
+                const int lastBlock = (*selected)->endBlock;
                 plan.erase(std::remove_if(plan.begin(), plan.end(), [&](BuildObject const& item) {
+                    if (item.objectID != 8 && item.position.y <= 15.5f) return false;
                     int block = static_cast<int>(std::round((item.position.x - startX) / grid));
-                    return item.objectID == 8 && block == removeColumn;
+                    return block >= firstBlock && block < lastBlock &&
+                        (item.objectID == 8 || item.position.y > 15.5f);
                 }), plan.end());
-                recovery = hazardColumnsInSection(recoverySection);
+                recoveryPhrases.erase(selected);
             }
         }
         return plan;
@@ -1051,9 +1083,9 @@ namespace featured_coach {
     std::vector<BuildObject> makeAutoBuildPlan() {
         std::random_device source;
         std::mt19937 rng(source());
-        auto design = composeLevelDesign(rng);
-        design = repairAutoBuildPlan(design);
-        design = reviseAutoBuildPlan(std::move(design));
+        auto composition = composeLevelDesign(rng);
+        auto design = repairAutoBuildPlan(composition.objects);
+        design = reviseAutoBuildPlan(std::move(design), composition.phrases);
 
         if (!isAutoBuildPlanStructurallyValid(design)) {
             // Fail safely with a simple continuous floor rather than placing
