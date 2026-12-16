@@ -1418,7 +1418,7 @@ namespace featured_coach {
             }
         };
 
-        // A single-node component is bridged only when it is flanked by larger
+        // A one- or two-node component is bridged only when it is flanked by larger
         // components, both gaps are exactly three columns, both height changes
         // are modest, and neither gap contains a spike. Other disconnected
         // groups are preserved rather than aggressively joined.
@@ -1426,7 +1426,8 @@ namespace featured_coach {
             const auto& left = components[index - 1];
             const auto& middle = components[index];
             const auto& right = components[index + 1];
-            if (middle.nodeCount != 1 || left.nodeCount < 2 || right.nodeCount < 2) continue;
+            if (middle.nodeCount < 1 || middle.nodeCount > 2 ||
+                left.nodeCount < 2 || right.nodeCount < 2) continue;
 
             const int leftGap = middle.firstColumn - left.lastColumn - 1;
             const int rightGap = right.firstColumn - middle.lastColumn - 1;
