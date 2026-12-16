@@ -1173,6 +1173,76 @@ namespace featured_coach {
                 recoveryPhrases.erase(selected);
             }
         }
+        // Second-pass phrase review: inspect the completed sequence rather
+        // than relying only on the forward-pass feature weights. If three
+        // neighboring phrases in one section repeat the same broad gameplay
+        // family, redesign the middle phrase as traversal to create contrast.
+        auto hazardFamily = [](int type) {
+            return type == 0 || type == 1 || type == 4 || type == 5;
+        };
+        std::vector<size_t> ordered;
+        ordered.reserve(revisedPhrases.size());
+        for (size_t index = 0; index < revisedPhrases.size(); ++index) {
+            ordered.push_back(index);
+        }
+        std::stable_sort(ordered.begin(), ordered.end(), [&](size_t a, size_t b) {
+            if (revisedPhrases[a].sectionIndex != revisedPhrases[b].sectionIndex)
+                return revisedPhrases[a].sectionIndex < revisedPhrases[b].sectionIndex;
+            return revisedPhrases[a].startBlock < revisedPhrases[b].startBlock;
+        });
+        std::set<size_t> redesigned;
+        for (size_t index = 1; index + 1 < ordered.size(); ++index) {
+            const size_t previousIndex = ordered[index - 1];
+            const size_t middleIndex = ordered[index];
+            const size_t nextIndex = ordered[index + 1];
+            auto const& previous = revisedPhrases[previousIndex];
+            auto& middle = revisedPhrases[middleIndex];
+            auto const& next = revisedPhrases[nextIndex];
+            if (previous.sectionIndex != middle.sectionIndex ||
+                next.sectionIndex != middle.sectionIndex ||
+                previous.sectionIntent == "recover" ||
+                previous.sectionIntent == "resolve" ||
+                middle.sectionIntent == "recover" ||
+                middle.sectionIntent == "resolve" ||
+                next.sectionIntent == "recover" ||
+                next.sectionIntent == "resolve") continue;
+            const bool repeatedHazardFamily =
+                hazardFamily(previous.featureType) &&
+                hazardFamily(middle.featureType) &&
+                hazardFamily(next.featureType);
+            const bool repeatedTraversalFamily =
+                !hazardFamily(previous.featureType) &&
+                !hazardFamily(middle.featureType) &&
+                !hazardFamily(next.featureType);
+            if ((!repeatedHazardFamily && !repeatedTraversalFamily) ||
+                redesigned.count(middleIndex)) continue;
+
+            const int firstBlock = middle.startBlock;
+            const int lastBlock = middle.endBlock;
+            const int sectionEnd = (middle.sectionIndex + 1) * 14;
+            const int platformEnd = std::min(lastBlock, sectionEnd);
+            const int availableColumns = std::max(0, platformEnd - firstBlock - 1);
+            if (availableColumns < 1) continue;
+
+            plan.erase(std::remove_if(plan.begin(), plan.end(), [&](BuildObject const& item) {
+                const int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                if (block < firstBlock || block >= lastBlock) return false;
+                return item.objectID == 8 || (item.objectID == 1 && item.position.y > 15.5f);
+            }), plan.end());
+
+            const int pattern = (firstBlock + middle.sectionIndex) % 3;
+            for (int offset = 0; offset < availableColumns; ++offset) {
+                int height = 2;
+                if (pattern == 0) height = 2 + offset;
+                else if (pattern == 1) height = 2 + (availableColumns - 1 - offset);
+                else height = 2 + ((firstBlock + offset) % 2);
+                plan.push_back({1, {startX + static_cast<float>(firstBlock + 1 + offset) * grid,
+                    15.f + grid * static_cast<float>(height)}});
+            }
+            middle.featureType = 3;
+            middle.endBlock = platformEnd;
+            redesigned.insert(middleIndex);
+        }
         return plan;
     }
 
