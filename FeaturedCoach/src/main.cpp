@@ -1028,6 +1028,27 @@ namespace featured_coach {
             else if (gap < 6) score -= static_cast<float>(6 - gap) * 7.f;
             else score -= 1.f;
         }
+        // Reward varied recovery intervals instead of allowing every hazard
+        // group to fall into the same repeated rhythm. These are broad spacing
+        // bands, not jump-distance or physics guarantees.
+        std::set<int> pacingGapBands;
+        std::map<int, int> exactPacingGaps;
+        for (size_t i = 1; i < hazardGroupStarts.size(); ++i) {
+            int gap = hazardGroupStarts[i] - hazardGroupStarts[i - 1];
+            ++exactPacingGaps[gap];
+            if (gap <= 5) pacingGapBands.insert(0);       // Tight
+            else if (gap <= 10) pacingGapBands.insert(1); // Medium
+            else if (gap <= 16) pacingGapBands.insert(2);// Open
+            else pacingGapBands.insert(3);               // Extended
+        }
+        score += static_cast<float>(std::min<size_t>(pacingGapBands.size(), 3)) * 2.f;
+        if (exactPacingGaps.size() == 1 && hazardGroupStarts.size() >= 4) {
+            score -= 3.f;
+        } else {
+            for (auto const& [gap, count] : exactPacingGaps) {
+                if (count >= 3) score -= static_cast<float>(count - 2) * 0.75f;
+            }
+        }
         // Estimate recovery space from the previous group's full width.
         // Wider bursts generally need more runway before the next jump demand.
         // This is a pacing heuristic only; it does not simulate player physics.
