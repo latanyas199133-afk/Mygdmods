@@ -707,6 +707,16 @@ namespace featured_coach {
         }
 
         int cursor = 4;
+        // Track recent gameplay families so adjacent features form a phrase
+        // instead of behaving like unrelated weighted rolls.
+        int previousFeature = -1;
+        int previousPreviousFeature = -1;
+        auto isHazardFeature = [](int featureType) {
+            return featureType == 0 || featureType == 1 || featureType == 4;
+        };
+        auto isTraversalFeature = [](int featureType) {
+            return featureType == 2 || featureType == 3;
+        };
         while (cursor < length - 12) {
             int section = -1;
             for (int index = 0; index < static_cast<int>(sections.size()); ++index) {
@@ -725,10 +735,46 @@ namespace featured_coach {
                 cursor = brief.endBlock;
                 continue;
             }
+            auto adaptiveWeights = brief.featureWeights;
+            if (previousFeature >= 0) {
+                // Strongly discourage an immediate exact repeat, while keeping
+                // every feature available when the section brief requires it.
+                adaptiveWeights[static_cast<size_t>(previousFeature)] =
+                    std::max(1, adaptiveWeights[static_cast<size_t>(previousFeature)] / 5);
+
+                // After a hazard, favor a traversal feature; after traversal,
+                // favor a hazard. Mixed features remain a bridge between them.
+                if (isHazardFeature(previousFeature)) {
+                    adaptiveWeights[2] += 10;
+                    adaptiveWeights[3] += 8;
+                    adaptiveWeights[5] += 4;
+                } else if (isTraversalFeature(previousFeature)) {
+                    adaptiveWeights[0] += 7;
+                    adaptiveWeights[1] += 5;
+                    adaptiveWeights[4] += 5;
+                    adaptiveWeights[5] += 3;
+                }
+
+                // Avoid three consecutive features from the same broad family.
+                if (previousPreviousFeature >= 0 &&
+                    ((isHazardFeature(previousFeature) && isHazardFeature(previousPreviousFeature)) ||
+                     (isTraversalFeature(previousFeature) && isTraversalFeature(previousPreviousFeature)))) {
+                    for (int candidate = 0; candidate < static_cast<int>(adaptiveWeights.size()); ++candidate) {
+                        bool sameFamily = isHazardFeature(candidate) == isHazardFeature(previousFeature) &&
+                            isTraversalFeature(candidate) == isTraversalFeature(previousFeature);
+                        if (sameFamily) {
+                            adaptiveWeights[static_cast<size_t>(candidate)] =
+                                std::max(1, adaptiveWeights[static_cast<size_t>(candidate)] / 3);
+                        }
+                    }
+                }
+            }
             std::discrete_distribution<int> chooseFeature(
-                brief.featureWeights.begin(), brief.featureWeights.end()
+                adaptiveWeights.begin(), adaptiveWeights.end()
             );
             int type = chooseFeature(rng);
+            previousPreviousFeature = previousFeature;
+            previousFeature = type;
             int spacing = segmentLength(rng);
             spacing = std::clamp(spacing, brief.minSpacing, brief.maxSpacing);
             // Busy sections receive slightly more breathing room after a
