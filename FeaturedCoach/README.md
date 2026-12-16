@@ -60,11 +60,15 @@ The current autonomous design and review process includes:
 - Post-composition phrase-sequence review that can redesign neighboring phrases to improve contrast and pacing.
 - Recovery and resolution review that revises hazard-heavy phrases rather than simply deleting their space.
 - Geometry-aware review of raised-platform contours and short gaps between adjacent phrases.
+- A whole-level progression pass compares hazard-bearing phrase counts across adjacent sections and redesigns the smallest excess phrases as traversal features when a non-climax section jumps too sharply. Deliberate climax, recovery, and resolution sections are preserved. This is a phrase-count pacing heuristic, not a difficulty or physics measurement.
 - A lightweight platform-route graph review that scans elevated platform columns in spatial order, including across empty or non-platform phrases and section boundaries. Spike-occupied platform columns are excluded as unsafe route nodes. It can also bridge a lone platform component between two larger groups when both gaps are exactly three columns, height changes are modest, and neither gap contains a spike. These are geometric heuristics, not physics checks.
 - Protected style landmarks added after phrase revision so that phrase redesign does not erase them.
 - Structural validation before the build is accepted. If validation fails, the fallback is a simple continuous floor lane, not a finished designed level.
 
 The current object vocabulary is deliberately limited to standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. The route checks inspect object geometry; they do not simulate Geometry Dash physics, player hitboxes, jump arcs, collision timing, or actual playability. A geometrically connected route is not proof that every jump is possible. Review the result and playtest it in Geometry Dash. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
+### v0.64.24
+- Added whole-level difficulty-progression review. Non-climax sections that jump more than two hazard-bearing phrases above the preceding section have their smallest excess phrases redesigned as traversal features; intentional climax, recovery, and resolution beats are left intact. This is a structural pacing heuristic, not gameplay simulation.
+
 ### v0.64.23
 - Extended route-component repair to evaluate a chain of short one- or two-platform-node components between two larger groups. Every gap in the chain must be exactly three columns, have a modest height difference, and contain no spike; otherwise the entire chain is left untouched.
 
