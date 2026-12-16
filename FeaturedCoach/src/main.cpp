@@ -930,15 +930,17 @@ namespace featured_coach {
             else if (gap < 6) score -= static_cast<float>(6 - gap) * 7.f;
             else score -= 1.f;
         }
-        // Estimate recovery space using the end of the previous obstacle
-        // group, not just the distance between group starts. This catches a
-        // double-spike followed too closely by another jump demand. It is a
-        // conservative pacing heuristic, not a simulated jump trajectory.
+        // Estimate recovery space from the previous group's full width.
+        // Wider bursts generally need more runway before the next jump demand.
+        // This is a pacing heuristic only; it does not simulate player physics.
         for (size_t i = 1; i < hazardGroupStarts.size(); ++i) {
             int clearBlocks = hazardGroupStarts[i] - hazardGroupEnds[i - 1] - 1;
-            if (clearBlocks < 3) {
-                score -= static_cast<float>(3 - clearBlocks) * 6.f;
-            } else if (clearBlocks >= 4 && clearBlocks <= 9) {
+            int previousGroupWidth = hazardGroupEnds[i - 1] - hazardGroupStarts[i - 1] + 1;
+            int minimumClearBlocks = 2 + std::clamp(previousGroupWidth, 1, 3);
+            if (clearBlocks < minimumClearBlocks) {
+                score -= static_cast<float>(minimumClearBlocks - clearBlocks) * 7.f;
+            } else if (clearBlocks >= minimumClearBlocks + 1 &&
+                       clearBlocks <= minimumClearBlocks + 6) {
                 score += 2.5f;
             }
         }
