@@ -1231,6 +1231,67 @@ namespace featured_coach {
             middle.endBlock = platformEnd;
             redesigned.insert(middleIndex);
         }
+
+        // Geometry-aware contour review: compare the actual raised-block
+        // heights in three neighboring phrases. When the outer phrases form
+        // a pronounced vertical mismatch, reshape the middle traversal phrase
+        // into a ramp that bridges their measured heights.
+        auto phrasePeakHeight = [&](GameplayPhrase const& phrase) {
+            float peak = 15.f;
+            bool found = false;
+            for (auto const& item : plan) {
+                if (item.objectID != 1 || item.position.y <= 15.5f) continue;
+                const int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                if (block < phrase.startBlock || block >= phrase.endBlock) continue;
+                peak = std::max(peak, item.position.y);
+                found = true;
+            }
+            return found ? peak : -1.f;
+        };
+        for (size_t index = 1; index + 1 < ordered.size(); ++index) {
+            const size_t previousIndex = ordered[index - 1];
+            const size_t middleIndex = ordered[index];
+            const size_t nextIndex = ordered[index + 1];
+            auto const& previous = revisedPhrases[previousIndex];
+            auto& middle = revisedPhrases[middleIndex];
+            auto const& next = revisedPhrases[nextIndex];
+            if (previous.sectionIndex != middle.sectionIndex ||
+                next.sectionIndex != middle.sectionIndex ||
+                redesigned.count(middleIndex)) continue;
+
+            const float previousPeak = phrasePeakHeight(previous);
+            const float nextPeak = phrasePeakHeight(next);
+            if (previousPeak < 0.f || nextPeak < 0.f ||
+                std::abs(previousPeak - nextPeak) < 60.f) continue;
+
+            const int firstBlock = middle.startBlock;
+            const int lastBlock = middle.endBlock;
+            const int platformEnd = std::min(lastBlock, (middle.sectionIndex + 1) * 14);
+            const int availableColumns = std::max(0, platformEnd - firstBlock - 1);
+            if (availableColumns < 2) continue;
+
+            plan.erase(std::remove_if(plan.begin(), plan.end(), [&](BuildObject const& item) {
+                const int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                return block >= firstBlock && block < lastBlock &&
+                    (item.objectID == 8 || (item.objectID == 1 && item.position.y > 15.5f));
+            }), plan.end());
+
+            const float startHeight = (previousPeak - 15.f) / grid;
+            const float endHeight = (nextPeak - 15.f) / grid;
+            for (int offset = 0; offset < availableColumns; ++offset) {
+                const float progress = static_cast<float>(offset) /
+                    static_cast<float>(availableColumns - 1);
+                const int height = std::clamp(
+                    static_cast<int>(std::round(startHeight + (endHeight - startHeight) * progress)),
+                    2, 4
+                );
+                plan.push_back({1, {startX + static_cast<float>(firstBlock + 1 + offset) * grid,
+                    15.f + grid * static_cast<float>(height)}});
+            }
+            middle.featureType = 3;
+            middle.endBlock = platformEnd;
+            redesigned.insert(middleIndex);
+        }
         return plan;
     }
 
