@@ -1000,13 +1000,17 @@ namespace featured_coach {
             score -= 2.f;
         }
         std::array<std::vector<int>, 8> sectionFeatureStarts;
+        std::array<int, 8> sectionHazardGroups{};
+        std::array<int, 8> sectionRaisedStructures{};
         for (int block : hazardGroupStarts) {
             int section = std::clamp(block * 8 / 112, 0, 7);
             sectionFeatureStarts[static_cast<size_t>(section)].push_back(block);
+            ++sectionHazardGroups[static_cast<size_t>(section)];
         }
         for (int block : structureStarts) {
             int section = std::clamp(block * 8 / 112, 0, 7);
             sectionFeatureStarts[static_cast<size_t>(section)].push_back(block);
+            ++sectionRaisedStructures[static_cast<size_t>(section)];
         }
         for (size_t section = 0; section < sectionFeatureStarts.size(); ++section) {
             auto& starts = sectionFeatureStarts[section];
@@ -1051,6 +1055,39 @@ namespace featured_coach {
         score += static_cast<float>(std::min(densityBandTransitions, 4)) * 1.25f;
         if (longestDensityBandRun >= 4) {
             score -= static_cast<float>(longestDensityBandRun - 3) * 1.5f;
+        }
+
+        // Review the handoff between obstacle passages and raised structures.
+        // Sections that use both feature families can create more interesting
+        // combinations, while changing the dominant family gives the level
+        // clearer structural chapters instead of one repeated arrangement.
+        std::vector<int> sectionFeatureLeads;
+        sectionFeatureLeads.reserve(sectionFeatureStarts.size());
+        int mixedFeatureSections = 0;
+        for (size_t section = 0; section < sectionFeatureStarts.size(); ++section) {
+            const int hazards = sectionHazardGroups[section];
+            const int structures = sectionRaisedStructures[section];
+            if (hazards > 0 && structures > 0) ++mixedFeatureSections;
+            sectionFeatureLeads.push_back(
+                hazards == structures ? 0 : (hazards > structures ? 1 : 2)
+            );
+        }
+        score += static_cast<float>(std::min(mixedFeatureSections, 4)) * 1.5f;
+        int featureLeadTransitions = 0;
+        int longestFeatureLeadRun = sectionFeatureLeads.empty() ? 0 : 1;
+        int currentFeatureLeadRun = longestFeatureLeadRun;
+        for (size_t index = 1; index < sectionFeatureLeads.size(); ++index) {
+            if (sectionFeatureLeads[index] != sectionFeatureLeads[index - 1]) {
+                ++featureLeadTransitions;
+                currentFeatureLeadRun = 1;
+            } else {
+                ++currentFeatureLeadRun;
+                longestFeatureLeadRun = std::max(longestFeatureLeadRun, currentFeatureLeadRun);
+            }
+        }
+        score += static_cast<float>(std::min(featureLeadTransitions, 4)) * 1.25f;
+        if (longestFeatureLeadRun >= 5) {
+            score -= static_cast<float>(longestFeatureLeadRun - 4) * 1.25f;
         }
 
         int groups = static_cast<int>(hazardGroupStarts.size());
