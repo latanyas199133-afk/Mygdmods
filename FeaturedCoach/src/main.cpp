@@ -665,7 +665,7 @@ namespace featured_coach {
         if (g_manualStyleIndex == 8 || g_manualStyleIndex == 10) {
             // Boss Fight: opening tell, first attack, recovery, rising waves,
             // second recovery, faster pressure, climax, then a clear exit.
-            sections = {{{
+            sections = {{
                 {"introduce", 0, 14, 10, 16, {{48, 4, 18, 18, 0, 12}}},
                 {"escalate", 14, 28, 8, 14, {{18, 24, 14, 10, 20, 14}}},
                 {"recover", 28, 42, 10, 16, {{52, 3, 18, 17, 0, 10}}},
@@ -677,19 +677,20 @@ namespace featured_coach {
             }};
         } else if (g_manualStyleIndex == 1 || g_manualStyleIndex == 6 || g_manualStyleIndex == 9 || g_manualStyleIndex == 14) {
             // Dark/Hell: deliberate tension, compact pressure bursts, pauses.
-            sectionWeights = {{
-                {{50, 3, 18, 18, 0, 11}},
-                {{20, 18, 18, 14, 12, 18}},
-                {{12, 22, 18, 12, 20, 16}},
-                {{48, 3, 18, 18, 0, 13}},
-                {{12, 22, 18, 12, 20, 16}},
-                {{18, 18, 18, 14, 16, 16}},
-                {{7, 26, 16, 10, 27, 14}},
-                {{52, 3, 18, 17, 0, 10}}
+            sections = {{
+                {"introduce", 0, 14, 10, 16, {{50, 3, 18, 18, 0, 11}}},
+                {"escalate", 14, 28, 8, 14, {{20, 18, 18, 14, 12, 18}}},
+                {"vary", 28, 42, 8, 14, {{12, 22, 18, 12, 20, 16}}},
+                {"recover", 42, 56, 10, 16, {{48, 3, 18, 18, 0, 13}}},
+                {"rebuild", 56, 70, 7, 13, {{12, 22, 18, 12, 20, 16}}},
+                {"contrast", 70, 84, 8, 14, {{18, 18, 18, 14, 16, 16}}},
+                {"climax", 84, 98, 7, 12, {{7, 26, 16, 10, 27, 14}}},
+                {"resolve", 98, 112, 10, 16, {{52, 3, 18, 17, 0, 10}}}
             }};
         } else if (g_manualStyleIndex == 4 || g_manualStyleIndex == 7 || g_manualStyleIndex == 11) {
             // Nature/Underwater: more breathing room and fewer dense bursts.
-            for (auto& weights : sectionWeights) {
+            for (auto& section : sections) {
+                auto& weights = section.featureWeights;
                 weights[0] += 10;
                 weights[1] = std::max(2, weights[1] - 3);
                 weights[4] = std::max(0, weights[4] - 5);
@@ -699,15 +700,16 @@ namespace featured_coach {
             // Tech/Glow: more frequent changes of feature type and momentum.
             for (size_t section = 1; section < 7; ++section) {
                 sections[section].featureWeights[1] += 5;
-                sectionWeights[section][2] += 3;
-                sectionWeights[section][4] += 4;
-                sectionWeights[section][0] = std::max(4, sectionWeights[section][0] - 8);
+                sections[section].featureWeights[2] += 3;
+                sections[section].featureWeights[4] += 4;
+                sections[section].featureWeights[0] = std::max(4, sections[section].featureWeights[0] - 8);
             }
         }
 
         int cursor = 10;
         while (cursor < length - 12) {
-            int section = 0;\n            while (section < 7 && cursor >= sections[static_cast<size_t>(section)].endBlock) ++section;
+            int section = 0;
+            while (section < 7 && cursor >= sections[static_cast<size_t>(section)].endBlock) ++section;
             std::discrete_distribution<int> chooseFeature(
                 sections[static_cast<size_t>(section)].featureWeights.begin(),
                 sections[static_cast<size_t>(section)].featureWeights.end()
