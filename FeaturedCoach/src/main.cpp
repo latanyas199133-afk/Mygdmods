@@ -865,19 +865,43 @@ namespace featured_coach {
             if (raisedStructureColumns.count(block)) score -= 8.f;
         }
 
-        // Compare complete feature starts inside each section. Raised blocks
-        // are first grouped into contiguous structures so a four-block platform
-        // counts as one feature rather than four unrelated objects.
+        // Compare complete raised structures, not just the total number of
+        // elevated blocks. Track each structure's width and height silhouette so
+        // repeated identical platforms do not dominate the generated level.
         std::vector<int> structureStarts;
+        std::vector<int> structureWidths;
+        std::vector<int> structureHeightBands;
         for (auto it = raisedStructureColumns.begin(); it != raisedStructureColumns.end();) {
             int first = *it;
             int previous = first;
+            int maxHeightBand = 0;
+            for (auto const& item : plan) {
+                if (item.objectID != 1 || item.position.y <= 15.f) continue;
+                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                if (block == first) {
+                    maxHeightBand = std::max(maxHeightBand,
+                        static_cast<int>(std::round((item.position.y - 15.f) / grid)));
+                }
+            }
             ++it;
             while (it != raisedStructureColumns.end() && *it - previous <= 1) {
                 previous = *it;
                 ++it;
             }
             structureStarts.push_back(first);
+            structureWidths.push_back(previous - first + 1);
+            structureHeightBands.push_back(maxHeightBand);
+        }
+        std::set<int> distinctStructureWidths(structureWidths.begin(), structureWidths.end());
+        std::set<int> distinctStructureSilhouettes;
+        for (size_t i = 0; i < structureWidths.size(); ++i) {
+            distinctStructureSilhouettes.insert(structureWidths[i] * 10 + structureHeightBands[i]);
+        }
+        score += static_cast<float>(std::min<size_t>(distinctStructureWidths.size(), 3)) * 1.5f;
+        score += static_cast<float>(std::min<size_t>(distinctStructureSilhouettes.size(), 4)) * 1.25f;
+        if (structureWidths.size() > 0 &&
+            distinctStructureWidths.size() == 1 && structureWidths.size() >= 3) {
+            score -= 2.f;
         }
         std::array<std::vector<int>, 8> sectionFeatureStarts;
         for (int block : hazardGroupStarts) {
