@@ -1000,6 +1000,47 @@ namespace featured_coach {
                 }), plan.end());
             }
         }
+
+        // Difficulty-contour review: recovery and resolution should ease off
+        // relative to the section immediately before them. Hazard-column count
+        // is only a lightweight pressure signal; it does not predict jump
+        // difficulty or replace hitbox/physics simulation.
+        auto hazardColumnsInSection = [&](int sectionIndex) {
+            std::vector<int> columns;
+            int first = sectionIndex * 14;
+            int last = first + 14;
+            for (auto const& item : plan) {
+                if (item.objectID != 8) continue;
+                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                if (block >= first && block < last) columns.push_back(block);
+            }
+            std::sort(columns.begin(), columns.end());
+            columns.erase(std::unique(columns.begin(), columns.end()), columns.end());
+            return columns;
+        };
+        for (int recoverySection : {3, 7}) {
+            auto preceding = hazardColumnsInSection(recoverySection - 1);
+            auto recovery = hazardColumnsInSection(recoverySection);
+            const size_t targetCount = preceding.empty() ? 0 : preceding.size() - 1;
+            for (size_t pass = 0; recovery.size() > targetCount && pass < 14; ++pass) {
+                size_t selected = recovery.size() / 2;
+                int tightestGap = std::numeric_limits<int>::max();
+                for (size_t i = 1; i + 1 < recovery.size(); ++i) {
+                    int gap = std::min(recovery[i] - recovery[i - 1],
+                        recovery[i + 1] - recovery[i]);
+                    if (gap < tightestGap) {
+                        tightestGap = gap;
+                        selected = i;
+                    }
+                }
+                int removeColumn = recovery[selected];
+                plan.erase(std::remove_if(plan.begin(), plan.end(), [&](BuildObject const& item) {
+                    int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                    return item.objectID == 8 && block == removeColumn;
+                }), plan.end());
+                recovery = hazardColumnsInSection(recoverySection);
+            }
+        }
         return plan;
     }
 
