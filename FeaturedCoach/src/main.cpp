@@ -1027,6 +1027,35 @@ namespace featured_coach {
         if (longestSameSizeRun >= 4) {
             score -= static_cast<float>(longestSameSizeRun - 3) * 1.5f;
         }
+
+        // Review short gameplay phrases as complete motifs: obstacle sizes plus
+        // the spacing rhythm between them. This rewards varied combinations,
+        // rather than treating size variety and gap variety as unrelated totals.
+        // Motifs are descriptive layout patterns, not simulated jump solutions.
+        std::map<std::string, int> phraseMotifCounts;
+        std::set<std::string> distinctPhraseMotifs;
+        for (size_t index = 0; index + 2 < hazardGroupSizeSequence.size(); ++index) {
+            auto gapBand = [](int gap) {
+                if (gap <= 5) return 0;       // Tight
+                if (gap <= 10) return 1;      // Medium
+                if (gap <= 16) return 2;      // Open
+                return 3;                     // Extended
+            };
+            int firstGap = hazardGroupStarts[index + 1] - hazardGroupStarts[index];
+            int secondGap = hazardGroupStarts[index + 2] - hazardGroupStarts[index + 1];
+            std::string motif = fmt::format("{}-{}-{}|{}-{}",
+                hazardGroupSizeSequence[index],
+                hazardGroupSizeSequence[index + 1],
+                hazardGroupSizeSequence[index + 2],
+                gapBand(firstGap),
+                gapBand(secondGap));
+            ++phraseMotifCounts[motif];
+            distinctPhraseMotifs.insert(motif);
+        }
+        score += static_cast<float>(std::min<size_t>(distinctPhraseMotifs.size(), 4)) * 1.75f;
+        for (auto const& [motif, count] : phraseMotifCounts) {
+            if (count >= 3) score -= static_cast<float>(count - 2) * 1.25f;
+        }
         // Reward more than one hazard-group size and more than one raised
         // structure height. These checks discourage repetitive one-note layouts.
         int hazardSizeKinds = 0;
