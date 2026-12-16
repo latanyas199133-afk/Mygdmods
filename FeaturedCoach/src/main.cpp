@@ -1258,6 +1258,44 @@ namespace featured_coach {
         for (auto const& [gap, count] : exactRecoveryGaps) {
             if (count >= 4) score -= static_cast<float>(count - 3) * 0.8f;
         }
+
+        // Check recovery-gap variety section by section so one varied stretch
+        // cannot hide several repetitive stretches elsewhere in the level.
+        // A gap belongs to the section containing its midpoint.
+        std::array<std::array<int, 4>, 8> sectionRecoveryBands{};
+        for (size_t i = 1; i < hazardGroupStarts.size(); ++i) {
+            int clearBlocks = hazardGroupStarts[i] - hazardGroupEnds[i - 1] - 1;
+            int gapBand = clearBlocks <= 2 ? 0 :
+                (clearBlocks <= 5 ? 1 : (clearBlocks <= 9 ? 2 : 3));
+            int midpoint = (hazardGroupEnds[i - 1] + hazardGroupStarts[i]) / 2;
+            int section = std::clamp(midpoint * 8 / 112, 0, 7);
+            ++sectionRecoveryBands[static_cast<size_t>(section)][static_cast<size_t>(gapBand)];
+        }
+        std::array<int, 8> dominantRecoveryBands{};
+        dominantRecoveryBands.fill(-1);
+        for (size_t section = 0; section < sectionRecoveryBands.size(); ++section) {
+            int totalGaps = 0;
+            int variety = 0;
+            int largestBandCount = 0;
+            for (size_t band = 0; band < sectionRecoveryBands[section].size(); ++band) {
+                int count = sectionRecoveryBands[section][band];
+                totalGaps += count;
+                if (count > 0) ++variety;
+                if (count > largestBandCount) {
+                    largestBandCount = count;
+                    dominantRecoveryBands[section] = static_cast<int>(band);
+                }
+            }
+            if (totalGaps >= 2 && variety >= 2) score += 1.2f;
+            else if (totalGaps >= 3 && variety == 1) score -= 1.f;
+        }
+        for (size_t section = 1; section < dominantRecoveryBands.size(); ++section) {
+            int previousBand = dominantRecoveryBands[section - 1];
+            int currentBand = dominantRecoveryBands[section];
+            if (previousBand < 0 || currentBand < 0) continue;
+            if (previousBand != currentBand) score += 0.5f;
+            else score -= 0.75f;
+        }
         score += 12.f - std::abs(elevatedBlocks - 10) * 0.8f;
 
         // Reward sections that contain more than one kind of gameplay feature,
