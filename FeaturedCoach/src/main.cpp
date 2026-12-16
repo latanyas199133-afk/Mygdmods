@@ -898,6 +898,7 @@ namespace featured_coach {
         // Classify each complete height silhouette so the reviewer can reward
         // a mix of geometric forms, not merely different coordinate strings.
         std::set<int> distinctSilhouetteKinds;
+        std::vector<int> silhouetteSequence;
         for (auto it = raisedStructureColumns.begin(); it != raisedStructureColumns.end();) {
             int first = *it;
             int previous = first;
@@ -970,6 +971,25 @@ namespace featured_coach {
                 else if (formsValley) silhouetteKind = 4; // Valley.
             }
             distinctSilhouetteKinds.insert(silhouetteKind);
+            silhouetteSequence.push_back(silhouetteKind);
+        }
+        // Reward a deliberate progression of raised-platform silhouettes along
+        // the level, rather than merely collecting different shapes somewhere.
+        int silhouetteTransitions = 0;
+        int longestSilhouetteRun = silhouetteSequence.empty() ? 0 : 1;
+        int currentSilhouetteRun = longestSilhouetteRun;
+        for (size_t index = 1; index < silhouetteSequence.size(); ++index) {
+            if (silhouetteSequence[index] != silhouetteSequence[index - 1]) {
+                ++silhouetteTransitions;
+                currentSilhouetteRun = 1;
+            } else {
+                ++currentSilhouetteRun;
+                longestSilhouetteRun = std::max(longestSilhouetteRun, currentSilhouetteRun);
+            }
+        }
+        score += static_cast<float>(std::min(silhouetteTransitions, 4)) * 1.5f;
+        if (longestSilhouetteRun >= 3) {
+            score -= static_cast<float>(longestSilhouetteRun - 2) * 1.25f;
         }
         std::set<int> distinctStructureWidths(structureWidths.begin(), structureWidths.end());
         score += static_cast<float>(std::min<size_t>(distinctStructureWidths.size(), 3)) * 1.5f;
