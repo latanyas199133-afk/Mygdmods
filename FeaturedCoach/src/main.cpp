@@ -893,6 +893,9 @@ namespace featured_coach {
         std::vector<int> structureStarts;
         std::vector<int> structureWidths;
         std::set<std::string> distinctStructureProfiles;
+        // Classify each complete height silhouette so the reviewer can reward
+        // a mix of geometric forms, not merely different coordinate strings.
+        std::set<int> distinctSilhouetteKinds;
         for (auto it = raisedStructureColumns.begin(); it != raisedStructureColumns.end();) {
             int first = *it;
             int previous = first;
@@ -907,6 +910,7 @@ namespace featured_coach {
             // Encode the height of every column in this contiguous structure.
             // This distinguishes flat, stepped, rising, falling and peaked forms.
             std::string profile;
+            std::vector<int> heights;
             for (int block = first; block <= previous; ++block) {
                 int heightBand = 0;
                 for (auto const& item : plan) {
@@ -920,13 +924,55 @@ namespace featured_coach {
                         ));
                     }
                 }
+                heights.push_back(heightBand);
                 profile += std::to_string(heightBand) + ",";
             }
             distinctStructureProfiles.insert(profile);
+
+            bool nondecreasing = true;
+            bool nonincreasing = true;
+            bool allEqual = true;
+            for (size_t index = 1; index < heights.size(); ++index) {
+                if (heights[index] < heights[index - 1]) nondecreasing = false;
+                if (heights[index] > heights[index - 1]) nonincreasing = false;
+                if (heights[index] != heights.front()) allEqual = false;
+            }
+            int silhouetteKind = 5; // Irregular / mixed profile.
+            if (allEqual) silhouetteKind = 0; // Flat.
+            else if (nondecreasing) silhouetteKind = 1; // Rising.
+            else if (nonincreasing) silhouetteKind = 2; // Falling.
+            else {
+                auto peak = std::max_element(heights.begin(), heights.end());
+                auto valley = std::min_element(heights.begin(), heights.end());
+                size_t peakIndex = static_cast<size_t>(peak - heights.begin());
+                size_t valleyIndex = static_cast<size_t>(valley - heights.begin());
+                bool formsPeak = peakIndex > 0 && peakIndex + 1 < heights.size();
+                bool formsValley = valleyIndex > 0 && valleyIndex + 1 < heights.size();
+                if (formsPeak) {
+                    for (size_t index = 1; index <= peakIndex; ++index) {
+                        if (heights[index] < heights[index - 1]) formsPeak = false;
+                    }
+                    for (size_t index = peakIndex + 1; index < heights.size(); ++index) {
+                        if (heights[index] > heights[index - 1]) formsPeak = false;
+                    }
+                }
+                if (formsValley) {
+                    for (size_t index = 1; index <= valleyIndex; ++index) {
+                        if (heights[index] > heights[index - 1]) formsValley = false;
+                    }
+                    for (size_t index = valleyIndex + 1; index < heights.size(); ++index) {
+                        if (heights[index] < heights[index - 1]) formsValley = false;
+                    }
+                }
+                if (formsPeak) silhouetteKind = 3; // Peaked.
+                else if (formsValley) silhouetteKind = 4; // Valley.
+            }
+            distinctSilhouetteKinds.insert(silhouetteKind);
         }
         std::set<int> distinctStructureWidths(structureWidths.begin(), structureWidths.end());
         score += static_cast<float>(std::min<size_t>(distinctStructureWidths.size(), 3)) * 1.5f;
         score += static_cast<float>(std::min<size_t>(distinctStructureProfiles.size(), 5)) * 1.5f;
+        score += static_cast<float>(std::min<size_t>(distinctSilhouetteKinds.size(), 4)) * 2.f;
         if (structureWidths.size() > 0 &&
             distinctStructureWidths.size() == 1 && structureWidths.size() >= 3) {
             score -= 2.f;
