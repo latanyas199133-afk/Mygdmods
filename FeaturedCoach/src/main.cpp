@@ -1364,6 +1364,88 @@ namespace featured_coach {
             // checked as a continuous chain rather than a one-off patch.
             current = platformNodes.find(leftColumn + gap);
         }
+
+        // Review the topology of the completed local graph. A lone platform
+        // column can serve as an intentional stepping stone between two larger
+        // route groups; when both sides have the same conservative height and
+        // hazard checks, bridge only that isolated middle node's two short gaps.
+        struct RouteComponent {
+            int firstColumn;
+            int lastColumn;
+            float firstHeight;
+            float lastHeight;
+            size_t nodeCount;
+        };
+        std::vector<RouteComponent> components;
+        if (!platformNodes.empty()) {
+            auto componentStart = platformNodes.begin();
+            auto previous = platformNodes.begin();
+            for (auto node = std::next(platformNodes.begin()); node != platformNodes.end(); ++node) {
+                const int gap = node->first - previous->first - 1;
+                bool connected = gap <= 2 && std::abs(node->second - previous->second) <= 60.f;
+                for (int column = previous->first + 1; connected && column < node->first; ++column) {
+                    if (hazardColumns.count(column)) connected = false;
+                }
+                if (!connected) {
+                    components.push_back({
+                        componentStart->first, previous->first,
+                        componentStart->second, previous->second,
+                        static_cast<size_t>(std::distance(componentStart, std::next(previous)))
+                    });
+                    componentStart = node;
+                }
+                previous = node;
+            }
+            components.push_back({
+                componentStart->first, previous->first,
+                componentStart->second, previous->second,
+                static_cast<size_t>(std::distance(componentStart, std::next(previous)))
+            });
+        }
+
+        auto bridgeRouteGap = [&](int leftColumn, float leftHeight, int rightColumn, float rightHeight) {
+            const int gap = rightColumn - leftColumn - 1;
+            for (int offset = 1; offset <= gap; ++offset) {
+                const float progress = static_cast<float>(offset) / static_cast<float>(gap + 1);
+                const float interpolated = leftHeight + (rightHeight - leftHeight) * progress;
+                const int height = std::clamp(
+                    static_cast<int>(std::round((interpolated - 15.f) / grid)),
+                    2, 4
+                );
+                const float y = 15.f + grid * static_cast<float>(height);
+                plan.push_back({1, {startX + static_cast<float>(leftColumn + offset) * grid, y}});
+                platformNodes[leftColumn + offset] = y;
+            }
+        };
+
+        // A single-node component is bridged only when it is flanked by larger
+        // components, both gaps are exactly three columns, both height changes
+        // are modest, and neither gap contains a spike. Other disconnected
+        // groups are preserved rather than aggressively joined.
+        for (size_t index = 1; index + 1 < components.size(); ++index) {
+            const auto& left = components[index - 1];
+            const auto& middle = components[index];
+            const auto& right = components[index + 1];
+            if (middle.nodeCount != 1 || left.nodeCount < 2 || right.nodeCount < 2) continue;
+
+            const int leftGap = middle.firstColumn - left.lastColumn - 1;
+            const int rightGap = right.firstColumn - middle.lastColumn - 1;
+            if (leftGap != 3 || rightGap != 3) continue;
+            if (std::abs(left.lastHeight - middle.firstHeight) > 60.f ||
+                std::abs(middle.lastHeight - right.firstHeight) > 60.f) continue;
+
+            bool blocked = false;
+            for (int column = left.lastColumn + 1; column < middle.firstColumn; ++column) {
+                if (hazardColumns.count(column)) blocked = true;
+            }
+            for (int column = middle.lastColumn + 1; column < right.firstColumn; ++column) {
+                if (hazardColumns.count(column)) blocked = true;
+            }
+            if (blocked) continue;
+
+            bridgeRouteGap(left.lastColumn, left.lastHeight, middle.firstColumn, middle.firstHeight);
+            bridgeRouteGap(middle.lastColumn, middle.lastHeight, right.firstColumn, right.firstHeight);
+        }
         return plan;
     }
 
