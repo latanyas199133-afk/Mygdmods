@@ -870,19 +870,10 @@ namespace featured_coach {
         // repeated identical platforms do not dominate the generated level.
         std::vector<int> structureStarts;
         std::vector<int> structureWidths;
-        std::vector<int> structureHeightBands;
+        std::set<std::string> distinctStructureProfiles;
         for (auto it = raisedStructureColumns.begin(); it != raisedStructureColumns.end();) {
             int first = *it;
             int previous = first;
-            int maxHeightBand = 0;
-            for (auto const& item : plan) {
-                if (item.objectID != 1 || item.position.y <= 15.f) continue;
-                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
-                if (block == first) {
-                    maxHeightBand = std::max(maxHeightBand,
-                        static_cast<int>(std::round((item.position.y - 15.f) / grid)));
-                }
-            }
             ++it;
             while (it != raisedStructureColumns.end() && *it - previous <= 1) {
                 previous = *it;
@@ -890,15 +881,30 @@ namespace featured_coach {
             }
             structureStarts.push_back(first);
             structureWidths.push_back(previous - first + 1);
-            structureHeightBands.push_back(maxHeightBand);
+
+            // Encode the height of every column in this contiguous structure.
+            // This distinguishes flat, stepped, rising, falling and peaked forms.
+            std::string profile;
+            for (int block = first; block <= previous; ++block) {
+                int heightBand = 0;
+                for (auto const& item : plan) {
+                    if (item.objectID != 1 || item.position.y <= 15.f) continue;
+                    int itemBlock = static_cast<int>(
+                        std::round((item.position.x - startX) / grid)
+                    );
+                    if (itemBlock == block) {
+                        heightBand = std::max(heightBand, static_cast<int>(
+                            std::round((item.position.y - 15.f) / grid)
+                        ));
+                    }
+                }
+                profile += std::to_string(heightBand) + ",";
+            }
+            distinctStructureProfiles.insert(profile);
         }
         std::set<int> distinctStructureWidths(structureWidths.begin(), structureWidths.end());
-        std::set<int> distinctStructureSilhouettes;
-        for (size_t i = 0; i < structureWidths.size(); ++i) {
-            distinctStructureSilhouettes.insert(structureWidths[i] * 10 + structureHeightBands[i]);
-        }
         score += static_cast<float>(std::min<size_t>(distinctStructureWidths.size(), 3)) * 1.5f;
-        score += static_cast<float>(std::min<size_t>(distinctStructureSilhouettes.size(), 4)) * 1.25f;
+        score += static_cast<float>(std::min<size_t>(distinctStructureProfiles.size(), 5)) * 1.5f;
         if (structureWidths.size() > 0 &&
             distinctStructureWidths.size() == 1 && structureWidths.size() >= 3) {
             score -= 2.f;
