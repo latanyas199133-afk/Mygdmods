@@ -927,7 +927,47 @@ namespace featured_coach {
         return repaired;
     }
 
-    std::vector<BuildObject> repairAutoBuildPlan(std::vector<BuildObject> const& input);
+    // Review the composed plan and revise only objectively unsafe structural
+    // conflicts. This is a bounded repair pass, not a gameplay physics test.
+    std::vector<BuildObject> reviseAutoBuildPlan(std::vector<BuildObject> plan) {
+        constexpr float startX = 150.f;
+        constexpr float grid = 30.f;
+        for (int pass = 0; pass < 112; ++pass) {
+            std::set<int> raisedColumns;
+            std::vector<int> hazardColumns;
+            for (auto const& item : plan) {
+                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                if (item.objectID == 1 && item.position.y > 15.5f) raisedColumns.insert(block);
+                if (item.objectID == 8) hazardColumns.push_back(block);
+            }
+            std::sort(hazardColumns.begin(), hazardColumns.end());
+
+            int columnToRevise = -1;
+            for (int hazard : hazardColumns) {
+                if (raisedColumns.count(hazard)) {
+                    columnToRevise = hazard;
+                    break;
+                }
+            }
+            if (columnToRevise < 0) {
+                for (size_t i = 3; i < hazardColumns.size(); ++i) {
+                    if (hazardColumns[i] - hazardColumns[i - 3] <= 3) {
+                        columnToRevise = hazardColumns[i - 1];
+                        break;
+                    }
+                }
+            }
+            if (columnToRevise < 0) break;
+
+            auto hazard = std::find_if(plan.begin(), plan.end(), [&](BuildObject const& item) {
+                int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                return item.objectID == 8 && block == columnToRevise;
+            });
+            if (hazard == plan.end()) break;
+            plan.erase(hazard);
+        }
+        return plan;
+    }
 
     // Compose one level design in a single forward pass. Each section's
     // design intent influences the features placed there; there is no pool of
@@ -938,6 +978,7 @@ namespace featured_coach {
         std::mt19937 rng(source());
         auto design = composeLevelDesign(rng);
         design = repairAutoBuildPlan(design);
+        design = reviseAutoBuildPlan(std::move(design));
 
         if (!isAutoBuildPlanStructurallyValid(design)) {
             // Fail safely with a simple continuous floor rather than placing
