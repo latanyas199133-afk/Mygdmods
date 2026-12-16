@@ -755,7 +755,7 @@ namespace featured_coach {
             cursor += spacing;
         }
 
-        if (g_manualStyleIndex == 4) {
+        if (g_manualStyleIndex == 4 || g_manualStyleIndex == 11) {
             for (int section = 1; section <= 4; ++section) {
                 float x = startX + static_cast<float>(section * 22) * grid;
                 plan.push_back({129, {x, groundY + 180.f + static_cast<float>(decoration(rng)) * 12.f}});
