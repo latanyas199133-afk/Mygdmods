@@ -1161,6 +1161,68 @@ namespace featured_coach {
                 recoveryPhrases.erase(selected);
             }
         }
+        // Whole-level progression review: compare hazard-bearing phrase counts
+        // across adjacent sections. A non-climax section should not suddenly
+        // jump more than two hazard phrases above the section before it.
+        // Revise the smallest excess phrases into traversal features, preserving
+        // their reserved space and leaving deliberate climax/recovery beats alone.
+        std::array<int, 8> sectionHazardPhraseCounts{};
+        std::array<std::string, 8> sectionIntents{};
+        for (auto const& phrase : revisedPhrases) {
+            if (phrase.sectionIndex < 0 || phrase.sectionIndex >= 8) continue;
+            sectionIntents[static_cast<size_t>(phrase.sectionIndex)] = phrase.sectionIntent;
+            if (hazardBearingPhrase(phrase)) {
+                ++sectionHazardPhraseCounts[static_cast<size_t>(phrase.sectionIndex)];
+            }
+        }
+        for (int section = 1; section < 8; ++section) {
+            const auto& intent = sectionIntents[static_cast<size_t>(section)];
+            if (intent.empty() || intent == "climax" || intent == "recover" || intent == "resolve") continue;
+            const int allowedCount = sectionHazardPhraseCounts[static_cast<size_t>(section - 1)] + 2;
+            while (sectionHazardPhraseCounts[static_cast<size_t>(section)] > allowedCount) {
+                std::vector<size_t> candidates;
+                for (size_t index = 0; index < revisedPhrases.size(); ++index) {
+                    auto const& phrase = revisedPhrases[index];
+                    if (phrase.sectionIndex == section && hazardBearingPhrase(phrase)) {
+                        candidates.push_back(index);
+                    }
+                }
+                if (candidates.empty()) break;
+                const size_t selected = *std::min_element(
+                    candidates.begin(), candidates.end(),
+                    [&](size_t a, size_t b) {
+                        return (revisedPhrases[a].endBlock - revisedPhrases[a].startBlock) <
+                            (revisedPhrases[b].endBlock - revisedPhrases[b].startBlock);
+                    }
+                );
+                auto& phrase = revisedPhrases[selected];
+                const int firstBlock = phrase.startBlock;
+                const int lastBlock = phrase.endBlock;
+                plan.erase(std::remove_if(plan.begin(), plan.end(), [&](BuildObject const& item) {
+                    const int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                    return block >= firstBlock && block < lastBlock &&
+                        (item.objectID == 8 || (item.objectID == 1 && item.position.y > 15.5f));
+                }), plan.end());
+
+                const int sectionEnd = (section + 1) * 14;
+                const int width = std::min(3, std::max(1, phrase.spacingAfter - 2));
+                const int platformEnd = std::min(sectionEnd, firstBlock + width + 1);
+                const int availableColumns = std::max(0, platformEnd - firstBlock - 1);
+                const int pattern = (firstBlock + section) % 3;
+                for (int offset = 0; offset < availableColumns; ++offset) {
+                    int height = 2;
+                    if (pattern == 0) height = 2 + offset;
+                    else if (pattern == 1) height = 2 + (availableColumns - 1 - offset);
+                    else height = 2 + ((firstBlock + offset) % 2);
+                    plan.push_back({1, {startX + static_cast<float>(firstBlock + 1 + offset) * grid,
+                        15.f + grid * static_cast<float>(height)}});
+                }
+                phrase.featureType = 3;
+                phrase.endBlock = platformEnd;
+                --sectionHazardPhraseCounts[static_cast<size_t>(section)];
+            }
+        }
+
         // Second-pass phrase review: inspect the completed sequence rather
         // than relying only on the forward-pass feature weights. If three
         // neighboring phrases in one section repeat the same broad gameplay
