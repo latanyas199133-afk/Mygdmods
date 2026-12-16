@@ -727,6 +727,7 @@ namespace featured_coach {
         // instead of behaving like unrelated weighted rolls.
         int previousFeature = -1;
         int previousPreviousFeature = -1;
+        int previousSection = -1;
         auto isHazardFeature = [](int featureType) {
             return featureType == 0 || featureType == 1 || featureType == 4;
         };
@@ -752,6 +753,7 @@ namespace featured_coach {
                 continue;
             }
             auto adaptiveWeights = brief.featureWeights;
+            const bool enteringSection = section != previousSection;
             if (previousFeature >= 0) {
                 // Strongly discourage an immediate exact repeat, while keeping
                 // every feature available when the section brief requires it.
@@ -785,18 +787,56 @@ namespace featured_coach {
                     }
                 }
             }
+
+            // At a section boundary, deliberately carry the previous section's
+            // ending rhythm into the new section's opening decision. The intent
+            // adjusts the bridge rather than prescribing a fixed feature layout.
+            if (enteringSection && previousFeature >= 0) {
+                if (brief.intent == std::string("escalate") ||
+                    brief.intent == std::string("climax") ||
+                    brief.intent == std::string("rebuild")) {
+                    if (isHazardFeature(previousFeature)) {
+                        adaptiveWeights[2] += 12;
+                        adaptiveWeights[3] += 10;
+                        adaptiveWeights[5] += 6;
+                    } else {
+                        adaptiveWeights[0] += 9;
+                        adaptiveWeights[1] += 7;
+                        adaptiveWeights[4] += 6;
+                    }
+                } else if (brief.intent == std::string("recover") ||
+                    brief.intent == std::string("resolve")) {
+                    adaptiveWeights[2] += 12;
+                    adaptiveWeights[3] += 10;
+                    adaptiveWeights[5] += 5;
+                } else if (brief.intent == std::string("vary") ||
+                    brief.intent == std::string("contrast")) {
+                    adaptiveWeights[5] += 10;
+                    if (isHazardFeature(previousFeature)) {
+                        adaptiveWeights[2] += 8;
+                        adaptiveWeights[3] += 6;
+                    } else {
+                        adaptiveWeights[0] += 6;
+                        adaptiveWeights[1] += 5;
+                        adaptiveWeights[4] += 4;
+                    }
+                }
+            }
             std::discrete_distribution<int> chooseFeature(
                 adaptiveWeights.begin(), adaptiveWeights.end()
             );
             int type = chooseFeature(rng);
             previousPreviousFeature = previousFeature;
             previousFeature = type;
+            previousSection = section;
             int spacing = segmentLength(rng);
             spacing = std::clamp(spacing, brief.minSpacing, brief.maxSpacing);
             // Busy sections receive slightly more breathing room after a
             // double hazard; recovery sections intentionally spread features.
-            if (section == 0 || section == 3 || section == 7) spacing += 2;
-            if (section == 6) spacing = std::max(7, spacing - 1);
+            if (brief.intent == std::string("introduce") ||
+                brief.intent == std::string("recover") ||
+                brief.intent == std::string("resolve")) spacing += 2;
+            if (brief.intent == std::string("climax")) spacing = std::max(7, spacing - 1);
             float x = startX + static_cast<float>(cursor) * grid;
             const int phraseStartBlock = cursor;
             const size_t phraseObjectStart = plan.size();
