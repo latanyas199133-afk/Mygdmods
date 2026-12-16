@@ -1,6 +1,6 @@
 # Featured Coach
 
-An editor-side structural and palette coach for Geometry Dash, with experimental automatic editing and automatic procedural level generation.
+An editor-side structural and palette coach for Geometry Dash, with an autonomous editor-side level designer and automatic review tools.
 
 ## Compatibility
 
@@ -14,7 +14,7 @@ An editor-side structural and palette coach for Geometry Dash, with experimental
 2. Open the Geometry Dash editor.
 3. Tap **FEATURE COACH** to run the full audit.
 4. Use **CYCLE LEVEL STYLE** to select Auto Detect or a creator style profile.
-5. Use **AUTO BUILD FULL LEVEL** in an empty editor to generate a fresh layout automatically.
+5. Use **AUTO BUILD FULL LEVEL** in an empty editor to let Featured Coach design and place a level directly in the editor.
 6. Review every automatic edit and playtest the level.
 
 ## Analysis and coaching
@@ -53,18 +53,21 @@ Adds up to four cloud accents above populated sections when Nature is explicitly
 
 Runs only when the editor contains no placed objects other than a normal Start Position marker. After confirmation, the designer composes one level in a single forward pass from section briefs and gameplay-phrase decisions. It does not create a tournament of competing candidate layouts.
 
-The current composition and review process includes:
+The current autonomous design and review process includes:
 
 - A continuous 112-block floor and eight intent-driven sections.
 - Gameplay phrases selected and arranged according to each section's role, with transitions informed by the preceding section.
 - Post-composition phrase-sequence review that can redesign neighboring phrases to improve contrast and pacing.
 - Recovery and resolution review that revises hazard-heavy phrases rather than simply deleting their space.
 - Geometry-aware review of raised-platform contours and short gaps between adjacent phrases.
-- A lightweight platform-route graph review that scans elevated platform columns in spatial order, including across empty or non-platform phrases and section boundaries. It adds a short connector only when the gap is one or two columns, the height difference is at most 60 units, and no spike occupies the gap.
+- A lightweight platform-route graph review that scans elevated platform columns in spatial order, including across empty or non-platform phrases and section boundaries. Spike-occupied platform columns are excluded as unsafe route nodes; short connectors are added only when the gap is one or two columns, the height difference is at most 60 units, and no spike occupies the gap.
 - Protected style landmarks added after phrase revision so that phrase redesign does not erase them.
 - Structural validation before the build is accepted. If validation fails, the fallback is a simple continuous floor lane, not a finished designed level.
 
 The current object vocabulary is deliberately limited to standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. The route checks inspect object geometry; they do not simulate Geometry Dash physics, player hitboxes, jump arcs, collision timing, or actual playability. A geometrically connected route is not proof that every jump is possible. Review the result and playtest it in Geometry Dash. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
+### v0.64.20
+- Platform-route review now excludes elevated platform columns occupied by spikes, preventing a hazardous column from being treated as a safe route connection. This remains a geometry heuristic, not physics or playability validation.
+
 ### v0.26.0
 - Shortened the Auto Build confirmation text so key information fits better in the standard confirmation dialog on mobile screens.
 - Retains the candidate-selection summary and physics-testing warning without long implementation details.
