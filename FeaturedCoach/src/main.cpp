@@ -1293,73 +1293,69 @@ namespace featured_coach {
             redesigned.insert(middleIndex);
         }
 
-        // Route-continuity review: inspect the final raised-block footprints
-        // of adjacent phrases. If two nearby platforms are separated by only
-        // one or two empty columns, have compatible heights, and the gap has
-        // no spike, add a short interpolated connector. This is a geometric
-        // continuity heuristic, not a claim of physics or jump simulation.
+        // Build a lightweight route graph from elevated platform columns.
+        // Each occupied platform column is a node; nearby nodes can be joined
+        // when their horizontal gap and height difference satisfy conservative
+        // geometric limits. Unlike phrase-pair review, this sees across empty
+        // or non-platform phrases and across section boundaries. It is not a
+        // physics, collision, or jump-trajectory simulation.
         std::set<int> hazardColumns;
+        std::map<int, float> platformNodes;
         for (auto const& item : plan) {
-            if (item.objectID != 8) continue;
-            hazardColumns.insert(static_cast<int>(std::round((item.position.x - startX) / grid)));
-        }
-        for (size_t index = 1; index < ordered.size(); ++index) {
-            auto const& previous = revisedPhrases[ordered[index - 1]];
-            auto const& next = revisedPhrases[ordered[index]];
-            // Review ordinary neighbors and the handoff between consecutive
-            // sections. A section boundary is a creative transition, not an
-            // automatic break in the playable route.
-            const bool sameSection = previous.sectionIndex == next.sectionIndex;
-            const bool consecutiveSections = next.sectionIndex == previous.sectionIndex + 1;
-            if (!sameSection && !consecutiveSections) continue;
-
-            int previousLast = std::numeric_limits<int>::min();
-            int nextFirst = std::numeric_limits<int>::max();
-            float previousHeight = 15.f;
-            float nextHeight = 15.f;
-            bool hasPreviousPlatform = false;
-            bool hasNextPlatform = false;
-            for (auto const& item : plan) {
-                if (item.objectID != 1 || item.position.y <= 15.5f) continue;
-                const int block = static_cast<int>(std::round((item.position.x - startX) / grid));
-                if (block >= previous.startBlock && block < previous.endBlock &&
-                    block > previousLast) {
-                    previousLast = block;
-                    previousHeight = item.position.y;
-                    hasPreviousPlatform = true;
-                }
-                if (block >= next.startBlock && block < next.endBlock &&
-                    block < nextFirst) {
-                    nextFirst = block;
-                    nextHeight = item.position.y;
-                    hasNextPlatform = true;
+            const int column = static_cast<int>(std::round((item.position.x - startX) / grid));
+            if (item.objectID == 8) hazardColumns.insert(column);
+            if (item.objectID == 1 && item.position.y > 15.5f) {
+                auto found = platformNodes.find(column);
+                if (found == platformNodes.end() || item.position.y > found->second) {
+                    platformNodes[column] = item.position.y;
                 }
             }
-            if (!hasPreviousPlatform || !hasNextPlatform || nextFirst <= previousLast) continue;
-            const int gap = nextFirst - previousLast - 1;
-            if (gap < 1 || gap > 2 || std::abs(previousHeight - nextHeight) > 60.f) continue;
+        }
+
+        // Inspect consecutive route nodes in spatial order. A one- or two-column
+        // gap with a modest height change can be bridged only when no spike
+        // occupies the missing columns. Newly added nodes become part of the
+        // graph immediately, preventing duplicate connector placement.
+        for (auto current = platformNodes.begin(); current != platformNodes.end();) {
+            auto next = std::next(current);
+            if (next == platformNodes.end()) break;
+            const int gap = next->first - current->first - 1;
+            const float startHeight = current->second;
+            const float endHeight = next->second;
+            if (gap < 1 || gap > 2 || std::abs(startHeight - endHeight) > 60.f) {
+                current = next;
+                continue;
+            }
 
             bool blocked = false;
-            for (int column = previousLast + 1; column < nextFirst; ++column) {
+            for (int column = current->first + 1; column < next->first; ++column) {
                 if (hazardColumns.count(column)) {
                     blocked = true;
                     break;
                 }
             }
-            if (blocked) continue;
+            if (blocked) {
+                current = next;
+                continue;
+            }
 
+            const int leftColumn = current->first;
             for (int offset = 1; offset <= gap; ++offset) {
                 const float progress = static_cast<float>(offset) /
                     static_cast<float>(gap + 1);
-                const float interpolated = previousHeight +
-                    (nextHeight - previousHeight) * progress;
+                const float interpolated = startHeight +
+                    (endHeight - startHeight) * progress;
                 const int height = std::clamp(
                     static_cast<int>(std::round((interpolated - 15.f) / grid)),
                     2, 4
                 );
-                plan.push_back({1, {startX + static_cast<float>(previousLast + offset) * grid,
-                    15.f + grid * static_cast<float>(height)}});
+                const float y = 15.f + grid * static_cast<float>(height);
+                plan.push_back({1, {startX + static_cast<float>(leftColumn + offset) * grid, y}});
+                platformNodes[leftColumn + offset] = y;
             }
+            // Revisit from the newly inserted node so the resulting graph is
+            // checked as a continuous chain rather than a one-off patch.
+            current = platformNodes.find(leftColumn + gap);
         }
         return plan;
     }
