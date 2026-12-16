@@ -1306,7 +1306,12 @@ namespace featured_coach {
         for (size_t index = 1; index < ordered.size(); ++index) {
             auto const& previous = revisedPhrases[ordered[index - 1]];
             auto const& next = revisedPhrases[ordered[index]];
-            if (previous.sectionIndex != next.sectionIndex) continue;
+            // Review ordinary neighbors and the handoff between consecutive
+            // sections. A section boundary is a creative transition, not an
+            // automatic break in the playable route.
+            const bool sameSection = previous.sectionIndex == next.sectionIndex;
+            const bool consecutiveSections = next.sectionIndex == previous.sectionIndex + 1;
+            if (!sameSection && !consecutiveSections) continue;
 
             int previousLast = std::numeric_limits<int>::min();
             int nextFirst = std::numeric_limits<int>::max();
