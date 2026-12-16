@@ -1021,6 +1021,10 @@ namespace featured_coach {
         int weakest = -1;
         float weakestScore = std::numeric_limits<float>::infinity();
         for (int section = 0; section < 8; ++section) {
+            // The first and final sections are intentional entry/exit breathing
+            // room. Whole-section rebuilding should focus on the six middle
+            // gameplay sections, including any that have no hazards yet.
+            if (includeEmptySections && (section == 0 || section == 7)) continue;
             if (!includeEmptySections && groupCounts[static_cast<size_t>(section)] == 0) continue;
             int kinds = 0;
             for (bool present : featureKinds[static_cast<size_t>(section)]) {
