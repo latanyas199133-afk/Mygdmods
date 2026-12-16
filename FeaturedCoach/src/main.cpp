@@ -2456,3 +2456,4 @@ $on_mod(Loaded) {
     );
     log::info("Featured Coach loaded. Saved creator style preference restored.");
 }
+// v0.54.0 rebuild: ensure the latest structure-progression reviewer is included.
