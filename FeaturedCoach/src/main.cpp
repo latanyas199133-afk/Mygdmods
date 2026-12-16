@@ -612,7 +612,7 @@ namespace featured_coach {
     // Build several candidate layouts, score their hazard pacing and section
     // coverage, and keep the strongest candidate. This is a small heuristic
     // self-review pass, not machine learning or a substitute for playtesting.
-    std::vector<BuildObject> makeAutoBuildCandidate(std::mt19937& rng) {
+    std::vector<BuildObject> composeLevelDesign(std::mt19937& rng) {
         std::vector<BuildObject> plan;
         constexpr int length = 112;
         constexpr float startX = 150.f;
@@ -1747,7 +1747,7 @@ namespace featured_coach {
         // A small set of fresh section proposals avoids turning this into an
         // expensive brute-force search while allowing the section to be remade.
         for (int attempt = 0; attempt < 16; ++attempt) {
-            auto proposal = makeAutoBuildCandidate(rng);
+            auto proposal = composeLevelDesign(rng);
             std::vector<BuildObject> candidate;
             candidate.reserve(best.size() + 12);
             for (auto const& item : best) {
@@ -1775,62 +1775,26 @@ namespace featured_coach {
         return improved;
     }
 
+    // Compose one level design in a single forward pass. Each section's
+    // design intent influences the features placed there; there is no pool of
+    // competing layouts, tournament, or score-based winner selection.
+    // Structural validation is retained as a safety gate, not a quality score.
     std::vector<BuildObject> makeAutoBuildPlan() {
         std::random_device source;
         std::mt19937 rng(source());
-        std::vector<BuildObject> best;
-        float bestScore = -std::numeric_limits<float>::infinity();
-        // More candidates give the heuristic reviewer a wider pool of
-        // independently generated layouts to compare before building.
-        for (int attempt = 0; attempt < 48; ++attempt) {
-            auto candidate = repairAutoBuildPlan(makeAutoBuildCandidate(rng));
-            if (!isAutoBuildPlanStructurallyValid(candidate)) continue;
-            float score = scoreAutoBuildPlan(candidate);
-            if (score > bestScore) {
-                bestScore = score;
-                best = std::move(candidate);
-            }
-        }
-        // v0.39: Never hand an empty or structurally invalid plan to the editor. If
-        // random generation fails every validation attempt, use a safe floor
-        // lane as a recoverable baseline rather than placing a broken layout.
-        if (best.empty()) {
-            best.reserve(112);
-            for (int block = 0; block < 112; ++block) {
-                best.push_back({1, {
-                    150.f + static_cast<float>(block) * 30.f,
-                    15.f
-                }});
-            }
-        }
-        // Run several rounds of local mutation and retain only improvements.
-        // This is genuine iterative refinement of the selected layout, although
-        // the score remains heuristic and does not validate jump physics.
-        best = refineAutoBuildPlan(std::move(best), rng);
+        auto design = composeLevelDesign(rng);
+        design = repairAutoBuildPlan(design);
 
-        // Re-evaluate section weakness after hazard refinement, then try a
-        // structure-height rebuild in that section without adding spikes.
-        std::vector<int> finalHazards;
-        for (auto const& item : best) {
-            if (item.objectID == 8) finalHazards.push_back(
-                static_cast<int>(std::round((item.position.x - 150.f) / 30.f))
-            );
+        if (!isAutoBuildPlanStructurallyValid(design)) {
+            // Fail safely with a simple continuous floor rather than placing
+            // malformed geometry. This fallback is not a finished level design.
+            design.clear();
+            design.reserve(112);
+            for (int block = 0; block < 112; ++block) {
+                design.push_back({1, {150.f + static_cast<float>(block) * 30.f, 15.f}});
+            }
         }
-        std::sort(finalHazards.begin(), finalHazards.end());
-        std::vector<std::vector<int>> finalGroups;
-        for (int block : finalHazards) {
-            if (finalGroups.empty() || block - finalGroups.back().back() > 1)
-                finalGroups.push_back({block});
-            else finalGroups.back().push_back(block);
-        }
-        best = refineSectionStructureHeights(std::move(best), finalGroups, rng);
-        // Finally, test whole-feature silhouette replacements in the weakest
-        // refinable section. Keep the original unless a variant scores better.
-        best = rebuildWeakSectionFeature(std::move(best), finalGroups);
-        // Finish with whole-section alternatives: retain a rebuilt section only
-        // when it improves the score of the complete level.
-        best = rebuildWeakSection(std::move(best), finalGroups, rng);
-        return best;
+        return design;
     }
 
     int addAutoBuild(LevelEditorLayer* layer, std::vector<BuildObject> const& plan) {
@@ -2510,7 +2474,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             g_pendingBuildPlan.clear();
             showFeaturedCoachInfo(
                 "FEATURED COACH — AUTO BUILD",
-                fmt::format("Generated {} objects. The builder compared 48 candidate layouts and selected one using automatic pacing and section-coverage scoring. The level includes varied hazard groups, raised block formations, and creator-profile pacing. Visual theming remains limited, and the result is not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added)
+                fmt::format("Generated {} objects. The builder composed one section-directed design in a single forward pass. The level includes varied hazard groups, raised block formations, and creator-profile pacing. Visual theming remains limited, and the result is not physics-validated. Each object is a separate editor action; use Undo once per object to reverse it.", added)
             );
             return;
         }
@@ -2530,7 +2494,7 @@ class $modify(FeaturedCoachEditorUI, EditorUI) {
             "FEATURED COACH — AUTO BUILD PREVIEW",
             fmt::format(
                 "Build a starter level with {} objects?\n\n"
-                "Featured Coach compares 48 original layouts and picks its highest-scoring design. It includes varied hazards, platforms, and style-based pacing.\n\n"
+                "Featured Coach composes one design in a single forward pass, using section intent and style to shape its features. It no longer generates 48 competing layouts or picks a scoring winner.\n\n"
                 "The builder checks layout structure and allows designed triple-spike groups, but gameplay is not physics-tested. Save a backup first.",
                 g_pendingBuildPlan.size()
             ),
