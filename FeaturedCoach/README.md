@@ -170,3 +170,6 @@ Featured Coach uses a compact collapsible editor menu. The launcher remains visi
 ### v0.40.0
 - Obstacle pacing now measures clear recovery blocks after the previous spike group, not only distance between group starts.
 - Very short recovery gaps are penalized; moderate recovery gaps are rewarded. This is a pacing heuristic, not a physics simulation.
+
+
+Section rebuilding evaluates empty sections too, allowing the reviewer to consider missing gameplay coverage instead of only revisiting sections that already contain hazards.
