@@ -798,7 +798,8 @@ namespace featured_coach {
                     groundY + grid * static_cast<float>(height)}});
                 spacing = std::max(spacing, offset + 6);
             }
-            cursor += spacing;
+            // Advance only to this section's boundary; never skip the next brief.
+            cursor = std::min(cursor + spacing, brief.endBlock);
         }
 
         if (g_manualStyleIndex == 4 || g_manualStyleIndex == 11) {
