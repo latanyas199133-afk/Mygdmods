@@ -889,6 +889,29 @@ namespace featured_coach {
             if (raisedStructureColumns.count(block)) score -= 8.f;
         }
 
+        // Review the approach space between hazards and raised structures.
+        // A spike immediately beside a platform edge can read as cramped,
+        // while a modest gap helps keep the two feature families distinct.
+        // This is a grid-layout check, not a collision or player-physics test.
+        int crampedHazardPlatformPairs = 0;
+        int clearlySeparatedHazardPlatformPairs = 0;
+        for (int block : hazardBlocks) {
+            auto next = raisedStructureColumns.lower_bound(block);
+            int nearestDistance = 1000;
+            if (next != raisedStructureColumns.end()) {
+                nearestDistance = std::min(nearestDistance, std::abs(*next - block));
+            }
+            if (next != raisedStructureColumns.begin()) {
+                nearestDistance = std::min(nearestDistance, std::abs(*std::prev(next) - block));
+            }
+            if (nearestDistance == 1) ++crampedHazardPlatformPairs;
+            else if (nearestDistance >= 2 && nearestDistance <= 4) {
+                ++clearlySeparatedHazardPlatformPairs;
+            }
+        }
+        score -= static_cast<float>(std::min(crampedHazardPlatformPairs, 6)) * 1.5f;
+        score += static_cast<float>(std::min(clearlySeparatedHazardPlatformPairs, 6)) * 0.5f;
+
         // Compare complete raised structures, not just the total number of
         // elevated blocks. Track each structure's width and height silhouette so
         // repeated identical platforms do not dominate the generated level.
