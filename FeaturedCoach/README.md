@@ -65,6 +65,9 @@ The current autonomous design and review process includes:
 - Structural validation before the build is accepted. If validation fails, the fallback is a simple continuous floor lane, not a finished designed level.
 
 The current object vocabulary is deliberately limited to standard block (ID 1), spike (ID 8), and cloud (ID 129) objects. The route checks inspect object geometry; they do not simulate Geometry Dash physics, player hitboxes, jump arcs, collision timing, or actual playability. A geometrically connected route is not proof that every jump is possible. Review the result and playtest it in Geometry Dash. Each object is created through the normal editor object-creation path with undo recording enabled; use Undo once per object to reverse the build. Back up your level first.
+### v0.64.23
+- Extended route-component repair to evaluate a chain of short one- or two-platform-node components between two larger groups. Every gap in the chain must be exactly three columns, have a modest height difference, and contain no spike; otherwise the entire chain is left untouched.
+
 ### v0.64.22
 - Extended conservative component repair to isolated one- or two-platform-node groups between larger route groups. Both side gaps must remain exactly three columns, height changes must remain modest, and neither gap may contain a spike.
 
