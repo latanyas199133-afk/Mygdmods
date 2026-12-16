@@ -1035,41 +1035,59 @@ namespace featured_coach {
         }
 
         // Phrase-level difficulty-contour review: recovery and resolution
-        // should contain fewer hazard-bearing design phrases than the preceding
-        // section. A selected phrase is revised as a unit, not by deleting an
-        // arbitrary spike. This remains a structural pressure proxy, not physics.
+        // should contain fewer hazard-bearing phrases than the preceding section.
+        // Instead of deleting a phrase, redesign its footprint as a traversal
+        // platform. This changes the gameplay idea while preserving section flow.
         auto hazardBearingPhrase = [](GameplayPhrase const& phrase) {
             return phrase.featureType == 0 || phrase.featureType == 1 ||
                 phrase.featureType == 4 || phrase.featureType == 5;
         };
+        std::vector<GameplayPhrase> revisedPhrases = phrases;
         for (int recoverySection : {3, 7}) {
             const int precedingSection = recoverySection - 1;
-            std::vector<GameplayPhrase const*> precedingPhrases;
-            std::vector<GameplayPhrase const*> recoveryPhrases;
-            for (auto const& phrase : phrases) {
+            std::vector<size_t> precedingPhrases;
+            std::vector<size_t> recoveryPhrases;
+            for (size_t index = 0; index < revisedPhrases.size(); ++index) {
+                auto const& phrase = revisedPhrases[index];
                 if (!hazardBearingPhrase(phrase)) continue;
-                if (phrase.sectionIndex == precedingSection) precedingPhrases.push_back(&phrase);
-                if (phrase.sectionIndex == recoverySection) recoveryPhrases.push_back(&phrase);
+                if (phrase.sectionIndex == precedingSection) precedingPhrases.push_back(index);
+                if (phrase.sectionIndex == recoverySection) recoveryPhrases.push_back(index);
             }
             const size_t targetCount = precedingPhrases.empty() ? 0 : precedingPhrases.size() - 1;
             while (recoveryPhrases.size() > targetCount) {
-                // Prefer removing the most compact phrase footprint; this
-                // preserves more breathing room and avoids arbitrary object cuts.
+                // Prefer the smallest footprint so the revision preserves the
+                // larger designed phrases and leaves the section's pacing intact.
                 auto selected = std::min_element(
                     recoveryPhrases.begin(), recoveryPhrases.end(),
-                    [](GameplayPhrase const* a, GameplayPhrase const* b) {
-                        return (a->endBlock - a->startBlock) < (b->endBlock - b->startBlock);
+                    [&](size_t a, size_t b) {
+                        return (revisedPhrases[a].endBlock - revisedPhrases[a].startBlock) <
+                            (revisedPhrases[b].endBlock - revisedPhrases[b].startBlock);
                     }
                 );
                 if (selected == recoveryPhrases.end()) break;
-                const int firstBlock = (*selected)->startBlock;
-                const int lastBlock = (*selected)->endBlock;
+                auto& phrase = revisedPhrases[*selected];
+                const int firstBlock = phrase.startBlock;
+                const int lastBlock = phrase.endBlock;
                 plan.erase(std::remove_if(plan.begin(), plan.end(), [&](BuildObject const& item) {
                     if (item.objectID != 8 && item.position.y <= 15.5f) return false;
                     int block = static_cast<int>(std::round((item.position.x - startX) / grid));
                     return block >= firstBlock && block < lastBlock &&
                         (item.objectID == 8 || item.position.y > 15.5f);
                 }), plan.end());
+
+                // Build a compact raised platform just after the phrase entry.
+                // The phrase's spacing reserves this footprint before the next
+                // feature; the section boundary is an additional hard limit.
+                const int sectionEnd = (recoverySection + 1) * 14;
+                const int width = std::min(3, std::max(1, phrase.spacingAfter - 2));
+                const int platformEnd = std::min(sectionEnd, firstBlock + width + 1);
+                const int height = 2 + ((firstBlock + recoverySection) % 3);
+                for (int block = firstBlock + 1; block < platformEnd; ++block) {
+                    plan.push_back({1, {startX + static_cast<float>(block) * grid,
+                        15.f + grid * static_cast<float>(height)}});
+                }
+                phrase.featureType = 3; // traversal/platform phrase
+                phrase.endBlock = platformEnd;
                 recoveryPhrases.erase(selected);
             }
         }
