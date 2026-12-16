@@ -602,6 +602,7 @@ namespace featured_coach {
         int startBlock = 0;
         int endBlock = 0; // exclusive
         int spacingAfter = 0;
+        std::string sectionIntent;
     };
 
     struct BuildComposition {
@@ -871,7 +872,7 @@ namespace featured_coach {
                 phraseEndBlock = std::max(phraseEndBlock, objectBlock + 1);
             }
             composition.phrases.push_back({
-                type, section, phraseStartBlock, phraseEndBlock, spacing
+                type, section, phraseStartBlock, phraseEndBlock, spacing, brief.intent
             });
 
             // Advance only to this section's boundary; never skip the next brief.
@@ -1043,7 +1044,16 @@ namespace featured_coach {
                 phrase.featureType == 4 || phrase.featureType == 5;
         };
         std::vector<GameplayPhrase> revisedPhrases = phrases;
-        for (int recoverySection : {3, 7}) {
+        // Use the section's declared creative intent rather than fixed numeric
+        // positions. Creator profiles can move recovery beats to different
+        // sections, so the review must follow the design brief itself.
+        std::set<int> recoverySections;
+        for (auto const& phrase : revisedPhrases) {
+            if (phrase.sectionIntent == "recover" || phrase.sectionIntent == "resolve") {
+                recoverySections.insert(phrase.sectionIndex);
+            }
+        }
+        for (int recoverySection : recoverySections) {
             const int precedingSection = recoverySection - 1;
             std::vector<size_t> precedingPhrases;
             std::vector<size_t> recoveryPhrases;
