@@ -3,10 +3,10 @@
     "gd": {
         "android": "2.2081"
     },
-    "version": "v0.64.6",
+    "version": "v0.64.7",
     "id": "latanyas199133-afk.featured-coach",
     "name": "Featured Coach",
     "developer": "latanyas199133-afk",
-    "description": "Featured Coach composes section-bounded Geometry Dash editor builds with adaptive feature sequencing, structural self-review, gameplay-density evaluation, and automatic plan revision.",
+    "description": "Featured Coach composes section-bounded Geometry Dash editor builds with adaptive feature sequencing, structural self-review, section pacing and difficulty-contour review, and automatic plan revision.",
     "repository": "https://github.com/latanyas199133-afk/Mygdmods"
 }
