@@ -966,6 +966,40 @@ namespace featured_coach {
             if (hazard == plan.end()) break;
             plan.erase(hazard);
         }
+
+        // Section pacing review: cap excessive hazard-column density so one
+        // short section cannot become a continuous spike wall. Remove the
+        // most tightly clustered interior hazard first, then reassess.
+        for (int section = 0; section < 8; ++section) {
+            int sectionStart = section * 14;
+            int sectionEnd = sectionStart + 14;
+            for (int pass = 0; pass < 14; ++pass) {
+                std::vector<int> sectionHazards;
+                for (auto const& item : plan) {
+                    if (item.objectID != 8) continue;
+                    int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                    if (block >= sectionStart && block < sectionEnd) sectionHazards.push_back(block);
+                }
+                std::sort(sectionHazards.begin(), sectionHazards.end());
+                sectionHazards.erase(std::unique(sectionHazards.begin(), sectionHazards.end()), sectionHazards.end());
+                if (sectionHazards.size() <= 5) break;
+
+                int removeColumn = sectionHazards[sectionHazards.size() / 2];
+                int tightestGap = std::numeric_limits<int>::max();
+                for (size_t i = 1; i + 1 < sectionHazards.size(); ++i) {
+                    int gap = std::min(sectionHazards[i] - sectionHazards[i - 1],
+                        sectionHazards[i + 1] - sectionHazards[i]);
+                    if (gap < tightestGap) {
+                        tightestGap = gap;
+                        removeColumn = sectionHazards[i];
+                    }
+                }
+                plan.erase(std::remove_if(plan.begin(), plan.end(), [&](BuildObject const& item) {
+                    int block = static_cast<int>(std::round((item.position.x - startX) / grid));
+                    return item.objectID == 8 && block == removeColumn;
+                }), plan.end());
+            }
+        }
         return plan;
     }
 
