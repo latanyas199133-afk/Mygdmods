@@ -192,3 +192,8 @@ Whole-section rebuilding now focuses on the six middle gameplay sections. It can
 ### v0.46.0
 - Auto Build's self-review now evaluates the widths and simple height silhouettes of complete raised-block structures, rewarding structural variety and discouraging repeated identical platforms.
 - This is a layout-variety heuristic, not jump-physics validation.
+
+
+### v0.47.0
+- Raised structures are now compared using their complete per-column height profiles, distinguishing flat, stepped, rising, falling and peaked silhouettes rather than checking only the first column's height.
+- The reviewer still uses conservative layout heuristics and does not simulate player physics.
