@@ -624,7 +624,10 @@ namespace featured_coach {
         std::uniform_int_distribution<int> decoration(0, 3);
         // Shape choices are rolled independently for each generated feature.
         // This varies geometry without introducing unverified object IDs.
-        std::uniform_int_distribution<int> shapeVariant(0, 2);
+        // Six geometry silhouettes give the reviewer more than flat or peaked
+        // choices while keeping every formation on the editor's 30-unit grid.
+        std::uniform_int_distribution<int> shapeVariant(0, 5);
+        std::uniform_int_distribution<int> mixedOffset(2, 4);
         std::uniform_int_distribution<int> platformLength(2, 4);
         std::uniform_int_distribution<int> platformHeight(2, 4);
 
@@ -727,10 +730,29 @@ namespace featured_coach {
                     plan.push_back({1, {x + grid * 2.f, groundY + grid * 2.f}});
                     plan.push_back({1, {x + grid * 3.f, groundY + grid}});
                     spacing = std::max(spacing, 10);
-                } else {
+                } else if (variant == 2) {
                     plan.push_back({1, {x, groundY + grid * 2.f}});
                     plan.push_back({1, {x + grid, groundY + grid}});
                     plan.push_back({1, {x + grid * 2.f, groundY + grid * 2.f}});
+                } else if (variant == 3) {
+                    // Ascending staircase.
+                    plan.push_back({1, {x, groundY + grid}});
+                    plan.push_back({1, {x + grid, groundY + grid * 2.f}});
+                    plan.push_back({1, {x + grid * 2.f, groundY + grid * 3.f}});
+                    spacing = std::max(spacing, 10);
+                } else if (variant == 4) {
+                    // Descending staircase.
+                    plan.push_back({1, {x, groundY + grid * 3.f}});
+                    plan.push_back({1, {x + grid, groundY + grid * 2.f}});
+                    plan.push_back({1, {x + grid * 2.f, groundY + grid}});
+                    spacing = std::max(spacing, 10);
+                } else {
+                    // A raised arch with a short, level crest.
+                    plan.push_back({1, {x, groundY + grid}});
+                    plan.push_back({1, {x + grid, groundY + grid * 2.f}});
+                    plan.push_back({1, {x + grid * 2.f, groundY + grid * 2.f}});
+                    plan.push_back({1, {x + grid * 3.f, groundY + grid}});
+                    spacing = std::max(spacing, 11);
                 }
             } else if (type == 3) {
                 int height = platformHeight(rng);
@@ -745,7 +767,7 @@ namespace featured_coach {
                 plan.push_back({8, {x + grid, groundY + grid}});
                 spacing = std::max(spacing, 13);
             } else {
-                int offset = 2 + shapeVariant(rng);
+                int offset = mixedOffset(rng);
                 int height = platformHeight(rng);
                 plan.push_back({8, {x, groundY + grid}});
                 plan.push_back({1, {x + grid * static_cast<float>(offset),
