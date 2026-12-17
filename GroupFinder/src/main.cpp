@@ -282,8 +282,9 @@ namespace {
         // Select every result, then use the result nearest the group's average
         // position as the camera anchor. This keeps the camera near the visual
         // center even though the game's public API centers on a GameObject.
-        auto* objectParent = s_matches.front() ? s_matches.front()->getParent() : nullptr;
-        if (!objectParent) return;
+        // A null parent on the first match is not grounds to abort. The
+        // editor's object list can contain nested or temporarily detached
+        // objects; later valid matches can still provide a camera anchor.
 
         // Use the editor's native group-centering path on the match nearest
         // the arithmetic center. This avoids adding temporary nodes to the
