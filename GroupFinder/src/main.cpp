@@ -745,7 +745,7 @@ namespace {
             if (!m_recentScroll) return;
             // Use the live offset so arrow presses stay correct even after
             // the user has dragged the row manually.
-            m_scrollOffset = std::max(0.f, m_recentScroll->getContentOffset().x + 76.f);
+            m_scrollOffset = std::max(0.f, -m_recentScroll->getContentOffset().x - 76.f);
             updateScrollPosition(true);
         }
 
