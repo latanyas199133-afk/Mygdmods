@@ -659,7 +659,6 @@ namespace {
                 item->setPosition(38.f + slotSpacing * static_cast<float>(i), 23.f);
                 menu->addChild(item);
             }
-            m_recentContainer->setContentSize({304.f, 46.f});
             const float maxOffset = entries.size() > 2
                 ? slotSpacing * static_cast<float>(entries.size() - 2) : 0.f;
             m_scrollOffset = std::clamp(m_scrollOffset, 0.f, maxOffset);
@@ -697,7 +696,10 @@ namespace {
             // the same two-button viewing width. The arrow controls stay outside it.
             m_recentContainer = CCNode::create();
             m_recentContainer->setAnchorPoint({0.f, 0.f});
-            m_recentContainer->setContentSize({224.f, 46.f});
+            // Set the full strip width BEFORE creating the scroll view.
+            // CCScrollView reads its container dimensions during setup; changing
+            // the width afterward can leave its horizontal scroll bounds stale.
+            m_recentContainer->setContentSize({304.f, 46.f});
             m_recentScroll = cocos2d::extension::CCScrollView::create({152.f, 46.f}, m_recentContainer);
             if (!m_recentScroll) return false;
             m_recentScroll->setDirection(cocos2d::extension::kCCScrollViewDirectionHorizontal);
