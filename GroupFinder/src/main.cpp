@@ -631,9 +631,13 @@ namespace {
 
         void updateScrollPosition(bool animated) {
             if (!m_recentScroll) return;
-            // Move the same continuous row of buttons; this is real horizontal
-            // content scrolling, not rebuilding a different pair of page buttons.
-            m_recentScroll->setContentOffset({-m_scrollOffset, 0.f}, animated);
+            // Move the same continuous row of buttons; derive the limit from
+            // the actual scroll-view dimensions so the right edge is reachable.
+            const float maxOffset = std::max(0.f,
+                m_recentContainer->getContentSize().width - m_recentScroll->getViewSize().width);
+            m_scrollOffset = std::clamp(m_scrollOffset, 0.f, maxOffset);
+            m_recentScroll->setContentOffsetInDuration({-m_scrollOffset, 0.f},
+                animated ? 0.16f : 0.f);
         }
 
         void refreshRecentButtons() {
@@ -738,15 +742,19 @@ namespace {
         }
 
         void onScrollLeft(CCObject*) {
-            m_scrollOffset = std::max(0.f, m_scrollOffset - 76.f);
+            if (!m_recentScroll) return;
+            // Use the live offset so arrow presses stay correct even after
+            // the user has dragged the row manually.
+            m_scrollOffset = std::max(0.f, m_recentScroll->getContentOffset().x + 76.f);
             updateScrollPosition(true);
         }
 
         void onScrollRight(CCObject*) {
-            const auto entries = getRecentEntries(m_mode, m_multi);
-            const float maxOffset = entries.size() > 2
-                ? 76.f * static_cast<float>(entries.size() - 2) : 0.f;
-            m_scrollOffset = std::min(maxOffset, m_scrollOffset + 76.f);
+            if (!m_recentScroll || !m_recentContainer) return;
+            const float maxOffset = std::max(0.f,
+                m_recentContainer->getContentSize().width - m_recentScroll->getViewSize().width);
+            m_scrollOffset = std::min(maxOffset, m_recentScroll->getContentOffset().x - 76.f);
+            m_scrollOffset = -m_scrollOffset;
             updateScrollPosition(true);
         }
 
