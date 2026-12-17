@@ -62,11 +62,10 @@ namespace {
                 ? ccColor3B{20, 20, 20}
                 : ccColor3B{255, 255, 255});
 
-            const auto objectSize = object->getContentSize();
-            const float objectHalfHeight = objectSize.height * object->getScaleY() * 0.5f;
+            // Place the number directly on the object, centered at its position.
             const CCPoint labelPosition{
                 object->getPositionX(),
-                object->getPositionY() + objectHalfHeight + label->getContentSize().height * 0.55f * 0.5f + 6.f
+                object->getPositionY()
             };
             label->setPosition(labelPosition);
             labels->addChild(label, 10000);
