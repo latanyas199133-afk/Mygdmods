@@ -1,7 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <alphalaneous.editortab_api/include/EditorTabAPI.hpp>
-#include <alphalaneous.editortab_api/include/ui/EditorTab.hpp>
 
 #include <algorithm>
 #include <array>
