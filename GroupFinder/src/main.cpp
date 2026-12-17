@@ -494,6 +494,12 @@ namespace {
 
         void setTextPopupClosed(SetTextPopup*, gd::string text) override {
             std::string raw = text.c_str();
+            // Remember the last entered text independently for each search button.
+            const char* savedKey = multi ? "last-multi-group-ids" :
+                mode == SearchMode::Members ? "last-members-group-id" :
+                mode == SearchMode::Targets ? "last-triggers-group-id" :
+                "last-find-all-group-id";
+            Mod::get()->setSavedValue<std::string>(savedKey, raw);
             s_searchMode = mode;
             if (!multi) {
                 try {
@@ -545,8 +551,13 @@ namespace {
         s_groupSearchDelegate.editor = editor;
         s_groupSearchDelegate.mode = mode;
         s_groupSearchDelegate.multi = multi;
+        const char* savedKey = multi ? "last-multi-group-ids" :
+            mode == SearchMode::Members ? "last-members-group-id" :
+            mode == SearchMode::Targets ? "last-triggers-group-id" :
+            "last-find-all-group-id";
+        const auto previousInput = Mod::get()->getSavedValue<std::string>(savedKey, "");
         auto popup = SetTextPopup::create(
-            "",
+            previousInput,
             multi ? "Enter group IDs (e.g. 2, 15, 40)" : "Enter a group ID",
             multi ? 64 : 5,
             multi ? "Find Multiple Groups" :
