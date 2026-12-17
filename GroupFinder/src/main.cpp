@@ -541,6 +541,16 @@ namespace {
 
     class GroupIdArrowControls : public CCNode {
     public:
+        static GroupIdArrowControls* create() {
+            auto ret = new GroupIdArrowControls();
+            if (ret && ret->init()) {
+                ret->autorelease();
+                return ret;
+            }
+            CC_SAFE_DELETE(ret);
+            return nullptr;
+        }
+
         CCTextInputNode* m_input = nullptr;
 
         void onDecrease(CCObject*) {
