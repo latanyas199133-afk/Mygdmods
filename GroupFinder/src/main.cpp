@@ -26,6 +26,9 @@ namespace {
     bool s_waitingForGroupSearch = false;
     EditorUI* s_activeEditor = nullptr;
     std::vector<GameObject*> s_matches;
+    // Only objects that actually belong to the searched group(s) determine
+    // the majority badge color; trigger targets are not group members.
+    std::vector<GameObject*> s_colorReferenceObjects;
     size_t s_matchIndex = 0;
     std::string s_currentGroupLabel;
     constexpr int kGroupLabelTag = 0x47464C;
@@ -386,34 +389,36 @@ namespace {
         // green selection tint over the matched object.
         s_activeEditor->centerCameraOnObject(anchor);
 
-        // Find the most common exact displayed tint among the matched
-        // objects. Use that majority tint (not an average of all colors) to
-        // choose the contrasting number color.
+        // Count the exact current object tint for every unique group member.
+        // Trigger objects that merely target the group must not skew the result.
         std::unordered_map<unsigned int, size_t> tintCounts;
         std::unordered_map<unsigned int, ccColor3B> tintValues;
         unsigned int majorityTint = 0;
         size_t majorityCount = 0;
-        for (auto* object : s_matches) {
+        for (auto* object : s_colorReferenceObjects) {
             if (!object) continue;
             const auto tint = object->getColor();
             const unsigned int key = (static_cast<unsigned int>(tint.r) << 16) |
                 (static_cast<unsigned int>(tint.g) << 8) | static_cast<unsigned int>(tint.b);
             const size_t count = ++tintCounts[key];
             tintValues[key] = tint;
+            // Strictly greater preserves a deterministic first-seen winner on ties.
             if (count > majorityCount) {
                 majorityCount = count;
                 majorityTint = key;
             }
         }
-        const auto majorityColor = tintValues[majorityTint];
+        // If the search contains only trigger targets and no group members,
+        // there is no honest majority member color; use a neutral badge.
+        const ccColor3B majorityColor = majorityCount
+            ? tintValues.at(majorityTint) : ccColor3B{128, 128, 128};
         const double majorityLuminance = 0.2126 * majorityColor.r +
             0.7152 * majorityColor.g + 0.0722 * majorityColor.b;
         const ccColor3B markerTextColor = majorityLuminance > 140.0
             ? ccColor3B{20, 20, 20}
             : ccColor3B{255, 255, 255};
 
-        // The badge background uses the majority tint, while its number
-        // switches to dark or light text for contrast.
+        // The badge background uses the members' exact majority tint.
         showGroupLabels(objectLayer, majorityColor, markerTextColor);
 
     }
@@ -426,6 +431,7 @@ namespace {
         s_activeEditor = ui;
         s_currentGroupLabel = std::to_string(groupID);
         s_matches.clear();
+        s_colorReferenceObjects.clear();
         s_matchIndex = 0;
         auto objects = ui->m_editorLayer->m_objects;
         std::vector<GameObject*> members;
@@ -437,6 +443,7 @@ namespace {
             if (auto effect = typeinfo_cast<EffectGameObject*>(object))
                 if (!matchingTargetFieldNames(effect, groupID).empty()) triggers.push_back(effect);
         }
+        s_colorReferenceObjects = members;
         if (s_searchMode == SearchMode::Members || s_searchMode == SearchMode::Both)
             s_matches.insert(s_matches.end(), members.begin(), members.end());
         if (s_searchMode == SearchMode::Targets || s_searchMode == SearchMode::Both) {
@@ -485,6 +492,7 @@ namespace {
             s_currentGroupLabel += std::to_string(groupIDs[i]);
         }
         s_matches.clear();
+        s_colorReferenceObjects.clear();
         s_matchIndex = 0;
         std::unordered_map<int, size_t> memberCounts, triggerCounts;
         std::unordered_set<GameObject*> seenMatches;
@@ -505,6 +513,9 @@ namespace {
                     if (match) { ++triggerCounts[id]; matchedAnyGroup = true; }
                 }
             }
+            bool isMemberOfSearchedGroup = false;
+            for (int id : groupIDs) if (hasGroup(object, id)) isMemberOfSearchedGroup = true;
+            if (isMemberOfSearchedGroup) s_colorReferenceObjects.push_back(object);
             if (matchedAnyGroup && seenMatches.insert(object).second) s_matches.push_back(object);
         }
         if (!s_matches.empty()) jumpToGroupCenter();
