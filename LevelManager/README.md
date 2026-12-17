@@ -28,7 +28,7 @@ Starter project branch: `level-manager-start`.
 
 The Android64 GitHub Actions build currently fails before compiling the mod source. The failure is in the GeodeBindings target: generated bindings compile `CCFileUtilsWin32.cpp` for Android, which includes `CCFileUtilsWin32.h`; Clang then reports duplicate declarations of `CCFileUtils::init()` at header lines 50 and 58. This is an SDK/bindings build blocker, not evidence of a Level Manager source-code failure.
 
-No installable `.geode` artifact has been produced. The build configuration must be corrected and a successful Android64 build confirmed before feature work can be called build-verified. No in-game test has been performed.
+No installable `.geode` artifact has been produced. The build configuration must be corrected and a successful Android64 build confirmed before feature work can be called build-verified. No in-game test has been performed. The CI workflow now uses the corrected Geode nightly SDK header while retaining the mod's 5.0.0 minimum runtime requirement.
 
 ## Development milestones
 
