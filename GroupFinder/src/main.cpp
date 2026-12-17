@@ -662,7 +662,7 @@ namespace {
                 this, menu_selector(RecentGroupIdsPopup::onChoose));
             if (enter) {
                 enter->setTag(0);
-                enter->setPosition(0.f, -145.f);
+                enter->setPosition(0.f, -120.f);
                 menu->addChild(enter);
             }
             m_mainLayer->addChild(menu);
