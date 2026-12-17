@@ -87,13 +87,13 @@ namespace {
         void onInfo(CCObject*) {
             FLAlertLayer::create(
                 "Group Finder Info",
-                "FIND ALL: Finds group members and triggers targeting the ID.\\n\\n"
-                "MEMBERS: Finds objects assigned to the group ID.\\n\\n"
-                "TRIGGERS: Finds triggers that reference the group ID.\\n\\n"
-                "MULTI-GROUP: Search 1–10 IDs at once (comma-separated).\\n\\n"
-                "BROWSE RESULTS: Move between objects from your latest search.\\n\\n"
-                "RECENT IDs: Tap a saved ID to search again. Use the arrows to scroll through the recent IDs. "
-                "On the ID-entry screen, the left/right arrows decrease or increase the ID.",
+                "FIND ALL: Finds group members and targeting triggers.\n\n"
+                "MEMBERS: Finds objects assigned to the group.\n\n"
+                "TRIGGERS: Finds triggers targeting the group.\n\n"
+                "MULTI-GROUP: Search up to 10 IDs.\n\n"
+                "BROWSE: Move between your search results.\n\n"
+                "RECENT IDs: Reuse your last four searches.\n\n"
+                "ID arrows: Decrease or increase the entered ID.",
                 "OK"
             )->show();
         }
@@ -103,7 +103,9 @@ namespace {
         if (!popup) return;
         auto handler = GroupFinderInfoHandler::create();
         auto menu = CCMenu::create();
-        auto sprite = ButtonSprite::create("i", 28, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.55f);
+        // Use Geometry Dash's native info icon instead of a text-letter button.
+        auto sprite = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
+        if (sprite) sprite->setScale(0.75f);
         auto item = CCMenuItemSpriteExtra::create(
             sprite, handler, menu_selector(GroupFinderInfoHandler::onInfo));
         if (!menu || !item) return;
@@ -929,7 +931,7 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 // EditorTab API v2 expects an EditButtonBar for BUILD-mode tabs.
                 // A free-positioned CCMenu is added to EditorUI's origin and ends
                 // up outside the visible toolbar area on many screen sizes.
-                std::array<geode::Ref<CCNode>, 6> items;
+                std::array<geode::Ref<CCNode>, 5> items;
 
                 auto makeTool = [this](const char* label, cocos2d::SEL_MenuHandler callback) -> geode::Ref<CCNode> {
                     auto sprite = ButtonSprite::create(label, 82, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.52f);
@@ -944,7 +946,6 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 items[2] = makeTool("Triggers", menu_selector(GroupFinderEditorUI::onSearchTargets));
                 items[3] = makeTool("Multi-Group", menu_selector(GroupFinderEditorUI::onMultiSearch));
                 items[4] = makeTool("Browse Results", menu_selector(GroupFinderEditorUI::onBrowseResults));
-                items[5] = makeTool("Info", menu_selector(GroupFinderEditorUI::onInfo));
 
                 if (std::any_of(items.begin(), items.end(), [](auto const& item) { return !item; }))
                     return nullptr;
@@ -971,20 +972,6 @@ class $modify(GroupFinderEditorUI, EditorUI) {
     void onSearchTargets(CCObject*) { openGroupInput(SearchMode::Targets); }
     void onMultiSearch(CCObject*) { openFinderMenu(this, SearchMode::Both, true); }
     void onBrowseResults(CCObject*) { openFinderMenu(this, SearchMode::Both, false, true); }
-
-    void onInfo(CCObject*) {
-        FLAlertLayer::create(
-            "Group Finder Info",
-            "FIND ALL: Finds group members and triggers targeting the ID.\\n\\n"
-            "MEMBERS: Finds objects assigned to the group ID.\\n\\n"
-            "TRIGGERS: Finds triggers that reference the group ID.\\n\\n"
-            "MULTI-GROUP: Search 1–10 IDs at once (comma-separated).\\n\\n"
-            "BROWSE RESULTS: Move between objects from your latest search.\\n\\n"
-            "RECENT IDs: Tap a saved ID to search again. Use the arrows to scroll through the recent IDs. "
-            "On the ID-entry screen, the left/right arrows decrease or increase the ID.",
-            "OK"
-        )->show();
-    }
 
     void onPreviousMatch(CCObject*) {
         if (s_matches.empty()) {
