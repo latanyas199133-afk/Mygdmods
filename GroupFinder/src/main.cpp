@@ -38,10 +38,10 @@ namespace {
         if (!trigger) return fields;
 
         const std::array<TargetField, 4> known = {{
-            {"Target Group", trigger->m_targetGroupID},
-            {"Center Group", trigger->m_centerGroupID},
-            {"Rotation Target", trigger->m_rotationTargetID},
-            {"Dynamic Center", trigger->m_targetModCenterID},
+            {"Target", trigger->m_targetGroupID},
+            {"Center", trigger->m_centerGroupID},
+            {"Rotate", trigger->m_rotationTargetID},
+            {"Dyn Center", trigger->m_targetModCenterID},
         }};
 
         for (auto const& field : known) {
@@ -100,69 +100,53 @@ namespace {
             FLAlertLayer::create("Group Finder", "Could not access the current editor object list.", "OK")->show();
             return;
         }
-
         s_activeEditor = ui;
         s_matches.clear();
         s_matchIndex = 0;
-
         auto objects = ui->m_editorLayer->m_objects;
         std::vector<GameObject*> members;
         std::vector<EffectGameObject*> triggers;
-
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object) continue;
-
             if (hasGroup(object, groupID)) members.push_back(object);
-
-            if (auto effect = typeinfo_cast<EffectGameObject*>(object)) {
+            if (auto effect = typeinfo_cast<EffectGameObject*>(object))
                 if (!matchingTargetFieldNames(effect, groupID).empty()) triggers.push_back(effect);
-            }
         }
-
-        if (s_searchMode == SearchMode::Members || s_searchMode == SearchMode::Both) {
+        if (s_searchMode == SearchMode::Members || s_searchMode == SearchMode::Both)
             s_matches.insert(s_matches.end(), members.begin(), members.end());
-        }
         if (s_searchMode == SearchMode::Targets || s_searchMode == SearchMode::Both) {
-            for (auto* trigger : triggers) {
-                if (std::find(s_matches.begin(), s_matches.end(), trigger) == s_matches.end()) {
+            for (auto* trigger : triggers)
+                if (std::find(s_matches.begin(), s_matches.end(), trigger) == s_matches.end())
                     s_matches.push_back(trigger);
-                }
-            }
         }
         if (!s_matches.empty()) s_matchIndex = s_matches.size() - 1;
-
-        std::string modeName = s_searchMode == SearchMode::Members ? "Group members" :
-            s_searchMode == SearchMode::Targets ? "Trigger targets" : "Group members + trigger targets";
-        std::string report = fmt::format(
-            "Group ID: {}\nSearch: {}\n\nObjects assigned to group: {}\nTriggers targeting group: {}\nNavigable matches: {}\n",
-            groupID, modeName, members.size(), triggers.size(), s_matches.size()
-        );
-
+        const char* modeName = s_searchMode == SearchMode::Members ? "MEMBERS" :
+            s_searchMode == SearchMode::Targets ? "TARGETS" : "MEMBERS + TARGETS";
+        std::string report = fmt::format("GROUP {}  |  {}\n", groupID, modeName);
+        report += fmt::format("Members: {}   Targets: {}\nMatches: {}",
+            members.size(), triggers.size(), s_matches.size());
+        constexpr size_t shown = 3;
         if (s_searchMode == SearchMode::Members || s_searchMode == SearchMode::Both) {
-            report += "\nGROUP MEMBERS (first 6):\n";
-            for (size_t i = 0; i < std::min<size_t>(members.size(), 6); ++i) {
+            report += "\n\nMEMBERS";
+            for (size_t i = 0; i < std::min(shown, members.size()); ++i) {
                 auto p = members[i]->getPosition();
-                report += fmt::format("• Object ID {} at ({:.0f}, {:.0f})\n",
-                    members[i]->m_objectID, p.x, p.y);
+                report += fmt::format("\nObj {} @ {:.0f}, {:.0f}", members[i]->m_objectID, p.x, p.y);
             }
-            if (members.empty()) report += "No group members found.\n";
-            if (members.size() > 6) report += fmt::format("…and {} more.\n", members.size() - 6);
+            if (members.empty()) report += "\nNone found";
+            else if (members.size() > shown) report += fmt::format("\n+ {} more", members.size() - shown);
         }
-
         if (s_searchMode == SearchMode::Targets || s_searchMode == SearchMode::Both) {
-            report += "\nTRIGGERS TARGETING THIS GROUP (first 6):\n";
-            for (size_t i = 0; i < std::min<size_t>(triggers.size(), 6); ++i) {
+            report += "\n\nTRIGGERS";
+            for (size_t i = 0; i < std::min(shown, triggers.size()); ++i) {
                 auto p = triggers[i]->getPosition();
-                report += fmt::format("• {} at ({:.0f}, {:.0f})\n",
-                    triggerDescription(triggers[i], groupID), p.x, p.y);
+                report += fmt::format("\n{} @ {:.0f}, {:.0f}", triggerDescription(triggers[i], groupID), p.x, p.y);
             }
-            if (triggers.empty()) report += "No targeting triggers found in the supported target fields.\n";
-            if (triggers.size() > 6) report += fmt::format("…and {} more.\n", triggers.size() - 6);
+            if (triggers.empty()) report += "\nNone found";
+            else if (triggers.size() > shown) report += fmt::format("\n+ {} more", triggers.size() - shown);
         }
-
-        report += "\nUse Prev / Next in the editor toolbar to select and center the camera on matches.";
-        FLAlertLayer::create("Group Finder Results", report, "Close")->show();
+        report += "\n\nUse Prev / Next to browse matches.";
+        FLAlertLayer::create("Group Finder", report, "Close")->show();
     }
 
     void showMultiSearchResults(EditorUI* ui, const std::vector<int>& groupIDs) {
