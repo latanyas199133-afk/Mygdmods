@@ -30,7 +30,7 @@ namespace {
     std::string s_currentGroupLabel;
     constexpr int kGroupLabelTag = 0x47464C;
 
-    void showGroupLabelAtPosition(CCNode* objectLayer, CCPoint localPosition) {
+    void showGroupLabelAtPosition(CCNode* objectLayer, CCPoint localPosition, ccColor3B textColor) {
         if (!objectLayer) return;
 
         // Keep the temporary marker on the editor's object layer rather than
@@ -44,6 +44,7 @@ namespace {
         label->setAnchorPoint({0.5f, 0.5f});
         label->setPosition(localPosition);
         label->setScale(0.38f);
+        label->setColor(textColor);
         label->setZOrder(10000);
         objectLayer->addChild(label, 10000);
         label->runAction(CCSequence::create(
@@ -358,9 +359,26 @@ namespace {
         }
         s_activeEditor->centerCameraOnObject(anchor);
 
+        // Pick a high-contrast marker color from the actual displayed tint
+        // of the matched objects. Bright groups get a dark number; dark
+        // groups get a light number so the indicator does not disappear
+        // against similarly colored objects.
+        double colorLuminance = 0.0;
+        size_t colorCount = 0;
+        for (auto* object : s_matches) {
+            if (!object) continue;
+            const auto color = object->getColor();
+            colorLuminance += 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+            ++colorCount;
+        }
+        const bool useDarkText = colorCount && (colorLuminance / colorCount) > 140.0;
+        const ccColor3B markerColor = useDarkText
+            ? ccColor3B{20, 20, 20}
+            : ccColor3B{255, 255, 255};
+
         // The marker uses the same level-space coordinates as GameObject
         // positions and is attached to the editor object layer.
-        showGroupLabelAtPosition(objectLayer, groupCenter);
+        showGroupLabelAtPosition(objectLayer, groupCenter, markerColor);
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
