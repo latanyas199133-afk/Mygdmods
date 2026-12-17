@@ -27,6 +27,29 @@ namespace {
     EditorUI* s_activeEditor = nullptr;
     std::vector<GameObject*> s_matches;
     size_t s_matchIndex = 0;
+    std::string s_currentGroupLabel = "GROUP";
+    constexpr int kGroupLabelTag = 0x47464C;
+
+    void showGroupLabelAtPosition(CCPoint position) {
+        if (!s_activeEditor || !s_activeEditor->m_editorLayer) return;
+        auto layer = s_activeEditor->m_editorLayer;
+        if (auto old = layer->getChildByTag(kGroupLabelTag))
+            old->removeFromParentAndCleanup(true);
+
+        auto label = CCLabelBMFont::create(s_currentGroupLabel.c_str(), "bigFont.fnt");
+        if (!label) return;
+        label->setTag(kGroupLabelTag);
+        label->setAnchorPoint({0.5f, 0.5f});
+        label->setPosition(position.x, position.y + 55.f);
+        label->setScale(0.75f);
+        label->setZOrder(10000);
+        layer->addChild(label, 10000);
+        label->runAction(CCSequence::create(
+            CCDelayTime::create(6.f),
+            CCCallFunc::create(label, callfunc_selector(CCNode::removeFromParent)),
+            nullptr
+        ));
+    }
 
     void showSearchResults(EditorUI* ui, int groupID);
     void showMultiSearchResults(EditorUI* ui, const std::vector<int>& groupIDs);
@@ -268,6 +291,7 @@ namespace {
 
         s_matchIndex = index;
         s_activeEditor->centerCameraOnObject(object);
+        showGroupLabelAtPosition(object->getPosition());
 
         auto selected = CCArray::create();
         if (selected) {
@@ -316,6 +340,7 @@ namespace {
             s_activeEditor->changeSelectedObjects(selected, true);
         s_matchIndex = anchorIndex;
         s_activeEditor->centerCameraOnObject(s_matches[anchorIndex]);
+        showGroupLabelAtPosition({centerX, centerY});
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
@@ -324,6 +349,7 @@ namespace {
             return;
         }
         s_activeEditor = ui;
+        s_currentGroupLabel = fmt::format("GROUP {}", groupID);
         s_matches.clear();
         s_matchIndex = 0;
         auto objects = ui->m_editorLayer->m_objects;
@@ -378,6 +404,11 @@ namespace {
             return;
         }
         s_activeEditor = ui;
+        s_currentGroupLabel = "GROUPS: ";
+        for (size_t i = 0; i < groupIDs.size(); ++i) {
+            if (i) s_currentGroupLabel += ", ";
+            s_currentGroupLabel += std::to_string(groupIDs[i]);
+        }
         s_matches.clear();
         s_matchIndex = 0;
         std::unordered_map<int, size_t> memberCounts, triggerCounts;
