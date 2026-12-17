@@ -624,60 +624,46 @@ namespace {
         EditorUI* m_editor = nullptr;
         SearchMode m_mode = SearchMode::Both;
         bool m_multi = false;
-        size_t m_scrollOffset = 0;
-        // All four controls share ONE CCMenu. Separate overlapping menus
-        // could intercept touches before the arrow callbacks were reached.
-        CCMenu* m_recentMenu = nullptr;
+        cocos2d::extension::CCScrollView* m_recentScroll = nullptr;
+        CCNode* m_recentContainer = nullptr;
+        CCMenu* m_arrowMenu = nullptr;
+        float m_scrollOffset = 0.f;
+
+        void updateScrollPosition(bool animated) {
+            if (!m_recentScroll) return;
+            // Move the same continuous row of buttons; this is real horizontal
+            // content scrolling, not rebuilding a different pair of page buttons.
+            m_recentScroll->setContentOffset({-m_scrollOffset, 0.f}, animated);
+        }
 
         void refreshRecentButtons() {
-            if (!m_recentMenu) return;
-            m_recentMenu->removeAllChildrenWithCleanup(true);
+            if (!m_recentContainer) return;
+            m_recentContainer->removeAllChildrenWithCleanup(true);
             auto entries = getRecentEntries(m_mode, m_multi);
+            auto menu = CCMenu::create();
+            menu->setPosition({0.f, 0.f});
+            m_recentContainer->addChild(menu);
 
-            // Two fixed-size recent-ID slots, with a horizontal window over
-            // the four saved entries.
-            for (size_t column = 0; column < 2; ++column) {
-                size_t index = m_scrollOffset + column;
-                const bool hasEntry = index < entries.size();
-                std::string label = hasEntry ? entries[index] : "";
+            constexpr float slotSpacing = 56.f;
+            for (size_t i = 0; i < 4; ++i) {
+                const bool hasEntry = i < entries.size();
+                std::string label = hasEntry ? entries[i] : "";
                 if (label.size() > 5) label = label.substr(0, 4) + "...";
-                auto button = ButtonSprite::create(label.c_str(), 48, true,
+                auto sprite = ButtonSprite::create(label.c_str(), 48, true,
                     "bigFont.fnt", "GJ_button_05.png", 24.f, 0.42f);
                 auto item = CCMenuItemSpriteExtra::create(
-                    button, this, menu_selector(RecentGroupIdsPopup::onChoose));
+                    sprite, this, menu_selector(RecentGroupIdsPopup::onChoose));
                 if (!item) continue;
-                item->setTag(hasEntry ? static_cast<int>(index + 1) : -1);
+                item->setTag(hasEntry ? static_cast<int>(i + 1) : -1);
                 item->setEnabled(hasEntry);
-                item->setPosition(column == 0 ? -38.f : 38.f, 0.f);
-                m_recentMenu->addChild(item);
+                item->setPosition(26.f + slotSpacing * static_cast<float>(i), 23.f);
+                menu->addChild(item);
             }
-
-            // Keep the actual arrow sprites in the SAME menu as the ID
-            // buttons so their touch targets cannot be masked by another menu.
-            auto leftArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            auto rightArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            if (leftArrow) leftArrow->setScale(0.58f);
-            if (rightArrow) {
-                rightArrow->setScale(0.58f);
-                rightArrow->setFlipX(true);
-            }
-            if (leftArrow) {
-                auto left = CCMenuItemSpriteExtra::create(
-                    leftArrow, this, menu_selector(RecentGroupIdsPopup::onScrollLeft));
-                if (left) {
-                    left->setPosition(-91.f, 0.f);
-                    m_recentMenu->addChild(left);
-                }
-            }
-            if (rightArrow) {
-                auto right = CCMenuItemSpriteExtra::create(
-                    rightArrow, this, menu_selector(RecentGroupIdsPopup::onScrollRight));
-                if (right) {
-                    right->setPosition(91.f, 0.f);
-                    m_recentMenu->addChild(right);
-                }
-            }
-            m_recentMenu->setVisible(true);
+            m_recentContainer->setContentSize({224.f, 46.f});
+            const float maxOffset = entries.size() > 2
+                ? slotSpacing * static_cast<float>(entries.size() - 2) : 0.f;
+            m_scrollOffset = std::clamp(m_scrollOffset, 0.f, maxOffset);
+            updateScrollPosition(false);
         }
 
         bool init(EditorUI* editor, SearchMode mode, bool multi) {
@@ -696,38 +682,70 @@ namespace {
                 m_mainLayer->addChild(caption);
             }
 
-            auto menu = CCMenu::create();
-            menu->setPosition(140.f, 155.f);
+            auto enterMenu = CCMenu::create();
+            enterMenu->setPosition(140.f, 155.f);
             auto enter = CCMenuItemSpriteExtra::create(
                 ButtonSprite::create("Enter ID", 92, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.52f),
                 this, menu_selector(RecentGroupIdsPopup::onChoose));
             if (enter) {
                 enter->setTag(0);
-                enter->setPosition(0.f, 0.f);
-                menu->addChild(enter);
+                enterMenu->addChild(enter);
             }
-            m_mainLayer->addChild(menu);
+            m_mainLayer->addChild(enterMenu);
 
-            m_recentMenu = CCMenu::create();
-            m_recentMenu->setPosition(140.f, 100.f);
-            m_mainLayer->addChild(m_recentMenu);
+            // The scroll view clips a single four-button horizontal strip to
+            // the same two-button viewing width. The arrow controls stay outside it.
+            m_recentContainer = CCNode::create();
+            m_recentContainer->setAnchorPoint({0.f, 0.f});
+            m_recentContainer->setContentSize({224.f, 46.f});
+            m_recentScroll = cocos2d::extension::CCScrollView::create({112.f, 46.f}, m_recentContainer);
+            if (!m_recentScroll) return false;
+            m_recentScroll->setDirection(cocos2d::extension::kCCScrollViewDirectionHorizontal);
+            m_recentScroll->setBounceable(false);
+            m_recentScroll->setPosition({84.f, 77.f});
+            m_mainLayer->addChild(m_recentScroll);
             refreshRecentButtons();
+
+            m_arrowMenu = CCMenu::create();
+            m_arrowMenu->setPosition({140.f, 100.f});
+            auto leftSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            auto rightSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            if (leftSprite) leftSprite->setScale(0.58f);
+            if (rightSprite) {
+                rightSprite->setScale(0.58f);
+                rightSprite->setFlipX(true);
+            }
+            if (leftSprite) {
+                auto left = CCMenuItemSpriteExtra::create(
+                    leftSprite, this, menu_selector(RecentGroupIdsPopup::onScrollLeft));
+                if (left) {
+                    left->setPosition(-91.f, 0.f);
+                    m_arrowMenu->addChild(left);
+                }
+            }
+            if (rightSprite) {
+                auto right = CCMenuItemSpriteExtra::create(
+                    rightSprite, this, menu_selector(RecentGroupIdsPopup::onScrollRight));
+                if (right) {
+                    right->setPosition(91.f, 0.f);
+                    m_arrowMenu->addChild(right);
+                }
+            }
+            m_mainLayer->addChild(m_arrowMenu);
             return true;
         }
 
         void onScrollLeft(CCObject*) {
-            if (m_scrollOffset > 0) {
-                --m_scrollOffset;
-                refreshRecentButtons();
-            }
+            m_scrollOffset = std::max(0.f, m_scrollOffset - 56.f);
+            updateScrollPosition(true);
         }
 
         void onScrollRight(CCObject*) {
             const auto entries = getRecentEntries(m_mode, m_multi);
-            if (m_scrollOffset + 2 < entries.size()) {
-                ++m_scrollOffset;
-                refreshRecentButtons();
-            }
+            const float maxOffset = entries.size() > 2
+                ? 56.f * static_cast<float>(entries.size() - 2) : 0.f;
+            m_scrollOffset = std::min(maxOffset, m_scrollOffset + 56.f);
+            updateScrollPosition(true);
         }
 
         void onChoose(CCObject* sender) {
