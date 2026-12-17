@@ -733,8 +733,7 @@ namespace {
                     m_arrowMenu->addChild(right);
                 }
             }
-            // Keep arrow controls above the scroll view so taps reach the buttons.
-            m_mainLayer->addChild(m_arrowMenu, 1000);
+            m_mainLayer->addChild(m_arrowMenu);
             return true;
         }
 
