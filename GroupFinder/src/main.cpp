@@ -794,8 +794,8 @@ namespace {
                 const bool hasEntry = i < entries.size();
                 std::string label = hasEntry ? entries[i] : "";
                 if (label.size() > 5) label = label.substr(0, 4) + "...";
-                auto sprite = ButtonSprite::create(label.c_str(), 48, true,
-                    "bigFont.fnt", "GJ_button_05.png", 24.f, 0.42f);
+                auto sprite = ButtonSprite::create(label.c_str(), 54, true,
+                    "bigFont.fnt", "GJ_button_05.png", 24.f, 0.46f);
                 auto item = CCMenuItemSpriteExtra::create(
                     sprite, this, menu_selector(RecentGroupIdsPopup::onChoose));
                 if (!item) continue;
@@ -829,7 +829,7 @@ namespace {
             addGroupFinderInfoButton(this, featureTitle, featureInfo);
             auto caption = CCLabelBMFont::create("Recently Used IDs", "goldFont.fnt");
             if (caption) {
-                caption->setScale(0.52f);
+                caption->setScale(0.56f);
                 caption->setPosition(140.f, 126.f);
                 m_mainLayer->addChild(caption, 5);
             }
@@ -837,7 +837,7 @@ namespace {
             auto enterMenu = CCMenu::create();
             enterMenu->setPosition(140.f, 155.f);
             auto enter = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create("Enter ID", 92, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.52f),
+                ButtonSprite::create("Enter ID", 104, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.56f),
                 this, menu_selector(RecentGroupIdsPopup::onChoose));
             if (enter) {
                 enter->setTag(0);
@@ -865,9 +865,9 @@ namespace {
             m_arrowMenu->setPosition({140.f, 100.f});
             auto leftSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
             auto rightSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            if (leftSprite) leftSprite->setScale(0.58f);
+            if (leftSprite) leftSprite->setScale(0.62f);
             if (rightSprite) {
-                rightSprite->setScale(0.58f);
+                rightSprite->setScale(0.62f);
                 rightSprite->setFlipX(true);
             }
             if (leftSprite) {
