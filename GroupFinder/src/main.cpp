@@ -1028,7 +1028,7 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 std::array<geode::Ref<CCNode>, 6> items;
 
                 auto makeTool = [this](const char* label, cocos2d::SEL_MenuHandler callback) -> geode::Ref<CCNode> {
-                    auto sprite = ButtonSprite::create(label, 112, true, "goldFont.fnt", "GJ_button_01.png", 26.f, 0.62f);
+                    auto sprite = ButtonSprite::create(label, 212, true, "goldFont.fnt", "GJ_button_01.png", 26.f, 0.62f);
                     if (!sprite) return nullptr;
                     auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
                     if (!item) return nullptr;
