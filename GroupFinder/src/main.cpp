@@ -467,25 +467,29 @@ class $modify(GroupFinderEditorUI, EditorUI) {
             "group-finder"_spr,
             alpha::editor_tabs::BUILD,
             [this]() -> CCNode* {
-                auto menu = CCMenu::create();
-                if (!menu) return nullptr;
-                menu->setPosition(0.f, 0.f);
+                // EditorTab API v2 expects an EditButtonBar for BUILD-mode tabs.
+                // A free-positioned CCMenu is added to EditorUI's origin and ends
+                // up outside the visible toolbar area on many screen sizes.
+                std::array<geode::Ref<CCNode>, 5> items;
 
-                auto addTool = [this, menu](const char* label, cocos2d::SEL_MenuHandler callback, float x, float y) {
+                auto makeTool = [this](const char* label, cocos2d::SEL_MenuHandler callback) -> geode::Ref<CCNode> {
                     auto sprite = ButtonSprite::create(label, 82, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.52f);
-                    if (!sprite) return;
+                    if (!sprite) return nullptr;
                     auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
-                    if (!item) return;
-                    item->setPosition(x, y);
-                    menu->addChild(item);
+                    if (!item) return nullptr;
+                    return geode::Ref<CCNode>(item);
                 };
 
-                addTool("Find All", menu_selector(GroupFinderEditorUI::onSearchBoth), -47.f, 34.f);
-                addTool("Members", menu_selector(GroupFinderEditorUI::onSearchMembers), 47.f, 34.f);
-                addTool("Triggers", menu_selector(GroupFinderEditorUI::onSearchTargets), -47.f, 0.f);
-                addTool("Multi-Group", menu_selector(GroupFinderEditorUI::onMultiSearch), 47.f, 0.f);
-                addTool("Browse Results", menu_selector(GroupFinderEditorUI::onBrowseResults), 0.f, -34.f);
-                return menu;
+                items[0] = makeTool("Find All", menu_selector(GroupFinderEditorUI::onSearchBoth));
+                items[1] = makeTool("Members", menu_selector(GroupFinderEditorUI::onSearchMembers));
+                items[2] = makeTool("Triggers", menu_selector(GroupFinderEditorUI::onSearchTargets));
+                items[3] = makeTool("Multi-Group", menu_selector(GroupFinderEditorUI::onMultiSearch));
+                items[4] = makeTool("Browse Results", menu_selector(GroupFinderEditorUI::onBrowseResults));
+
+                if (std::any_of(items.begin(), items.end(), [](auto const& item) { return !item; }))
+                    return nullptr;
+
+                return alpha::editor_tabs::createEditButtonBar(items);
             },
             []() -> CCNode* {
                 auto icon = CCLabelBMFont::create("GF", "bigFont.fnt");
