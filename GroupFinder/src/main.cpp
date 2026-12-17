@@ -77,31 +77,26 @@ namespace {
         ));
     }
     class GroupFinderInfoHandler : public CCNode {
+    protected:
+        std::string m_title;
+        std::string m_description;
     public:
-        static GroupFinderInfoHandler* create() {
+        static GroupFinderInfoHandler* create(const char* title, const char* description) {
             auto ret = new GroupFinderInfoHandler();
+            ret->m_title = title ? title : "Info";
+            ret->m_description = description ? description : "";
             ret->autorelease();
             return ret;
         }
 
         void onInfo(CCObject*) {
-            FLAlertLayer::create(
-                "Group Finder Info",
-                "FIND ALL: Finds group members and targeting triggers.\n\n"
-                "MEMBERS: Finds objects assigned to the group.\n\n"
-                "TRIGGERS: Finds triggers targeting the group.\n\n"
-                "MULTI-GROUP: Search up to 10 IDs.\n\n"
-                "BROWSE: Move between your search results.\n\n"
-                "RECENT IDs: Reuse your last four searches.\n\n"
-                "ID arrows: Decrease or increase the entered ID.",
-                "OK"
-            )->show();
+            FLAlertLayer::create(m_title.c_str(), m_description.c_str(), "OK")->show();
         }
     };
 
-    void addGroupFinderInfoButton(CCNode* popup) {
+    void addGroupFinderInfoButton(CCNode* popup, const char* title, const char* description) {
         if (!popup) return;
-        auto handler = GroupFinderInfoHandler::create();
+        auto handler = GroupFinderInfoHandler::create(title, description);
         auto menu = CCMenu::create();
         // Use Geometry Dash's native info icon instead of a text-letter button.
         auto sprite = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
@@ -135,7 +130,15 @@ namespace {
             m_mode = mode;
             m_multi = multi;
             m_navigation = navigation;
-            addGroupFinderInfoButton(this);
+            addGroupFinderInfoButton(this,
+                navigation ? "Browse Search Results" : multi ? "Find Multiple Groups" :
+                mode == SearchMode::Members ? "Find Group Members" :
+                mode == SearchMode::Targets ? "Find Targeting Triggers" : "Find Group Objects",
+                navigation ? "Use Previous and Next to move through the objects found by your last search." :
+                multi ? "Search several group IDs at once. Enter up to 10 IDs separated by commas." :
+                mode == SearchMode::Members ? "Find every object assigned to the entered group ID." :
+                mode == SearchMode::Targets ? "Find triggers that target the entered group ID." :
+                "Find both objects assigned to the group ID and triggers that target it.");
 
             const char* title = navigation ? "Browse Search Results" :
                 multi ? "Find Multiple Groups" :
@@ -643,7 +646,14 @@ namespace {
             return;
         }
         popup->m_delegate = &s_groupSearchDelegate;
-        addGroupFinderInfoButton(popup);
+        addGroupFinderInfoButton(popup,
+            multi ? "Find Multiple Groups" :
+            mode == SearchMode::Members ? "Find Group Members" :
+            mode == SearchMode::Targets ? "Find Targeting Triggers" : "Find Group Objects",
+            multi ? "Enter up to 10 group IDs separated by commas, then press Search to find them." :
+            mode == SearchMode::Members ? "Enter one group ID to find every object assigned to that group. Use the arrows to change the ID." :
+            mode == SearchMode::Targets ? "Enter one group ID to find triggers whose target fields reference it. Use the arrows to change the ID." :
+            "Enter one group ID to find its members and triggers targeting it. Use the arrows to change the ID.");
 
         // Explicitly preserve the saved value, or keep a genuinely empty field
         // on a first use so the first increase press produces ID 1.
@@ -790,7 +800,14 @@ namespace {
             m_mode = mode;
             m_multi = multi;
             this->setTitle("Recently Used IDs");
-            addGroupFinderInfoButton(this);
+            addGroupFinderInfoButton(this,
+                multi ? "Recent Multi-Group IDs" :
+                mode == SearchMode::Members ? "Recent Member IDs" :
+                mode == SearchMode::Targets ? "Recent Trigger IDs" : "Recent Find All IDs",
+                multi ? "Choose one of your four most recently used multi-group ID lists to search again." :
+                mode == SearchMode::Members ? "Choose one of your four most recently searched group IDs to find its assigned objects again." :
+                mode == SearchMode::Targets ? "Choose one of your four most recently searched group IDs to find targeting triggers again." :
+                "Choose one of your four most recently searched group IDs to find its members and targeting triggers again.");
 
             auto caption = CCLabelBMFont::create(
                 multi ? "Tap a recent ID list to search it." : "Tap an ID to search it again.",
