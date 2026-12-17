@@ -220,8 +220,10 @@ namespace {
             if (!m_status) return;
             if (s_matches.empty()) {
                 m_status->setString("No active results");
+                m_status->setColor({190, 190, 190});
             } else {
                 m_status->setString(fmt::format("Match {} of {}", s_matchIndex + 1, s_matches.size()).c_str());
+                m_status->setColor({125, 235, 145});
             }
         }
 
