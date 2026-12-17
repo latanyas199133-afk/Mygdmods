@@ -486,6 +486,40 @@ namespace {
         // already moved to the center of all matching objects.
     }
 
+    const char* getRecentKey(SearchMode mode, bool multi) {
+        return multi ? "recent-multi-group-searches" :
+            mode == SearchMode::Members ? "recent-members-group-ids" :
+            mode == SearchMode::Targets ? "recent-triggers-group-ids" :
+            "recent-find-all-group-ids";
+    }
+
+    std::vector<std::string> getRecentEntries(SearchMode mode, bool multi) {
+        std::vector<std::string> entries;
+        auto saved = Mod::get()->getSavedValue<std::string>(getRecentKey(mode, multi), "");
+        std::stringstream stream(saved);
+        std::string entry;
+        while (std::getline(stream, entry, '\n')) {
+            if (!entry.empty()) entries.push_back(entry);
+            if (entries.size() == 4) break;
+        }
+        return entries;
+    }
+
+    void rememberRecentEntry(SearchMode mode, bool multi, const std::string& entry) {
+        auto entries = getRecentEntries(mode, multi);
+        entries.erase(std::remove(entries.begin(), entries.end(), entry), entries.end());
+        entries.insert(entries.begin(), entry);
+        if (entries.size() > 4) entries.resize(4);
+        std::string saved;
+        for (auto const& item : entries) {
+            if (!saved.empty()) saved += "\n";
+            saved += item;
+        }
+        Mod::get()->setSavedValue<std::string>(getRecentKey(mode, multi), saved);
+    }
+
+    void processSearchInput(EditorUI* editor, SearchMode mode, bool multi, const std::string& input);
+
     class GroupSearchDelegate : public SetTextPopupDelegate {
     public:
         EditorUI* editor = nullptr;
@@ -494,58 +528,18 @@ namespace {
 
         void setTextPopupClosed(SetTextPopup*, gd::string text) override {
             std::string raw = text.c_str();
-            // Remember the last entered text independently for each search button.
             const char* savedKey = multi ? "last-multi-group-ids" :
                 mode == SearchMode::Members ? "last-members-group-id" :
                 mode == SearchMode::Targets ? "last-triggers-group-id" :
                 "last-find-all-group-id";
             Mod::get()->setSavedValue<std::string>(savedKey, raw);
-            s_searchMode = mode;
-            if (!multi) {
-                try {
-                    size_t used = 0;
-                    int id = std::stoi(raw, &used);
-                    if (used != raw.size() || id <= 0 || id > 99999)
-                        throw std::invalid_argument("group id");
-                    s_searchMode = mode;
-                    showSearchResults(editor, id);
-                } catch (...) {
-                    FLAlertLayer::create("Invalid Group ID",
-                        "Enter a whole number from 1 to 99999.", "OK")->show();
-                }
-                return;
-            }
-
-            std::replace(raw.begin(), raw.end(), ';', ',');
-            std::stringstream stream(raw);
-            std::set<int> ids;
-            std::string token;
-            bool invalid = false;
-            while (std::getline(stream, token, ',')) {
-                auto first = token.find_first_not_of(" \\t\\r\\n");
-                if (first == std::string::npos) continue;
-                auto last = token.find_last_not_of(" \\t\\r\\n");
-                token = token.substr(first, last - first + 1);
-                try {
-                    size_t used = 0;
-                    int id = std::stoi(token, &used);
-                    if (used != token.size() || id <= 0 || id > 99999) invalid = true;
-                    else ids.insert(id);
-                } catch (...) { invalid = true; }
-            }
-            if (invalid || ids.empty() || ids.size() > 10) {
-                FLAlertLayer::create("Invalid Group IDs",
-                    "Enter 1–10 whole-number IDs from 1 to 99999, separated by commas.", "OK")->show();
-                return;
-            }
-            std::vector<int> values(ids.begin(), ids.end());
-            showMultiSearchResults(editor, values);
+            processSearchInput(editor, mode, multi, raw);
         }
     };
 
     GroupSearchDelegate s_groupSearchDelegate;
 
-    void openGroupIdInput(EditorUI* editor, SearchMode mode, bool multi) {
+    void openNativeGroupIdInput(EditorUI* editor, SearchMode mode, bool multi) {
         if (!editor) return;
         s_activeEditor = editor;
         s_groupSearchDelegate.editor = editor;
@@ -573,6 +567,148 @@ namespace {
         }
         popup->m_delegate = &s_groupSearchDelegate;
         popup->show();
+    }
+
+    void processSearchInput(EditorUI* editor, SearchMode mode, bool multi, const std::string& input) {
+        std::string raw = input;
+        if (!multi) {
+            try {
+                size_t used = 0;
+                int id = std::stoi(raw, &used);
+                if (used != raw.size() || id <= 0 || id > 99999)
+                    throw std::invalid_argument("group id");
+                s_searchMode = mode;
+                rememberRecentEntry(mode, false, std::to_string(id));
+                showSearchResults(editor, id);
+            } catch (...) {
+                FLAlertLayer::create("Invalid Group ID",
+                    "Enter a whole number from 1 to 99999.", "OK")->show();
+            }
+            return;
+        }
+
+        std::replace(raw.begin(), raw.end(), ';', ',');
+        std::stringstream stream(raw);
+        std::set<int> ids;
+        std::string token;
+        bool invalid = false;
+        while (std::getline(stream, token, ',')) {
+            auto first = token.find_first_not_of(" \t\r\n");
+            if (first == std::string::npos) continue;
+            auto last = token.find_last_not_of(" \t\r\n");
+            token = token.substr(first, last - first + 1);
+            try {
+                size_t used = 0;
+                int id = std::stoi(token, &used);
+                if (used != token.size() || id <= 0 || id > 99999) invalid = true;
+                else ids.insert(id);
+            } catch (...) { invalid = true; }
+        }
+        if (invalid || ids.empty() || ids.size() > 10) {
+            FLAlertLayer::create("Invalid Group IDs",
+                "Enter 1–10 whole-number IDs from 1 to 99999, separated by commas.", "OK")->show();
+            return;
+        }
+        std::vector<int> values(ids.begin(), ids.end());
+        std::string canonical;
+        for (int id : values) {
+            if (!canonical.empty()) canonical += ", ";
+            canonical += std::to_string(id);
+        }
+        rememberRecentEntry(mode, true, canonical);
+        showMultiSearchResults(editor, values);
+    }
+
+    class RecentGroupIdsPopup : public geode::Popup {
+    protected:
+        EditorUI* m_editor = nullptr;
+        SearchMode m_mode = SearchMode::Both;
+        bool m_multi = false;
+
+        bool init(EditorUI* editor, SearchMode mode, bool multi) {
+            if (!Popup::init(340.f, 270.f)) return false;
+            m_editor = editor;
+            m_mode = mode;
+            m_multi = multi;
+            this->setTitle("Recently Used IDs");
+
+            auto caption = CCLabelBMFont::create(
+                multi ? "Tap a recent ID list to search it." : "Tap an ID to search it again.",
+                "goldFont.fnt");
+            if (caption) {
+                caption->setScale(0.48f);
+                caption->setPosition(170.f, 222.f);
+                m_mainLayer->addChild(caption);
+            }
+
+            auto entries = getRecentEntries(mode, multi);
+            auto menu = CCMenu::create();
+            menu->setPosition(170.f, 130.f);
+            for (size_t i = 0; i < 4; ++i) {
+                std::string label = i < entries.size() ? entries[i] : "—";
+                auto item = CCMenuItemSpriteExtra::create(
+                    ButtonSprite::create(label.c_str(), 230, true, "goldFont.fnt",
+                        "GJ_button_01.png", 22.f, 0.55f),
+                    this, menu_selector(RecentGroupIdsPopup::onChoose));
+                if (!item) continue;
+                item->setTag(static_cast<int>(i + 1));
+                item->setPosition(0.f, 48.f - static_cast<float>(i) * 43.f);
+                if (i >= entries.size()) item->setEnabled(false);
+                menu->addChild(item);
+            }
+            auto enter = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Enter ID", 120, true, "goldFont.fnt",
+                    "GJ_button_01.png", 24.f, 0.6f),
+                this, menu_selector(RecentGroupIdsPopup::onChoose));
+            if (enter) {
+                enter->setTag(0);
+                enter->setPosition(0.f, -145.f);
+                menu->addChild(enter);
+            }
+            m_mainLayer->addChild(menu);
+            return true;
+        }
+
+        void onChoose(CCObject* sender) {
+            auto* item = typeinfo_cast<CCMenuItem*>(sender);
+            if (!item) return;
+            int tag = item->getTag();
+            if (tag == 0) {
+                this->onClose(nullptr);
+                openNativeGroupIdInput(m_editor, m_mode, m_multi);
+                return;
+            }
+            auto entries = getRecentEntries(m_mode, m_multi);
+            size_t index = static_cast<size_t>(tag - 1);
+            if (index >= entries.size()) return;
+            std::string selected = entries[index];
+            this->onClose(nullptr);
+            const char* savedKey = m_multi ? "last-multi-group-ids" :
+                m_mode == SearchMode::Members ? "last-members-group-id" :
+                m_mode == SearchMode::Targets ? "last-triggers-group-id" :
+                "last-find-all-group-id";
+            Mod::get()->setSavedValue<std::string>(savedKey, selected);
+            processSearchInput(m_editor, m_mode, m_multi, selected);
+        }
+
+    public:
+        static RecentGroupIdsPopup* create(EditorUI* editor, SearchMode mode, bool multi) {
+            auto ret = new RecentGroupIdsPopup();
+            if (ret->init(editor, mode, multi)) {
+                ret->autorelease();
+                return ret;
+            }
+            delete ret;
+            return nullptr;
+        }
+    };
+
+    void openGroupIdInput(EditorUI* editor, SearchMode mode, bool multi) {
+        if (!editor) return;
+        s_activeEditor = editor;
+        auto popup = RecentGroupIdsPopup::create(editor, mode, multi);
+        if (popup) popup->show();
+        else openNativeGroupIdInput(editor, mode, multi);
     }
 }
 
