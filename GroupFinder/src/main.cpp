@@ -659,8 +659,8 @@ namespace {
                 std::string fullLabel = i < entries.size() ? entries[i] : "—";
                 // Multi-group lists can be long; keep the four-button row compact
                 // while retaining the complete saved value for the click action.
-                std::string label = fullLabel.size() > 8
-                    ? fullLabel.substr(0, 7) + "…" : fullLabel;
+                std::string label = fullLabel.size() > 5
+                    ? fullLabel.substr(0, 4) + "…" : fullLabel;
                 auto button = ButtonSprite::create(label.c_str(), 48, true,
                     "bigFont.fnt", "GJ_button_05.png", 24.f, 0.42f);
                 // GJ_button_05.png is Geometry Dash's grey button background.
