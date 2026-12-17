@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(GroupFinder VERSION 1.3.1)
+project(GroupFinder VERSION 1.4.1)
 
 add_library(${PROJECT_NAME} SHARED src/main.cpp)
 
