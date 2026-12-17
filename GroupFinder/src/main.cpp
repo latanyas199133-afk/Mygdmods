@@ -40,7 +40,7 @@ namespace {
         if (!label) return;
         label->setTag(kGroupLabelTag);
         label->setAnchorPoint({0.5f, 0.5f});
-        label->setPosition(position.x, position.y + 55.f);
+        label->setPosition(position.x, position.y);
         label->setScale(0.75f);
         label->setZOrder(10000);
         layer->addChild(label, 10000);
