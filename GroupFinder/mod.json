@@ -1,11 +1,19 @@
 {
   "geode": "5.0.0",
-  "gd": { "android": "2.2081" },
+  "gd": {
+    "android": "2.2081"
+  },
   "id": "local.group-finder",
   "name": "Group Finder",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "developer": "Group Finder Project",
-  "description": "Search editor group membership and trigger group targets, then navigate between matches.",
-  "tags": ["editor", "utility", "offline"],
-  "dependencies": {}
+  "description": "Adds a dedicated editor tab to search group membership and trigger targets, then navigate between matches.",
+  "tags": [
+    "editor",
+    "utility",
+    "offline"
+  ],
+  "dependencies": {
+    "alphalaneous.editortab_api": ">=v2.1.10"
+  }
 }
