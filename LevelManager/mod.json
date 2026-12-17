@@ -1,0 +1,17 @@
+{
+  "geode": "5.0.0",
+  "gd": {
+    "android": "2.2081"
+  },
+  "id": "local.level-manager",
+  "name": "Level Manager",
+  "version": "0.1.0",
+  "developer": "Level Manager Project",
+  "description": "A safer way to manage empty saved levels, check profile followers, and pin user levels.",
+  "tags": [
+    "utility",
+    "levels",
+    "profile"
+  ],
+  "dependencies": {}
+}
