@@ -59,17 +59,27 @@ namespace {
                 ccColor4B{badgeColor.r, badgeColor.g, badgeColor.b, 235},
                 badgeWidth, badgeHeight
             );
+            // Keep the indicator entirely separate from the level object:
+            // place it just above the object's scaled bounds, never over its
+            // sprite. This way the object's original color and appearance stay
+            // fully visible.
+            const auto objectSize = object->getContentSize();
+            const float objectHalfHeight = objectSize.height * object->getScaleY() * 0.5f;
+            const CCPoint badgeCenter{
+                object->getPositionX(),
+                object->getPositionY() + objectHalfHeight + badgeHeight * 0.5f + 6.f
+            };
             if (!badge) {
-                label->setPosition(object->getPosition());
+                label->setPosition(badgeCenter);
                 labels->addChild(label, 10000);
                 continue;
             }
             badge->setPosition({
-                object->getPositionX() - badgeWidth * 0.5f,
-                object->getPositionY() - badgeHeight * 0.5f
+                badgeCenter.x - badgeWidth * 0.5f,
+                badgeCenter.y - badgeHeight * 0.5f
             });
             labels->addChild(badge, 9999);
-            label->setPosition(object->getPosition());
+            label->setPosition(badgeCenter);
             labels->addChild(label, 10000);
         }
         labels->runAction(CCSequence::create(
