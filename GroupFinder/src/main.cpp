@@ -33,11 +33,11 @@ namespace {
     std::string s_currentGroupLabel;
     constexpr int kGroupLabelTag = 0x47464C;
 
-    void showGroupLabels(CCNode* objectLayer, ccColor3B badgeColor, ccColor3B textColor) {
+    void showGroupLabels(CCNode* objectLayer, ccColor3B indicatorColor) {
         if (!objectLayer) return;
 
-        // Replace the previous batch and show a larger, color-coded badge
-        // above every matched object.
+        // Show only the group number. There is deliberately no badge,
+        // panel, fill, or colored shape behind the indicator.
         if (auto* oldLabels = objectLayer->getChildByTag(kGroupLabelTag))
             oldLabels->removeFromParentAndCleanup(true);
         auto* labels = CCNode::create();
@@ -53,36 +53,16 @@ namespace {
             if (!label) continue;
             label->setAnchorPoint({0.5f, 0.5f});
             label->setScale(0.55f);
-            label->setColor(textColor);
+            // The number itself carries the majority member color.
+            label->setColor(indicatorColor);
 
-            const auto textSize = label->getContentSize();
-            const float badgeWidth = std::max(34.f, textSize.width * 0.55f + 14.f);
-            const float badgeHeight = std::max(28.f, textSize.height * 0.55f + 10.f);
-            auto* badge = CCLayerColor::create(
-                ccColor4B{badgeColor.r, badgeColor.g, badgeColor.b, 235},
-                badgeWidth, badgeHeight
-            );
-            // Keep the indicator entirely separate from the level object:
-            // place it just above the object's scaled bounds, never over its
-            // sprite. This way the object's original color and appearance stay
-            // fully visible.
             const auto objectSize = object->getContentSize();
             const float objectHalfHeight = objectSize.height * object->getScaleY() * 0.5f;
-            const CCPoint badgeCenter{
+            const CCPoint labelPosition{
                 object->getPositionX(),
-                object->getPositionY() + objectHalfHeight + badgeHeight * 0.5f + 6.f
+                object->getPositionY() + objectHalfHeight + label->getContentSize().height * 0.55f * 0.5f + 6.f
             };
-            if (!badge) {
-                label->setPosition(badgeCenter);
-                labels->addChild(label, 10000);
-                continue;
-            }
-            badge->setPosition({
-                badgeCenter.x - badgeWidth * 0.5f,
-                badgeCenter.y - badgeHeight * 0.5f
-            });
-            labels->addChild(badge, 9999);
-            label->setPosition(badgeCenter);
+            label->setPosition(labelPosition);
             labels->addChild(label, 10000);
         }
         labels->runAction(CCSequence::create(
@@ -412,14 +392,8 @@ namespace {
         // there is no honest majority member color; use a neutral badge.
         const ccColor3B majorityColor = majorityCount
             ? tintValues.at(majorityTint) : ccColor3B{128, 128, 128};
-        const double majorityLuminance = 0.2126 * majorityColor.r +
-            0.7152 * majorityColor.g + 0.0722 * majorityColor.b;
-        const ccColor3B markerTextColor = majorityLuminance > 140.0
-            ? ccColor3B{20, 20, 20}
-            : ccColor3B{255, 255, 255};
-
-        // The badge background uses the members' exact majority tint.
-        showGroupLabels(objectLayer, majorityColor, markerTextColor);
+        // The number uses the members' exact majority tint; no colored background is drawn.
+        showGroupLabels(objectLayer, majorityColor);
 
     }
 
