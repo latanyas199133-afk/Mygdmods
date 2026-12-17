@@ -40,8 +40,11 @@ namespace {
         if (!label) return;
         label->setTag(kGroupLabelTag);
         label->setAnchorPoint({0.5f, 0.5f});
-        label->setPosition(position.x, position.y);
-        label->setScale(0.75f);
+        // Convert the searched world position into editor-layer coordinates.
+        // This keeps the label at the actual group location, not camera-relative.
+        auto localPosition = layer->convertToNodeSpace(position);
+        label->setPosition(localPosition);
+        label->setScale(0.60f);
         label->setZOrder(10000);
         layer->addChild(label, 10000);
         label->runAction(CCSequence::create(
@@ -290,8 +293,11 @@ namespace {
         if (!object) return;
 
         s_matchIndex = index;
+        auto objectPosition = object->getParent()
+            ? object->getParent()->convertToWorldSpace(object->getPosition())
+            : object->getPosition();
         s_activeEditor->centerCameraOnObject(object);
-        showGroupLabelAtPosition(object->getPosition());
+        showGroupLabelAtPosition(objectPosition);
 
         auto selected = CCArray::create();
         if (selected) {
@@ -311,7 +317,9 @@ namespace {
         size_t validCount = 0;
         for (auto* object : s_matches) {
             if (!object) continue;
-            auto p = object->getPosition();
+            auto p = object->getParent()
+                ? object->getParent()->convertToWorldSpace(object->getPosition())
+                : object->getPosition();
             sumX += p.x;
             sumY += p.y;
             ++validCount;
@@ -327,7 +335,9 @@ namespace {
             auto* object = s_matches[i];
             if (!object) continue;
             selected->addObject(object);
-            auto p = object->getPosition();
+            auto p = object->getParent()
+                ? object->getParent()->convertToWorldSpace(object->getPosition())
+                : object->getPosition();
             const float dx = p.x - centerX;
             const float dy = p.y - centerY;
             const float distance = dx * dx + dy * dy;
@@ -349,7 +359,7 @@ namespace {
             return;
         }
         s_activeEditor = ui;
-        s_currentGroupLabel = fmt::format("GROUP {}", groupID);
+        s_currentGroupLabel = std::to_string(groupID);
         s_matches.clear();
         s_matchIndex = 0;
         auto objects = ui->m_editorLayer->m_objects;
@@ -404,7 +414,7 @@ namespace {
             return;
         }
         s_activeEditor = ui;
-        s_currentGroupLabel = "GROUPS: ";
+        s_currentGroupLabel.clear();
         for (size_t i = 0; i < groupIDs.size(); ++i) {
             if (i) s_currentGroupLabel += ", ";
             s_currentGroupLabel += std::to_string(groupIDs[i]);
