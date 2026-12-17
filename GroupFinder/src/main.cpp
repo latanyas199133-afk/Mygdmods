@@ -27,34 +27,6 @@ namespace {
     EditorUI* s_activeEditor = nullptr;
     std::vector<GameObject*> s_matches;
     size_t s_matchIndex = 0;
-    std::string s_currentGroupLabel = "GROUP";
-    constexpr int kGroupLabelTag = 0x47464C;
-    CCNode* s_groupLabelParent = nullptr;
-
-    void showGroupLabelAtPosition(CCPoint localPosition, CCNode* objectParent) {
-        if (!objectParent) return;
-        // Keep the marker in the same node space as the searched objects.
-        // Adding it to the editor UI/layer can make it behave like a HUD label.
-        if (s_groupLabelParent) {
-            if (auto old = s_groupLabelParent->getChildByTag(kGroupLabelTag))
-                old->removeFromParentAndCleanup(true);
-        }
-
-        auto label = CCLabelBMFont::create(s_currentGroupLabel.c_str(), "bigFont.fnt");
-        if (!label) return;
-        label->setTag(kGroupLabelTag);
-        label->setAnchorPoint({0.5f, 0.5f});
-        label->setPosition(localPosition);
-        label->setScale(0.42f);
-        label->setZOrder(10000);
-        objectParent->addChild(label, 10000);
-        s_groupLabelParent = objectParent;
-        label->runAction(CCSequence::create(
-            CCDelayTime::create(6.f),
-            CCCallFunc::create(label, callfunc_selector(CCNode::removeFromParent)),
-            nullptr
-        ));
-    }
 
     void showSearchResults(EditorUI* ui, int groupID);
     void showMultiSearchResults(EditorUI* ui, const std::vector<int>& groupIDs);
@@ -295,16 +267,13 @@ namespace {
         if (!object) return;
 
         s_matchIndex = index;
-        auto objectParent = object->getParent();
-        auto objectPosition = object->getPosition();
-        s_activeEditor->centerCameraOnObject(object);
-        showGroupLabelAtPosition(objectPosition, objectParent);
-
         auto selected = CCArray::create();
         if (selected) {
             selected->addObject(object);
             s_activeEditor->changeSelectedObjects(selected, true);
         }
+        // Select first, then ask the editor's own camera controller to center.
+        s_activeEditor->centerCameraOnObject(object);
     }
 
     void jumpToGroupCenter() {
@@ -316,38 +285,33 @@ namespace {
         auto* objectParent = s_matches.front() ? s_matches.front()->getParent() : nullptr;
         if (!objectParent) return;
 
-        // Convert every match into the same object-parent coordinate space.
-        // The marker is then a normal child of the object layer, so camera
-        // movement affects it exactly as it affects the group objects.
+        // Use the editor's native group-centering path on the match nearest
+        // the arithmetic center. This avoids adding temporary nodes to the
+        // editor's object layer, which can destabilize the editor scene.
         double sumX = 0.0;
         double sumY = 0.0;
         size_t validCount = 0;
-        std::vector<CCPoint> localPositions(s_matches.size());
-        for (size_t i = 0; i < s_matches.size(); ++i) {
-            auto* object = s_matches[i];
-            if (!object || !object->getParent()) continue;
-            auto world = object->getParent()->convertToWorldSpace(object->getPosition());
-            auto local = objectParent->convertToNodeSpace(world);
-            localPositions[i] = local;
-            sumX += local.x;
-            sumY += local.y;
-            ++validCount;
-        }
-        if (!validCount) return;
-
-        const CCPoint groupCenter{
-            static_cast<float>(sumX / validCount),
-            static_cast<float>(sumY / validCount)
-        };
         size_t anchorIndex = 0;
         float bestDistance = std::numeric_limits<float>::max();
         auto selected = CCArray::create();
         for (size_t i = 0; i < s_matches.size(); ++i) {
             auto* object = s_matches[i];
             if (!object) continue;
-            selected->addObject(object);
-            const float dx = localPositions[i].x - groupCenter.x;
-            const float dy = localPositions[i].y - groupCenter.y;
+            if (selected) selected->addObject(object);
+            auto p = object->getPosition();
+            sumX += p.x;
+            sumY += p.y;
+            ++validCount;
+        }
+        if (!validCount) return;
+        const float centerX = static_cast<float>(sumX / validCount);
+        const float centerY = static_cast<float>(sumY / validCount);
+        for (size_t i = 0; i < s_matches.size(); ++i) {
+            auto* object = s_matches[i];
+            if (!object) continue;
+            auto p = object->getPosition();
+            const float dx = p.x - centerX;
+            const float dy = p.y - centerY;
             const float distance = dx * dx + dy * dy;
             if (distance < bestDistance) {
                 bestDistance = distance;
@@ -357,8 +321,8 @@ namespace {
         if (selected && selected->count() > 0)
             s_activeEditor->changeSelectedObjects(selected, true);
         s_matchIndex = anchorIndex;
-        s_activeEditor->centerCameraOnObject(s_matches[anchorIndex]);
-        showGroupLabelAtPosition(groupCenter, objectParent);
+        if (s_matches[anchorIndex])
+            s_activeEditor->centerCameraOnObject(s_matches[anchorIndex]);
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
@@ -470,6 +434,7 @@ namespace {
 
         void setTextPopupClosed(SetTextPopup*, gd::string text) override {
             std::string raw = text.c_str();
+            s_searchMode = mode;
             if (!multi) {
                 try {
                     size_t used = 0;
@@ -545,7 +510,6 @@ class $modify(GroupFinderEditorUI, EditorUI) {
         if (!EditorUI::init(editorLayer)) return false;
 
         s_activeEditor = this;
-        s_groupLabelParent = nullptr;
         s_matches.clear();
         s_matchIndex = 0;
 
