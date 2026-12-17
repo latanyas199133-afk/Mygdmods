@@ -307,41 +307,39 @@ namespace {
 
         auto* objectLayer = s_activeEditor->m_editorLayer->m_objectLayer;
 
-        // Convert every result directly into the editor object layer's local
-        // coordinate space. The marker and level objects then share one
-        // stable coordinate system, independent of camera position.
+        // Editor objects retain their level-space position even when their
+        // scene node is temporarily detached/off-screen. Do not require a
+        // parent or convert through world space: both made searches depend
+        // on whether the camera currently had the object in view.
         double sumX = 0.0;
         double sumY = 0.0;
         size_t validCount = 0;
-        std::vector<CCPoint> localPositions(s_matches.size());
+        std::vector<CCPoint> positions(s_matches.size());
 
         for (size_t i = 0; i < s_matches.size(); ++i) {
             auto* object = s_matches[i];
-            if (!object || !object->getParent()) continue;
-            const auto world = object->getParent()->convertToWorldSpace(object->getPosition());
-            const auto local = objectLayer->convertToNodeSpace(world);
-            localPositions[i] = local;
-            sumX += local.x;
-            sumY += local.y;
+            if (!object) continue;
+            const auto position = object->getPosition();
+            positions[i] = position;
+            sumX += position.x;
+            sumY += position.y;
             ++validCount;
         }
         if (!validCount) return;
 
-        const CCPoint groupCenterLocal{
+        const CCPoint groupCenter{
             static_cast<float>(sumX / validCount),
             static_cast<float>(sumY / validCount)
         };
 
-        // Pick the closest valid object as the camera target. Do not pass the
-        // entire result list to changeSelectedObjects here: large or mixed
-        // result sets can make the editor's selection/camera path unreliable.
+        // Center using the valid match nearest the arithmetic center. Select
+        // just that anchor before invoking the editor's native camera method.
         size_t anchorIndex = s_matches.size();
         float bestDistance = std::numeric_limits<float>::max();
         for (size_t i = 0; i < s_matches.size(); ++i) {
-            auto* object = s_matches[i];
-            if (!object || !object->getParent()) continue;
-            const float dx = localPositions[i].x - groupCenterLocal.x;
-            const float dy = localPositions[i].y - groupCenterLocal.y;
+            if (!s_matches[i]) continue;
+            const float dx = positions[i].x - groupCenter.x;
+            const float dy = positions[i].y - groupCenter.y;
             const float distance = dx * dx + dy * dy;
             if (distance < bestDistance) {
                 bestDistance = distance;
@@ -353,11 +351,16 @@ namespace {
         auto* anchor = s_matches[anchorIndex];
         s_matchIndex = anchorIndex;
 
-        // Center on one known-valid object first. Then put the marker at the
-        // previously calculated object-layer-local center so it travels with
-        // the level instead of being offset by the camera's screen position.
+        auto selected = CCArray::create();
+        if (selected) {
+            selected->addObject(anchor);
+            s_activeEditor->changeSelectedObjects(selected, true);
+        }
         s_activeEditor->centerCameraOnObject(anchor);
-        showGroupLabelAtPosition(objectLayer, groupCenterLocal);
+
+        // The marker uses the same level-space coordinates as GameObject
+        // positions and is attached to the editor object layer.
+        showGroupLabelAtPosition(objectLayer, groupCenter);
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
