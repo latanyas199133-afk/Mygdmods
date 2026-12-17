@@ -799,10 +799,10 @@ namespace {
             m_editor = editor;
             m_mode = mode;
             m_multi = multi;
-            this->setTitle("Recently Used IDs");
             const char* featureTitle = m_multi ? "Multi-Group" :
                 m_mode == SearchMode::Members ? "Members" :
                 m_mode == SearchMode::Targets ? "Triggers" : "Find All";
+            this->setTitle(featureTitle);
             const char* featureInfo = m_multi
                 ? "Search multiple group IDs in one search. Enter up to 10 IDs separated by commas. Group Finder checks the editor for objects assigned to those groups and triggers that reference those groups in supported target fields, then shows the matching results."
                 : m_mode == SearchMode::Members
