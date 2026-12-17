@@ -801,7 +801,7 @@ namespace {
             m_multi = multi;
             this->setTitle("Recently Used IDs");
             addGroupFinderInfoButton(this, "Recently Used IDs",
-                "Shows the four most recently used group ID searches for this search type. Select an ID to search it again, or choose Enter ID to start a new search.");
+                "Quickly search again using a previously entered group ID, without having to type it again.");
             auto caption = CCLabelBMFont::create("Recently Used IDs", "goldFont.fnt");
             if (caption) {
                 caption->setScale(0.48f);
