@@ -1050,7 +1050,7 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 if (bar && bar->m_buttonArray) {
                     int index = 0;
                     for (auto button : CCArrayExt<CCMenuItem>(bar->m_buttonArray)) {
-                        button->setPositionX(button->getPositionX() + index * 8.f);
+                        button->setPositionX(button->getPositionX() + index * 12.f);
                         ++index;
                     }
                 }
