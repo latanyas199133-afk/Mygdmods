@@ -645,31 +645,30 @@ namespace {
             auto menu = CCMenu::create();
             menu->setPosition(170.f, 130.f);
 
-            // Put manual entry first, with the four history rows directly below it.
+            // Manual entry sits above a compact horizontal row of four recent IDs.
             auto enter = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create("Enter ID", 120, true, "goldFont.fnt",
-                    "GJ_button_01.png", 24.f, 0.6f),
+                ButtonSprite::create("Enter ID", "goldFont.fnt", "GJ_button_01.png", 0.6f),
                 this, menu_selector(RecentGroupIdsPopup::onChoose));
             if (enter) {
                 enter->setTag(0);
-                enter->setPosition(0.f, 48.f);
+                enter->setPosition(0.f, 43.f);
                 menu->addChild(enter);
             }
 
             for (size_t i = 0; i < 4; ++i) {
-                std::string label = i < entries.size() ? entries[i] : "—";
-                auto button = ButtonSprite::create(label.c_str(), 230, true, "goldFont.fnt",
-                    "GJ_button_01.png", 22.f, 0.55f);
-                // Tint only the button's background sprite grey; keep its text readable.
-                if (button && button->getChildren() && button->getChildren()->count() > 0) {
-                    auto* background = typeinfo_cast<CCSprite*>(button->getChildren()->objectAtIndex(0));
-                    if (background) background->setColor({128, 128, 128});
-                }
+                std::string fullLabel = i < entries.size() ? entries[i] : "—";
+                // Multi-group lists can be long; keep the four-button row compact
+                // while retaining the complete saved value for the click action.
+                std::string label = fullLabel.size() > 8
+                    ? fullLabel.substr(0, 7) + "…" : fullLabel;
+                auto button = ButtonSprite::create(label.c_str(), "bigFont.fnt",
+                    "GJ_button_05.png", 0.52f);
+                // GJ_button_05.png is Geometry Dash's grey button background.
                 auto item = CCMenuItemSpriteExtra::create(
                     button, this, menu_selector(RecentGroupIdsPopup::onChoose));
                 if (!item) continue;
                 item->setTag(static_cast<int>(i + 1));
-                item->setPosition(0.f, -5.f - static_cast<float>(i) * 43.f);
+                item->setPosition(-105.f + static_cast<float>(i) * 70.f, -20.f);
                 if (i >= entries.size()) item->setEnabled(false);
                 menu->addChild(item);
             }
