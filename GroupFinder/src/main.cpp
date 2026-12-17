@@ -287,21 +287,31 @@ class $modify(GroupFinderEditorUI, EditorUI) {
         auto menu = CCMenu::create();
         menu->setID("group-finder-menu"_spr);
         auto winSize = CCDirector::sharedDirector()->getWinSize();
-        menu->setPosition({winSize.width / 2.f, 42.f});
-
-        auto addButton = [this, menu](const char* label, float x, cocos2d::SEL_MenuHandler callback) {
-            auto sprite = ButtonSprite::create(label, 58, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.62f);
+        const bool compact = winSize.width < 620.f;
+        menu->setPosition({winSize.width / 2.f, compact ? 58.f : 42.f});
+        auto addButton = [this, menu, compact](const char* label, float x, float y,
+                                               cocos2d::SEL_MenuHandler callback) {
+            auto sprite = ButtonSprite::create(label, 68, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.62f);
             auto button = CCMenuItemSpriteExtra::create(sprite, this, callback);
             menu->addChild(button);
-            button->setPosition({x, 0.f});
+            button->setScale(compact ? 0.88f : 1.f);
+            button->setPosition({x, y});
         };
-
-        addButton("Groups", -175.f, menu_selector(GroupFinderEditorUI::onSearchBoth));
-        addButton("Members", -105.f, menu_selector(GroupFinderEditorUI::onSearchMembers));
-        addButton("Targets", -35.f, menu_selector(GroupFinderEditorUI::onSearchTargets));
-        addButton("Multi", 35.f, menu_selector(GroupFinderEditorUI::onMultiSearch));
-        addButton("Prev", 105.f, menu_selector(GroupFinderEditorUI::onPreviousMatch));
-        addButton("Next", 175.f, menu_selector(GroupFinderEditorUI::onNextMatch));
+        if (compact) {
+            addButton("Groups", -112.f, 17.f, menu_selector(GroupFinderEditorUI::onSearchBoth));
+            addButton("Members", 0.f, 17.f, menu_selector(GroupFinderEditorUI::onSearchMembers));
+            addButton("Targets", 112.f, 17.f, menu_selector(GroupFinderEditorUI::onSearchTargets));
+            addButton("Multi", -112.f, -17.f, menu_selector(GroupFinderEditorUI::onMultiSearch));
+            addButton("Prev", 0.f, -17.f, menu_selector(GroupFinderEditorUI::onPreviousMatch));
+            addButton("Next", 112.f, -17.f, menu_selector(GroupFinderEditorUI::onNextMatch));
+        } else {
+            addButton("Groups", -210.f, 0.f, menu_selector(GroupFinderEditorUI::onSearchBoth));
+            addButton("Members", -126.f, 0.f, menu_selector(GroupFinderEditorUI::onSearchMembers));
+            addButton("Targets", -42.f, 0.f, menu_selector(GroupFinderEditorUI::onSearchTargets));
+            addButton("Multi", 42.f, 0.f, menu_selector(GroupFinderEditorUI::onMultiSearch));
+            addButton("Prev", 126.f, 0.f, menu_selector(GroupFinderEditorUI::onPreviousMatch));
+            addButton("Next", 210.f, 0.f, menu_selector(GroupFinderEditorUI::onNextMatch));
+        }
 
         this->addChild(menu, 100);
         return true;
