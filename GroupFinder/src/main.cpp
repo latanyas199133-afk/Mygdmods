@@ -1050,11 +1050,11 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 auto bar = alpha::editor_tabs::createEditButtonBar(items);
                 if (auto* buttonMenu = typeinfo_cast<CCMenu*>(bar->getChildByID("button-menu"))) {
                     auto layout = RowLayout::create()
-                        ->setGap(100.f)
+                        ->setGap(150.f)
                         ->setGrowCrossAxis(true)
                         ->setCrossAxisOverflow(false)
                         ->setAutoScale(false)
-                        ->setAxisAlignment(AxisAlignment::Start)
+                        ->setAxisAlignment(AxisAlignment::Center)
                         ->setCrossAxisAlignment(AxisAlignment::End);
                     buttonMenu->setLayout(layout);
                     buttonMenu->updateLayout();
