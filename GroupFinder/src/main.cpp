@@ -154,59 +154,40 @@ namespace {
             FLAlertLayer::create("Group Finder", "Could not access the current editor object list.", "OK")->show();
             return;
         }
-
         s_activeEditor = ui;
         s_matches.clear();
         s_matchIndex = 0;
-
-        std::unordered_map<int, size_t> memberCounts;
-        std::unordered_map<int, size_t> triggerCounts;
+        std::unordered_map<int, size_t> memberCounts, triggerCounts;
         std::unordered_set<GameObject*> seenMatches;
-        for (int groupID : groupIDs) {
-            memberCounts[groupID] = 0;
-            triggerCounts[groupID] = 0;
-        }
-
+        for (int id : groupIDs) { memberCounts[id] = 0; triggerCounts[id] = 0; }
         auto objects = ui->m_editorLayer->m_objects;
         for (unsigned int i = 0; i < objects->count(); ++i) {
             auto object = typeinfo_cast<GameObject*>(objects->objectAtIndex(i));
             if (!object) continue;
-
             bool matchedAnyGroup = false;
-            for (int groupID : groupIDs) {
-                if (hasGroup(object, groupID)) {
-                    ++memberCounts[groupID];
-                    matchedAnyGroup = true;
-                }
+            for (int id : groupIDs) if (hasGroup(object, id)) {
+                ++memberCounts[id]; matchedAnyGroup = true;
             }
-
             if (auto effect = typeinfo_cast<EffectGameObject*>(object)) {
-                auto targetFields = getGroupTargetFields(effect);
-                for (int groupID : groupIDs) {
-                    bool targetsGroup = std::any_of(targetFields.begin(), targetFields.end(),
-                        [groupID](TargetField const& field) { return field.value == groupID; });
-                    if (targetsGroup) {
-                        ++triggerCounts[groupID];
-                        matchedAnyGroup = true;
-                    }
+                auto fields = getGroupTargetFields(effect);
+                for (int id : groupIDs) {
+                    bool match = std::any_of(fields.begin(), fields.end(),
+                        [id](TargetField const& field) { return field.value == id; });
+                    if (match) { ++triggerCounts[id]; matchedAnyGroup = true; }
                 }
             }
-
-            if (matchedAnyGroup && seenMatches.insert(object).second) {
-                s_matches.push_back(object);
-            }
+            if (matchedAnyGroup && seenMatches.insert(object).second) s_matches.push_back(object);
         }
-
         if (!s_matches.empty()) s_matchIndex = s_matches.size() - 1;
-        std::string report = "MULTI-GROUP SEARCH (single level scan)\n\n";
-        for (int groupID : groupIDs) {
-            report += fmt::format("Group {}: {} members, {} targeting triggers\n",
-                groupID, memberCounts[groupID], triggerCounts[groupID]);
+        std::string report = "MULTI-GROUP SEARCH";
+        for (size_t i = 0; i < std::min<size_t>(5, groupIDs.size()); ++i) {
+            int id = groupIDs[i];
+            report += fmt::format("\nG{}: {}M / {}T", id, memberCounts[id], triggerCounts[id]);
         }
-        report += fmt::format(
-            "\nUnique navigable objects: {}\nUse Prev / Next to select and center the camera on each match.",
-            s_matches.size());
-        FLAlertLayer::create("Group Finder — Multi Search", report, "Close")->show();
+        if (groupIDs.size() > 5) report += fmt::format("\n+ {} more groups", groupIDs.size() - 5);
+        report += fmt::format("\n\n{} unique matches", s_matches.size());
+        report += "\nUse Prev / Next to browse.";
+        FLAlertLayer::create("Group Finder", report, "Close")->show();
     }
 
     class MultiSearchDelegate : public SetTextPopupDelegate {
@@ -236,14 +217,12 @@ namespace {
                 }
             }
             if (!invalidTokens.empty()) {
-                std::string message = "These entries are not valid group IDs (use whole numbers from 1 to 99999):\n";
-                for (size_t i = 0; i < std::min<size_t>(invalidTokens.size(), 8); ++i) {
-                    message += "• " + invalidTokens[i] + "\n";
-                }
-                if (invalidTokens.size() > 8) {
-                    message += fmt::format("…and {} more invalid entries.", invalidTokens.size() - 8);
-                }
-                FLAlertLayer::create("Group Finder — Invalid IDs", message, "OK")->show();
+                std::string message = "Use whole numbers from 1 to 99999.\nInvalid entries:\n";
+                for (size_t i = 0; i < std::min<size_t>(invalidTokens.size(), 5); ++i)
+                    message += "- " + invalidTokens[i].substr(0, 14) + "\n";
+                if (invalidTokens.size() > 5)
+                    message += fmt::format("+ {} more", invalidTokens.size() - 5);
+                FLAlertLayer::create("Invalid Group IDs", message, "OK")->show();
                 return;
             }
             if (uniqueIDs.empty()) {
