@@ -1,0 +1,65 @@
+name: Group Finder Android64 Diagnostic Build
+
+on:
+  push:
+    paths:
+      - 'GroupFinder/**'
+      - '.github/workflows/groupfinder-android64-diagnostic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Android64 package
+        id: geode
+        uses: geode-sdk/build-geode-mod@main
+        timeout-minutes: 20
+        with:
+          path: GroupFinder
+          sdk: given
+          target: Android64
+          build-config: Release
+          configure-args: -DCMAKE_PROJECT_GeodeBindings_INCLUDE=${{ github.workspace }}/GroupFinder/cmake/DisableBindingsUnity.cmake
+          use-cpm-cache: true
+          use-lto: true
+
+      - name: Record build diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p diagnostic-output
+          {
+            echo "workflow_run_id=${{ github.run_id }}"
+            echo "commit=${{ github.sha }}"
+            echo "runner_os=${{ runner.os }}"
+            echo "job_status=${{ job.status }}"
+            echo "target=Android64"
+            echo "mod=local.group-finder"
+          } > diagnostic-output/build-info.txt
+          find GroupFinder -maxdepth 4 -type f \( -name '*.geode' -o -name 'CMakeCache.txt' -o -name '*.log' \) -print > diagnostic-output/build-files.txt || true
+
+      - name: Upload Group Finder package
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GroupFinder-Android64
+          path: ${{ steps.geode.outputs.build-output }}/*.geode
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload diagnostics even if build fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GroupFinder-build-diagnostics
+          path: diagnostic-output/
+          if-no-files-found: warn
+          retention-days: 14
