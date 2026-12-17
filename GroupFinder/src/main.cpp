@@ -31,6 +31,7 @@ namespace {
     void showSearchResults(EditorUI* ui, int groupID);
     void showMultiSearchResults(EditorUI* ui, const std::vector<int>& groupIDs);
     void jumpToMatch(size_t index);
+    void openGroupIdInput(EditorUI* editor, SearchMode mode, bool multi);
 
     class GroupFinderMenuPopup : public geode::Popup, public TextInputDelegate {
     protected:
@@ -193,7 +194,14 @@ namespace {
     };
 
     void openFinderMenu(EditorUI* editor, SearchMode mode, bool multi = false, bool navigation = false) {
-        auto popup = GroupFinderMenuPopup::create(editor, mode, multi, navigation);
+        // Use Geometry Dash's native SetTextPopup for keyboard/text entry.
+        // Its built-in input handling is more reliable on Android than a
+        // CCTextInputNode embedded in a custom Popup.
+        if (!navigation) {
+            openGroupIdInput(editor, mode, multi);
+            return;
+        }
+        auto popup = GroupFinderMenuPopup::create(editor, mode, multi, true);
         if (popup) popup->show();
         else FLAlertLayer::create("Group Finder", "Could not open this menu.", "OK")->show();
     }
@@ -405,53 +413,82 @@ namespace {
         FLAlertLayer::create("Group Finder", report, "Close")->show();
     }
 
-    class MultiSearchDelegate : public SetTextPopupDelegate {
+    class GroupSearchDelegate : public SetTextPopupDelegate {
     public:
+        EditorUI* editor = nullptr;
+        SearchMode mode = SearchMode::Both;
+        bool multi = false;
+
         void setTextPopupClosed(SetTextPopup*, gd::string text) override {
             std::string raw = text.c_str();
+            if (!multi) {
+                try {
+                    size_t used = 0;
+                    int id = std::stoi(raw, &used);
+                    if (used != raw.size() || id <= 0 || id > 99999)
+                        throw std::invalid_argument("group id");
+                    s_searchMode = mode;
+                    showSearchResults(editor, id);
+                } catch (...) {
+                    FLAlertLayer::create("Invalid Group ID",
+                        "Enter a whole number from 1 to 99999.", "OK")->show();
+                }
+                return;
+            }
+
             std::replace(raw.begin(), raw.end(), ';', ',');
             std::stringstream stream(raw);
-            std::set<int> uniqueIDs;
-            std::vector<std::string> invalidTokens;
+            std::set<int> ids;
             std::string token;
+            bool invalid = false;
             while (std::getline(stream, token, ',')) {
-                auto first = token.find_first_not_of(" \t\r\n");
+                auto first = token.find_first_not_of(" \\t\\r\\n");
                 if (first == std::string::npos) continue;
-                auto last = token.find_last_not_of(" \t\r\n");
+                auto last = token.find_last_not_of(" \\t\\r\\n");
                 token = token.substr(first, last - first + 1);
                 try {
                     size_t used = 0;
                     int id = std::stoi(token, &used);
-                    if (used == token.size() && id > 0 && id <= 99999) {
-                        uniqueIDs.insert(id);
-                    } else {
-                        invalidTokens.push_back(token);
-                    }
-                } catch (...) {
-                    invalidTokens.push_back(token);
-                }
+                    if (used != token.size() || id <= 0 || id > 99999) invalid = true;
+                    else ids.insert(id);
+                } catch (...) { invalid = true; }
             }
-            if (!invalidTokens.empty()) {
-                std::string message = "Use whole numbers from 1 to 99999.\nInvalid entries:\n";
-                for (size_t i = 0; i < std::min<size_t>(invalidTokens.size(), 5); ++i)
-                    message += "- " + invalidTokens[i].substr(0, 14) + "\n";
-                if (invalidTokens.size() > 5)
-                    message += fmt::format("+ {} more", invalidTokens.size() - 5);
-                FLAlertLayer::create("Invalid Group IDs", message, "OK")->show();
+            if (invalid || ids.empty() || ids.size() > 10) {
+                FLAlertLayer::create("Invalid Group IDs",
+                    "Enter 1–10 whole-number IDs from 1 to 99999, separated by commas.", "OK")->show();
                 return;
             }
-            if (uniqueIDs.empty()) {
-                FLAlertLayer::create("Group Finder", "Enter one or more valid group IDs separated by commas (example: 2, 15, 40).", "OK")->show();
-                return;
-            }
-            if (uniqueIDs.size() > 10) {
-                FLAlertLayer::create("Group Finder", "Please search 10 group IDs or fewer at a time.", "OK")->show();
-                return;
-            }
-            std::vector<int> ids(uniqueIDs.begin(), uniqueIDs.end());
-            showMultiSearchResults(s_activeEditor, ids);
+            std::vector<int> values(ids.begin(), ids.end());
+            showMultiSearchResults(editor, values);
         }
     };
+
+    GroupSearchDelegate s_groupSearchDelegate;
+
+    void openGroupIdInput(EditorUI* editor, SearchMode mode, bool multi) {
+        if (!editor) return;
+        s_activeEditor = editor;
+        s_groupSearchDelegate.editor = editor;
+        s_groupSearchDelegate.mode = mode;
+        s_groupSearchDelegate.multi = multi;
+        auto popup = SetTextPopup::create(
+            "",
+            multi ? "Enter group IDs (e.g. 2, 15, 40)" : "Enter a group ID",
+            multi ? 64 : 5,
+            multi ? "Find Multiple Groups" :
+                mode == SearchMode::Members ? "Find Group Members" :
+                mode == SearchMode::Targets ? "Find Targeting Triggers" : "Find Group Objects",
+            "Search",
+            false,
+            0.f
+        );
+        if (!popup) {
+            FLAlertLayer::create("Group Finder", "Could not open the ID entry popup.", "OK")->show();
+            return;
+        }
+        popup->m_delegate = &s_groupSearchDelegate;
+        popup->show();
+    }
 }
 
 class $modify(GroupFinderEditorUI, EditorUI) {
