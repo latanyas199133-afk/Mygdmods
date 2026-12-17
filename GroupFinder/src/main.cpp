@@ -317,12 +317,8 @@ namespace {
         if (!object) return;
 
         s_matchIndex = index;
-        auto selected = CCArray::create();
-        if (selected) {
-            selected->addObject(object);
-            s_activeEditor->changeSelectedObjects(selected, true);
-        }
-        // Select first, then ask the editor's own camera controller to center.
+        // Center the camera without selecting the object. Native editor selection
+        // adds a green overlay that obscures the object's original appearance.
         s_activeEditor->centerCameraOnObject(object);
     }
 
@@ -376,11 +372,8 @@ namespace {
         auto* anchor = s_matches[anchorIndex];
         s_matchIndex = anchorIndex;
 
-        auto selected = CCArray::create();
-        if (selected) {
-            selected->addObject(anchor);
-            s_activeEditor->changeSelectedObjects(selected, true);
-        }
+        // Camera centering does not require selection; avoid the editor's
+        // green selection tint over the matched object.
         s_activeEditor->centerCameraOnObject(anchor);
 
         // Find the most common exact displayed tint among the matched
