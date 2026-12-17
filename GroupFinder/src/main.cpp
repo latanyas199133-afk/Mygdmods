@@ -644,26 +644,34 @@ namespace {
             auto entries = getRecentEntries(mode, multi);
             auto menu = CCMenu::create();
             menu->setPosition(170.f, 130.f);
-            for (size_t i = 0; i < 4; ++i) {
-                std::string label = i < entries.size() ? entries[i] : "—";
-                auto item = CCMenuItemSpriteExtra::create(
-                    ButtonSprite::create(label.c_str(), 230, true, "goldFont.fnt",
-                        "GJ_button_01.png", 22.f, 0.55f),
-                    this, menu_selector(RecentGroupIdsPopup::onChoose));
-                if (!item) continue;
-                item->setTag(static_cast<int>(i + 1));
-                item->setPosition(0.f, 48.f - static_cast<float>(i) * 43.f);
-                if (i >= entries.size()) item->setEnabled(false);
-                menu->addChild(item);
-            }
+
+            // Put manual entry first, with the four history rows directly below it.
             auto enter = CCMenuItemSpriteExtra::create(
                 ButtonSprite::create("Enter ID", 120, true, "goldFont.fnt",
                     "GJ_button_01.png", 24.f, 0.6f),
                 this, menu_selector(RecentGroupIdsPopup::onChoose));
             if (enter) {
                 enter->setTag(0);
-                enter->setPosition(0.f, -120.f);
+                enter->setPosition(0.f, 48.f);
                 menu->addChild(enter);
+            }
+
+            for (size_t i = 0; i < 4; ++i) {
+                std::string label = i < entries.size() ? entries[i] : "—";
+                auto button = ButtonSprite::create(label.c_str(), 230, true, "goldFont.fnt",
+                    "GJ_button_01.png", 22.f, 0.55f);
+                // Tint only the button's background sprite grey; keep its text readable.
+                if (button && button->getChildren() && button->getChildren()->count() > 0) {
+                    auto* background = typeinfo_cast<CCSprite*>(button->getChildren()->objectAtIndex(0));
+                    if (background) background->setColor({128, 128, 128});
+                }
+                auto item = CCMenuItemSpriteExtra::create(
+                    button, this, menu_selector(RecentGroupIdsPopup::onChoose));
+                if (!item) continue;
+                item->setTag(static_cast<int>(i + 1));
+                item->setPosition(0.f, -5.f - static_cast<float>(i) * 43.f);
+                if (i >= entries.size()) item->setEnabled(false);
+                menu->addChild(item);
             }
             m_mainLayer->addChild(menu);
             return true;
