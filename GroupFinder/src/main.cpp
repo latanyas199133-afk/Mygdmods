@@ -800,13 +800,19 @@ namespace {
             m_mode = mode;
             m_multi = multi;
             this->setTitle("Recently Used IDs");
-            addGroupFinderInfoButton(this, "Recently Used IDs",
-                "Quickly search again using a previously entered group ID, without having to type it again.");
+            const char* featureInfo = m_multi
+                ? "Searches up to 10 group IDs at once."
+                : m_mode == SearchMode::Members
+                    ? "Finds objects assigned to the entered group ID."
+                    : m_mode == SearchMode::Targets
+                        ? "Finds triggers that reference the entered group ID in a target field."
+                        : "Finds objects assigned to the group ID and triggers that target it.";
+            addGroupFinderInfoButton(this, "Group Finder", featureInfo);
             auto caption = CCLabelBMFont::create("Recently Used IDs", "goldFont.fnt");
             if (caption) {
-                caption->setScale(0.48f);
-                caption->setPosition(140.f, 202.f);
-                m_mainLayer->addChild(caption);
+                caption->setScale(0.52f);
+                caption->setPosition(140.f, 187.f);
+                m_mainLayer->addChild(caption, 5);
             }
 
             auto enterMenu = CCMenu::create();
