@@ -800,18 +800,21 @@ namespace {
             m_mode = mode;
             m_multi = multi;
             this->setTitle("Recently Used IDs");
+            const char* featureTitle = m_multi ? "Multi-Group" :
+                m_mode == SearchMode::Members ? "Members" :
+                m_mode == SearchMode::Targets ? "Triggers" : "Find All";
             const char* featureInfo = m_multi
-                ? "Searches up to 10 group IDs at once."
+                ? "Search multiple group IDs in one search. Enter up to 10 IDs separated by commas. Group Finder checks the editor for objects assigned to those groups and triggers that reference those groups in supported target fields, then shows the matching results."
                 : m_mode == SearchMode::Members
-                    ? "Finds objects assigned to the entered group ID."
+                    ? "Search for objects that are assigned to the group ID you enter. Group Finder checks each editor object’s group assignments and shows the objects that belong to that group. Triggers are included only when they are also assigned to the group."
                     : m_mode == SearchMode::Targets
-                        ? "Finds triggers that reference the entered group ID in a target field."
-                        : "Finds objects assigned to the group ID and triggers that target it.";
-            addGroupFinderInfoButton(this, "Group Finder", featureInfo);
+                        ? "Search for triggers that target the group ID you enter. Group Finder checks supported trigger target fields, including Target, Center, Rotate, and Dynamic Center, and shows triggers that reference that group. This finds target links, not ordinary group membership."
+                        : "Search for everything connected to the group ID you enter. Group Finder finds objects assigned to that group and triggers that reference it in supported target fields, then combines the matches so you can locate both types of connection in the editor.";
+            addGroupFinderInfoButton(this, featureTitle, featureInfo);
             auto caption = CCLabelBMFont::create("Recently Used IDs", "goldFont.fnt");
             if (caption) {
                 caption->setScale(0.52f);
-                caption->setPosition(140.f, 187.f);
+                caption->setPosition(140.f, 126.f);
                 m_mainLayer->addChild(caption, 5);
             }
 
