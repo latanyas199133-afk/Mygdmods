@@ -30,26 +30,33 @@ namespace {
     std::string s_currentGroupLabel;
     constexpr int kGroupLabelTag = 0x47464C;
 
-    void showGroupLabelAtPosition(CCNode* objectLayer, CCPoint localPosition, ccColor3B textColor) {
+    void showGroupLabels(CCNode* objectLayer, ccColor3B textColor) {
         if (!objectLayer) return;
 
-        // Keep the temporary marker on the editor's object layer rather than
-        // parenting it to a GameObject or an internal object sub-layer.
-        if (auto* oldLabel = objectLayer->getChildByTag(kGroupLabelTag))
-            oldLabel->removeFromParentAndCleanup(true);
+        // Replace the previous batch as one unit, so every object gets its
+        // own number without leaving stale labels behind.
+        if (auto* oldLabels = objectLayer->getChildByTag(kGroupLabelTag))
+            oldLabels->removeFromParentAndCleanup(true);
+        auto* labels = CCNode::create();
+        if (!labels) return;
+        labels->setTag(kGroupLabelTag);
+        labels->setPosition({0.f, 0.f});
+        labels->setZOrder(10000);
+        objectLayer->addChild(labels, 10000);
 
-        auto* label = CCLabelBMFont::create(s_currentGroupLabel.c_str(), "bigFont.fnt");
-        if (!label) return;
-        label->setTag(kGroupLabelTag);
-        label->setAnchorPoint({0.5f, 0.5f});
-        label->setPosition(localPosition);
-        label->setScale(0.38f);
-        label->setColor(textColor);
-        label->setZOrder(10000);
-        objectLayer->addChild(label, 10000);
-        label->runAction(CCSequence::create(
+        for (auto* object : s_matches) {
+            if (!object) continue;
+            auto* label = CCLabelBMFont::create(s_currentGroupLabel.c_str(), "bigFont.fnt");
+            if (!label) continue;
+            label->setAnchorPoint({0.5f, 0.5f});
+            label->setPosition(object->getPosition());
+            label->setScale(0.38f);
+            label->setColor(textColor);
+            labels->addChild(label, 10000);
+        }
+        labels->runAction(CCSequence::create(
             CCDelayTime::create(6.f),
-            CCCallFunc::create(label, callfunc_selector(CCNode::removeFromParent)),
+            CCCallFunc::create(labels, callfunc_selector(CCNode::removeFromParent)),
             nullptr
         ));
     }
@@ -359,26 +366,34 @@ namespace {
         }
         s_activeEditor->centerCameraOnObject(anchor);
 
-        // Pick a high-contrast marker color from the actual displayed tint
-        // of the matched objects. Bright groups get a dark number; dark
-        // groups get a light number so the indicator does not disappear
-        // against similarly colored objects.
-        double colorLuminance = 0.0;
-        size_t colorCount = 0;
+        // Find the most common exact displayed tint among the matched
+        // objects. Use that majority tint (not an average of all colors) to
+        // choose the contrasting number color.
+        std::unordered_map<unsigned int, size_t> tintCounts;
+        std::unordered_map<unsigned int, ccColor3B> tintValues;
+        unsigned int majorityTint = 0;
+        size_t majorityCount = 0;
         for (auto* object : s_matches) {
             if (!object) continue;
-            const auto color = object->getColor();
-            colorLuminance += 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
-            ++colorCount;
+            const auto tint = object->getColor();
+            const unsigned int key = (static_cast<unsigned int>(tint.r) << 16) |
+                (static_cast<unsigned int>(tint.g) << 8) | static_cast<unsigned int>(tint.b);
+            const size_t count = ++tintCounts[key];
+            tintValues[key] = tint;
+            if (count > majorityCount) {
+                majorityCount = count;
+                majorityTint = key;
+            }
         }
-        const bool useDarkText = colorCount && (colorLuminance / colorCount) > 140.0;
-        const ccColor3B markerColor = useDarkText
+        const auto majorityColor = tintValues[majorityTint];
+        const double majorityLuminance = 0.2126 * majorityColor.r +
+            0.7152 * majorityColor.g + 0.0722 * majorityColor.b;
+        const ccColor3B markerColor = majorityLuminance > 140.0
             ? ccColor3B{20, 20, 20}
             : ccColor3B{255, 255, 255};
 
-        // The marker uses the same level-space coordinates as GameObject
-        // positions and is attached to the editor object layer.
-        showGroupLabelAtPosition(objectLayer, groupCenter, markerColor);
+        // Put a separate number directly over every matched object.
+        showGroupLabels(objectLayer, markerColor);
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
