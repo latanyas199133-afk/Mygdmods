@@ -697,30 +697,19 @@ const bool hasEntry = index < entries.size();
 
             m_scrollMenu = CCMenu::create();
             m_scrollMenu->setPosition(140.f, 100.f);
-            // Draw arrow glyphs with the system font instead of relying on
-            // a sprite frame that may not be loaded in every editor scene.
-            auto leftArrowButton = ButtonSprite::create("", 32, true,
-                "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f);
-            auto rightArrowButton = ButtonSprite::create("", 32, true,
-                "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f);
-            if (leftArrowButton) {
-                auto arrow = CCLabelTTF::create("←", "Arial", 18.f);
-                if (arrow) {
-                    arrow->setPosition(leftArrowButton->getContentSize() / 2.f);
-                    leftArrowButton->addChild(arrow, 5);
-                }
+            // Use Geometry Dash's actual arrow sprite as the clickable
+            // button itself (no text glyph and no blank rectangular button).
+            auto leftArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            auto rightArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            if (leftArrow) leftArrow->setScale(0.58f);
+            if (rightArrow) {
+                rightArrow->setScale(0.58f);
+                rightArrow->setFlipX(true);
             }
-            if (rightArrowButton) {
-                auto arrow = CCLabelTTF::create("→", "Arial", 18.f);
-                if (arrow) {
-                    arrow->setPosition(rightArrowButton->getContentSize() / 2.f);
-                    rightArrowButton->addChild(arrow, 5);
-                }
-            }
-            m_leftButton = leftArrowButton ? CCMenuItemSpriteExtra::create(
-                leftArrowButton, this, menu_selector(RecentGroupIdsPopup::onScrollLeft)) : nullptr;
-            m_rightButton = rightArrowButton ? CCMenuItemSpriteExtra::create(
-                rightArrowButton, this, menu_selector(RecentGroupIdsPopup::onScrollRight)) : nullptr;
+            m_leftButton = leftArrow ? CCMenuItemSpriteExtra::create(
+                leftArrow, this, menu_selector(RecentGroupIdsPopup::onScrollLeft)) : nullptr;
+            m_rightButton = rightArrow ? CCMenuItemSpriteExtra::create(
+                rightArrow, this, menu_selector(RecentGroupIdsPopup::onScrollRight)) : nullptr;
             if (m_leftButton) {
                 m_leftButton->setPosition(-91.f, 0.f);
                 m_scrollMenu->addChild(m_leftButton);
