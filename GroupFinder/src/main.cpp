@@ -30,11 +30,11 @@ namespace {
     std::string s_currentGroupLabel;
     constexpr int kGroupLabelTag = 0x47464C;
 
-    void showGroupLabels(CCNode* objectLayer, ccColor3B textColor) {
+    void showGroupLabels(CCNode* objectLayer, ccColor3B badgeColor, ccColor3B textColor) {
         if (!objectLayer) return;
 
-        // Replace the previous batch as one unit, so every object gets its
-        // own number without leaving stale labels behind.
+        // Replace the previous batch and show a larger, color-coded badge
+        // above every matched object.
         if (auto* oldLabels = objectLayer->getChildByTag(kGroupLabelTag))
             oldLabels->removeFromParentAndCleanup(true);
         auto* labels = CCNode::create();
@@ -49,9 +49,27 @@ namespace {
             auto* label = CCLabelBMFont::create(s_currentGroupLabel.c_str(), "bigFont.fnt");
             if (!label) continue;
             label->setAnchorPoint({0.5f, 0.5f});
-            label->setPosition(object->getPosition());
-            label->setScale(0.38f);
+            label->setScale(0.55f);
             label->setColor(textColor);
+
+            const auto textSize = label->getContentSize();
+            const float badgeWidth = std::max(34.f, textSize.width * 0.55f + 14.f);
+            const float badgeHeight = std::max(28.f, textSize.height * 0.55f + 10.f);
+            auto* badge = CCLayerColor::create(
+                ccColor4B{badgeColor.r, badgeColor.g, badgeColor.b, 235},
+                badgeWidth, badgeHeight
+            );
+            if (!badge) {
+                label->setPosition(object->getPosition());
+                labels->addChild(label, 10000);
+                continue;
+            }
+            badge->setPosition({
+                object->getPositionX() - badgeWidth * 0.5f,
+                object->getPositionY() - badgeHeight * 0.5f
+            });
+            labels->addChild(badge, 9999);
+            label->setPosition(object->getPosition());
             labels->addChild(label, 10000);
         }
         labels->runAction(CCSequence::create(
@@ -60,7 +78,6 @@ namespace {
             nullptr
         ));
     }
-
     void showSearchResults(EditorUI* ui, int groupID);
     void showMultiSearchResults(EditorUI* ui, const std::vector<int>& groupIDs);
     void jumpToMatch(size_t index);
@@ -388,9 +405,13 @@ namespace {
         const auto majorityColor = tintValues[majorityTint];
         const double majorityLuminance = 0.2126 * majorityColor.r +
             0.7152 * majorityColor.g + 0.0722 * majorityColor.b;
-        const ccColor3B markerColor = majorityLuminance > 140.0
+        const ccColor3B markerTextColor = majorityLuminance > 140.0
             ? ccColor3B{20, 20, 20}
             : ccColor3B{255, 255, 255};
+
+        // The badge background uses the majority tint, while its number
+        // switches to dark or light text for contrast.
+        showGroupLabels(objectLayer, majorityColor, markerTextColor);
 
         // Put a separate number directly over every matched object.
         showGroupLabels(objectLayer, markerColor);
