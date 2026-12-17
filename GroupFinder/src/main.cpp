@@ -1,12 +1,13 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
-#include <alphalaneous.editortab_api/include/EditorTabAPI.hpp>
+#include <alphalaneous.editortab_api/API.hpp>
 
 #include <algorithm>
 #include <array>
 #include <string>
 #include <sstream>
 #include <limits>
+#include <stdexcept>
 #include <set>
 #include <unordered_map>
 #include <unordered_set>
@@ -27,6 +28,9 @@ namespace {
     std::vector<GameObject*> s_matches;
     size_t s_matchIndex = 0;
 
+    void showSearchResults(EditorUI* ui, int groupID);
+    void showMultiSearchResults(EditorUI* ui, const std::vector<int>& groupIDs);
+    void jumpToMatch(size_t index);
 
     class GroupFinderMenuPopup : public geode::Popup, public TextInputDelegate {
     protected:
@@ -458,17 +462,16 @@ class $modify(GroupFinderEditorUI, EditorUI) {
         s_matches.clear();
         s_matchIndex = 0;
 
-        // Register a dedicated Group Finder tab with a centered, readable 2-column layout.
-        alpha::editor_tabs::addTab(
-            "group-finder"_spr,
-            alpha::editor_tabs::BUILD,
-            [this] {
-                std::vector<geode::Ref<CCNode>> nodes;
-                auto addTool = [this, &nodes](const char* label, cocos2d::SEL_MenuHandler callback) {
+        // Register Group Finder as a custom tab in the editor's Build mode.
+        auto buildMode = alpha::editor_tabs::getMode(alpha::editor_tabs::Build);
+        if (buildMode) {
+            auto tabNode = alpha::editor_tabs::EditorTab::create();
+            if (tabNode) {
+                auto addTool = [this, tabNode](const char* label, cocos2d::SEL_MenuHandler callback) {
                     auto sprite = ButtonSprite::create(label, 82, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.52f);
                     if (!sprite) return;
                     auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
-                    if (item) nodes.emplace_back(item);
+                    if (item) tabNode->addItem(item);
                 };
 
                 addTool("Find All", menu_selector(GroupFinderEditorUI::onSearchBoth));
@@ -477,21 +480,16 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 addTool("Multi-Group", menu_selector(GroupFinderEditorUI::onMultiSearch));
                 addTool("Browse Results", menu_selector(GroupFinderEditorUI::onBrowseResults));
 
-                auto tab = alpha::editor_tabs::EditorTab::create(nodes, alpha::editor_tabs::BUILD);
-                if (tab) {
-                    tab->overrideSize(3, 2);
-                    tab->setTabAlignment(alpha::editor_tabs::Tab::TabAlignment::Center);
-                    tab->setHorizontalItemAlignment(geode::AxisAlignment::Center);
-                    tab->setVerticalItemAlignment(geode::AxisAlignment::Center);
-                }
-                return tab;
-            },
-            [] {
+                tabNode->overrideSize(3, 2);
+                tabNode->setTabAlignment(alpha::editor_tabs::Tab::TabAlignment::Center);
+                tabNode->setHorizontalItemAlignment(geode::AxisAlignment::Center);
+                tabNode->setVerticalItemAlignment(geode::AxisAlignment::Center);
+
                 auto icon = CCLabelBMFont::create("GF", "bigFont.fnt");
                 if (icon) icon->setScale(0.55f);
-                return static_cast<CCNode*>(icon);
+                buildMode->createTab("group-finder"_spr, tabNode, icon);
             }
-        );
+        }
 
         return true;
     }
