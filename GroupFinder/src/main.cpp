@@ -27,6 +27,33 @@ namespace {
     EditorUI* s_activeEditor = nullptr;
     std::vector<GameObject*> s_matches;
     size_t s_matchIndex = 0;
+    std::string s_currentGroupLabel;
+    constexpr int kGroupLabelTag = 0x47464C;
+
+    void showGroupLabelAtWorldPosition(CCPoint worldPosition) {
+        if (!s_activeEditor || !s_activeEditor->m_editorLayer) return;
+        auto* objectLayer = s_activeEditor->m_editorLayer->m_objectLayer;
+        if (!objectLayer) return;
+
+        // Keep the marker in the editor's world layer, not EditorUI/HUD.
+        // This makes it move with the level when the camera pans or zooms.
+        if (auto* oldLabel = objectLayer->getChildByTag(kGroupLabelTag))
+            oldLabel->removeFromParentAndCleanup(true);
+
+        auto* label = CCLabelBMFont::create(s_currentGroupLabel.c_str(), "bigFont.fnt");
+        if (!label) return;
+        label->setTag(kGroupLabelTag);
+        label->setAnchorPoint({0.5f, 0.5f});
+        label->setPosition(objectLayer->convertToNodeSpace(worldPosition));
+        label->setScale(0.38f);
+        label->setZOrder(10000);
+        objectLayer->addChild(label, 10000);
+        label->runAction(CCSequence::create(
+            CCDelayTime::create(6.f),
+            CCCallFunc::create(label, callfunc_selector(CCNode::removeFromParent)),
+            nullptr
+        ));
+    }
 
     void showSearchResults(EditorUI* ui, int groupID);
     void showMultiSearchResults(EditorUI* ui, const std::vector<int>& groupIDs);
@@ -277,53 +304,60 @@ namespace {
     }
 
     void jumpToGroupCenter() {
-        if (!s_activeEditor || s_matches.empty()) return;
+        if (!s_activeEditor || !s_activeEditor->m_editorLayer || s_matches.empty()) return;
 
-        // Select every result, then use the result nearest the group's average
-        // position as the camera anchor. This keeps the camera near the visual
-        // center even though the game's public API centers on a GameObject.
-        // A null parent on the first match is not grounds to abort. The
-        // editor's object list can contain nested or temporarily detached
-        // objects; later valid matches can still provide a camera anchor.
+        auto* objectLayer = s_activeEditor->m_editorLayer->m_objectLayer;
+        if (!objectLayer) return;
 
-        // Use the editor's native group-centering path on the match nearest
-        // the arithmetic center. This avoids adding temporary nodes to the
-        // editor's object layer, which can destabilize the editor scene.
+        // Convert every match through world space before averaging. Objects
+        // can be parented under different editor nodes, so raw local positions
+        // are not necessarily comparable.
         double sumX = 0.0;
         double sumY = 0.0;
         size_t validCount = 0;
-        size_t anchorIndex = 0;
-        float bestDistance = std::numeric_limits<float>::max();
+        std::vector<CCPoint> worldPositions(s_matches.size());
         auto selected = CCArray::create();
+
         for (size_t i = 0; i < s_matches.size(); ++i) {
             auto* object = s_matches[i];
-            if (!object) continue;
-            if (selected) selected->addObject(object);
-            auto p = object->getPosition();
-            sumX += p.x;
-            sumY += p.y;
+            if (!object || !object->getParent()) continue;
+            auto world = object->getParent()->convertToWorldSpace(object->getPosition());
+            worldPositions[i] = world;
+            sumX += world.x;
+            sumY += world.y;
             ++validCount;
+            if (selected) selected->addObject(object);
         }
         if (!validCount) return;
-        const float centerX = static_cast<float>(sumX / validCount);
-        const float centerY = static_cast<float>(sumY / validCount);
+
+        const CCPoint groupCenter{
+            static_cast<float>(sumX / validCount),
+            static_cast<float>(sumY / validCount)
+        };
+
+        // Center the camera on the match nearest to the true world-space
+        // average, while placing the temporary ID label at the exact average.
+        size_t anchorIndex = 0;
+        float bestDistance = std::numeric_limits<float>::max();
         for (size_t i = 0; i < s_matches.size(); ++i) {
             auto* object = s_matches[i];
-            if (!object) continue;
-            auto p = object->getPosition();
-            const float dx = p.x - centerX;
-            const float dy = p.y - centerY;
+            if (!object || !object->getParent()) continue;
+            const float dx = worldPositions[i].x - groupCenter.x;
+            const float dy = worldPositions[i].y - groupCenter.y;
             const float distance = dx * dx + dy * dy;
             if (distance < bestDistance) {
                 bestDistance = distance;
                 anchorIndex = i;
             }
         }
+
         if (selected && selected->count() > 0)
             s_activeEditor->changeSelectedObjects(selected, true);
         s_matchIndex = anchorIndex;
         if (s_matches[anchorIndex])
             s_activeEditor->centerCameraOnObject(s_matches[anchorIndex]);
+
+        showGroupLabelAtWorldPosition(groupCenter);
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
@@ -332,6 +366,7 @@ namespace {
             return;
         }
         s_activeEditor = ui;
+        s_currentGroupLabel = std::to_string(groupID);
         s_matches.clear();
         s_matchIndex = 0;
         auto objects = ui->m_editorLayer->m_objects;
@@ -386,7 +421,10 @@ namespace {
             return;
         }
         s_activeEditor = ui;
+        s_currentGroupLabel.clear();
         for (size_t i = 0; i < groupIDs.size(); ++i) {
+            if (i) s_currentGroupLabel += ", ";
+            s_currentGroupLabel += std::to_string(groupIDs[i]);
         }
         s_matches.clear();
         s_matchIndex = 0;
