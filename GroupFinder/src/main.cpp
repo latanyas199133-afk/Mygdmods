@@ -37,13 +37,17 @@ namespace {
         return Mod::get()->getSavedValue<bool>("show-group-indicator", true);
     }
 
+    void clearGroupLabels(CCNode* objectLayer) {
+        if (!objectLayer) return;
+        if (auto* oldLabels = objectLayer->getChildByTag(kGroupLabelTag))
+            oldLabels->removeFromParentAndCleanup(true);
+    }
+
     void showGroupLabels(CCNode* objectLayer) {
         if (!objectLayer) return;
 
-        // Always clear the previous overlay first so turning the setting off
-        // immediately removes any currently visible group indicators.
-        if (auto* oldLabels = objectLayer->getChildByTag(kGroupLabelTag))
-            oldLabels->removeFromParentAndCleanup(true);
+        // Replace any previous overlay before drawing the current search.
+        clearGroupLabels(objectLayer);
         if (!isGroupIndicatorEnabled()) return;
 
         // Show only the group number. There is deliberately no badge,
@@ -436,6 +440,8 @@ namespace {
             return;
         }
         s_activeEditor = ui;
+        // A new search replaces the previous result set, including its labels.
+        clearGroupLabels(ui->m_editorLayer->m_objectLayer);
         s_currentGroupLabel = std::to_string(groupID);
         s_matches.clear();
         s_colorReferenceObjects.clear();
@@ -493,6 +499,8 @@ namespace {
             return;
         }
         s_activeEditor = ui;
+        // Clear labels from the previous query even when this query finds nothing.
+        clearGroupLabels(ui->m_editorLayer->m_objectLayer);
         s_currentGroupLabel.clear();
         for (size_t i = 0; i < groupIDs.size(); ++i) {
             if (i) s_currentGroupLabel += ", ";
