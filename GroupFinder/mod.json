@@ -5,9 +5,9 @@
   },
   "id": "local.group-finder",
   "name": "Group Finder",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "developer": "Group Finder Project",
-  "description": "Adds a dedicated editor tab to search group membership and trigger targets, then navigate between matches.",
+  "description": "Adds dedicated search and result-navigation menus inside the editor tab.",
   "tags": [
     "editor",
     "utility",
