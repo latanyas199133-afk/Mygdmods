@@ -185,11 +185,11 @@ namespace {
                 auto menu = CCMenu::create();
                 menu->setPosition(170.f, 65.f);
                 auto previous = CCMenuItemSpriteExtra::create(
-                    ButtonSprite::create("Previous", 90, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.55f),
+                    ButtonSprite::create("Previous", 96, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.56f),
                     this, menu_selector(GroupFinderMenuPopup::onPrevious)
                 );
                 auto next = CCMenuItemSpriteExtra::create(
-                    ButtonSprite::create("Next", 90, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.55f),
+                    ButtonSprite::create("Next", 96, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.56f),
                     this, menu_selector(GroupFinderMenuPopup::onNext)
                 );
                 if (previous) { previous->setPosition(-65.f, 0.f); menu->addChild(previous); }
@@ -207,7 +207,7 @@ namespace {
                 auto menu = CCMenu::create();
                 menu->setPosition(170.f, 58.f);
                 auto search = CCMenuItemSpriteExtra::create(
-                    ButtonSprite::create("Search", 110, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.65f),
+                    ButtonSprite::create("Search", 104, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.56f),
                     this, menu_selector(GroupFinderMenuPopup::onSearch)
                 );
                 if (search) menu->addChild(search);
@@ -992,9 +992,9 @@ namespace {
             auto action = CCMenuItemSpriteExtra::create(
                 ButtonSprite::create(
                     enabled ? "Turn Off" : "Turn On",
-                    100, true, "goldFont.fnt",
+                    104, true, "goldFont.fnt",
                     enabled ? "GJ_button_04.png" : "GJ_button_02.png",
-                    24.f, 0.6f),
+                    24.f, 0.56f),
                 this, menu_selector(GroupIndicatorPopup::onToggle));
             if (action) m_actionMenu->addChild(action);
             m_mainLayer->addChild(m_actionMenu);
