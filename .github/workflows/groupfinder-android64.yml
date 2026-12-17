@@ -22,6 +22,7 @@ jobs:
           sdk: given
           target: Android64
           build-config: Release
+          configure-args: -DCMAKE_PROJECT_GeodeBindings_INCLUDE=${{ github.workspace }}/GroupFinder/cmake/DisableBindingsUnity.cmake
           use-cpm-cache: true
           use-lto: true
       - name: Upload installable Geode package
