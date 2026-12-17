@@ -30,24 +30,23 @@ namespace {
     std::string s_currentGroupLabel;
     constexpr int kGroupLabelTag = 0x47464C;
 
-    void showGroupLabelAtWorldPosition(CCPoint worldPosition) {
-        if (!s_activeEditor || !s_activeEditor->m_editorLayer) return;
-        auto* objectLayer = s_activeEditor->m_editorLayer->m_objectLayer;
-        if (!objectLayer) return;
+    void showGroupLabelAtPosition(CCNode* objectParent, CCPoint localPosition) {
+        if (!objectParent) return;
 
-        // Keep the marker in the editor's world layer, not EditorUI/HUD.
-        // This makes it move with the level when the camera pans or zooms.
-        if (auto* oldLabel = objectLayer->getChildByTag(kGroupLabelTag))
+        // Attach the marker to the same transformed parent as a real matched
+        // object. This keeps its coordinates in the exact same space as the
+        // level objects, even while the editor camera pans or zooms.
+        if (auto* oldLabel = objectParent->getChildByTag(kGroupLabelTag))
             oldLabel->removeFromParentAndCleanup(true);
 
         auto* label = CCLabelBMFont::create(s_currentGroupLabel.c_str(), "bigFont.fnt");
         if (!label) return;
         label->setTag(kGroupLabelTag);
         label->setAnchorPoint({0.5f, 0.5f});
-        label->setPosition(objectLayer->convertToNodeSpace(worldPosition));
+        label->setPosition(localPosition);
         label->setScale(0.38f);
         label->setZOrder(10000);
-        objectLayer->addChild(label, 10000);
+        objectParent->addChild(label, 10000);
         label->runAction(CCSequence::create(
             CCDelayTime::create(6.f),
             CCCallFunc::create(label, callfunc_selector(CCNode::removeFromParent)),
@@ -306,12 +305,8 @@ namespace {
     void jumpToGroupCenter() {
         if (!s_activeEditor || !s_activeEditor->m_editorLayer || s_matches.empty()) return;
 
-        auto* objectLayer = s_activeEditor->m_editorLayer->m_objectLayer;
-        if (!objectLayer) return;
-
-        // Convert every match through world space before averaging. Objects
-        // can be parented under different editor nodes, so raw local positions
-        // are not necessarily comparable.
+        // Calculate the center in Cocos world space so matches with different
+        // parents can still be averaged correctly.
         double sumX = 0.0;
         double sumY = 0.0;
         size_t validCount = 0;
@@ -330,39 +325,38 @@ namespace {
         }
         if (!validCount) return;
 
-        const CCPoint groupCenter{
+        const CCPoint groupCenterWorld{
             static_cast<float>(sumX / validCount),
             static_cast<float>(sumY / validCount)
         };
 
-        // Center the camera on the match nearest to the true world-space
-        // average, while placing the temporary ID label at the exact average.
-        size_t anchorIndex = 0;
+        // Use the closest real match as the marker's parent. Its parent has
+        // the same camera transform as that object, avoiding offsets caused
+        // by attaching the marker to a different editor layer.
+        size_t anchorIndex = s_matches.size();
         float bestDistance = std::numeric_limits<float>::max();
         for (size_t i = 0; i < s_matches.size(); ++i) {
             auto* object = s_matches[i];
             if (!object || !object->getParent()) continue;
-            const float dx = worldPositions[i].x - groupCenter.x;
-            const float dy = worldPositions[i].y - groupCenter.y;
+            const float dx = worldPositions[i].x - groupCenterWorld.x;
+            const float dy = worldPositions[i].y - groupCenterWorld.y;
             const float distance = dx * dx + dy * dy;
             if (distance < bestDistance) {
                 bestDistance = distance;
                 anchorIndex = i;
             }
         }
+        if (anchorIndex >= s_matches.size()) return;
 
-        // Convert the label position into object-layer coordinates BEFORE
-        // moving the camera. centerCameraOnObject changes the editor world
-        // layer transform; converting the old world point afterward offsets
-        // the label by the camera movement, making it appear to follow the
-        // camera instead of staying over the searched group.
-        showGroupLabelAtWorldPosition(groupCenter);
+        auto* anchor = s_matches[anchorIndex];
+        auto* markerParent = anchor->getParent();
+        const CCPoint groupCenterLocal = markerParent->convertToNodeSpace(groupCenterWorld);
+        showGroupLabelAtPosition(markerParent, groupCenterLocal);
 
         if (selected && selected->count() > 0)
             s_activeEditor->changeSelectedObjects(selected, true);
         s_matchIndex = anchorIndex;
-        if (s_matches[anchorIndex])
-            s_activeEditor->centerCameraOnObject(s_matches[anchorIndex]);
+        s_activeEditor->centerCameraOnObject(anchor);
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
