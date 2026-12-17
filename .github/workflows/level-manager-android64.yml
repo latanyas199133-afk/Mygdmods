@@ -1,0 +1,33 @@
+name: Build Level Manager Android64
+on:
+  push:
+    paths:
+      - 'LevelManager/**'
+      - '.github/workflows/level-manager-android64.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Android64 package
+        id: geode
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          path: LevelManager
+          sdk: given
+          target: Android64
+          build-config: Release
+          use-cpm-cache: true
+          use-lto: true
+      - name: Upload installable Geode package
+        uses: actions/upload-artifact@v7
+        with:
+          name: LevelManager-Android64
+          path: ${{ steps.geode.outputs.build-output }}/*.geode
+          if-no-files-found: error
+          retention-days: 30
