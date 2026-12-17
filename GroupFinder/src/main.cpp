@@ -247,7 +247,7 @@ namespace {
             bool invalid = false;
             while (std::getline(stream, token, ',')) {
                 auto first = token.find_first_not_of(" \\t\\r\\n");
-                if (first == std::string::npos) continue;
+                if (first == std::string::npos) { invalid = true; continue; }
                 auto last = token.find_last_not_of(" \\t\\r\\n");
                 token = token.substr(first, last - first + 1);
                 try {
@@ -735,7 +735,7 @@ namespace {
         bool invalid = false;
         while (std::getline(stream, token, ',')) {
             auto first = token.find_first_not_of(" \t\r\n");
-            if (first == std::string::npos) continue;
+            if (first == std::string::npos) { invalid = true; continue; }
             auto last = token.find_last_not_of(" \t\r\n");
             token = token.substr(first, last - first + 1);
             try {
