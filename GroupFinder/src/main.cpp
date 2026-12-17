@@ -33,13 +33,21 @@ namespace {
     std::string s_currentGroupLabel;
     constexpr int kGroupLabelTag = 0x47464C;
 
+    bool isGroupIndicatorEnabled() {
+        return Mod::get()->getSavedValue<bool>("show-group-indicator", true);
+    }
+
     void showGroupLabels(CCNode* objectLayer) {
         if (!objectLayer) return;
 
-        // Show only the group number. There is deliberately no badge,
-        // panel, fill, or colored shape behind the indicator.
+        // Always clear the previous overlay first so turning the setting off
+        // immediately removes any currently visible group indicators.
         if (auto* oldLabels = objectLayer->getChildByTag(kGroupLabelTag))
             oldLabels->removeFromParentAndCleanup(true);
+        if (!isGroupIndicatorEnabled()) return;
+
+        // Show only the group number. There is deliberately no badge,
+        // panel, fill, or colored shape behind the indicator.
         auto* labels = CCNode::create();
         if (!labels) return;
         labels->setTag(kGroupLabelTag);
@@ -930,6 +938,70 @@ namespace {
         if (popup) popup->show();
         else openNativeGroupIdInput(editor, mode, multi);
     }
+    class GroupIndicatorPopup : public geode::Popup {
+    protected:
+        CCLabelBMFont* m_stateLabel = nullptr;
+
+        bool init() {
+            if (!Popup::init(230.f, 145.f)) return false;
+            this->setTitle("Group Indicator");
+
+            m_stateLabel = CCLabelBMFont::create("", "bigFont.fnt");
+            if (m_stateLabel) {
+                m_stateLabel->setScale(0.62f);
+                m_stateLabel->setPosition({115.f, 88.f});
+                m_mainLayer->addChild(m_stateLabel);
+                updateState();
+            }
+
+            auto menu = CCMenu::create();
+            menu->setPosition({115.f, 43.f});
+            auto toggle = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Toggle", 100, true, "goldFont.fnt",
+                    "GJ_button_01.png", 24.f, 0.6f),
+                this, menu_selector(GroupIndicatorPopup::onToggle));
+            if (toggle) menu->addChild(toggle);
+            m_mainLayer->addChild(menu);
+            return true;
+        }
+
+        void updateState() {
+            if (!m_stateLabel) return;
+            m_stateLabel->setString(isGroupIndicatorEnabled()
+                ? "Indicator: ON" : "Indicator: OFF");
+        }
+
+        void onToggle(CCObject*) {
+            const bool enabled = !isGroupIndicatorEnabled();
+            Mod::get()->setSavedValue<bool>("show-group-indicator", enabled);
+            updateState();
+
+            // Refresh the current search overlay immediately, rather than
+            // waiting for another search or leaving stale labels on screen.
+            if (s_activeEditor && s_activeEditor->m_editorLayer &&
+                s_activeEditor->m_editorLayer->m_objectLayer) {
+                showGroupLabels(s_activeEditor->m_editorLayer->m_objectLayer);
+            }
+        }
+
+    public:
+        static GroupIndicatorPopup* create() {
+            auto ret = new GroupIndicatorPopup();
+            if (ret->init()) {
+                ret->autorelease();
+                return ret;
+            }
+            delete ret;
+            return nullptr;
+        }
+    };
+
+    void openGroupIndicatorMenu() {
+        auto popup = GroupIndicatorPopup::create();
+        if (popup) popup->show();
+        else FLAlertLayer::create("Group Indicator",
+            "Could not open the indicator settings.", "OK")->show();
+    }
 }
 
 class $modify(GroupFinderEditorUI, EditorUI) {
@@ -948,7 +1020,7 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 // EditorTab API v2 expects an EditButtonBar for BUILD-mode tabs.
                 // A free-positioned CCMenu is added to EditorUI's origin and ends
                 // up outside the visible toolbar area on many screen sizes.
-                std::array<geode::Ref<CCNode>, 5> items;
+                std::array<geode::Ref<CCNode>, 6> items;
 
                 auto makeTool = [this](const char* label, cocos2d::SEL_MenuHandler callback) -> geode::Ref<CCNode> {
                     auto sprite = ButtonSprite::create(label, 82, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.52f);
@@ -963,6 +1035,7 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 items[2] = makeTool("Triggers", menu_selector(GroupFinderEditorUI::onSearchTargets));
                 items[3] = makeTool("Multi-Group", menu_selector(GroupFinderEditorUI::onMultiSearch));
                 items[4] = makeTool("Browse Results", menu_selector(GroupFinderEditorUI::onBrowseResults));
+                items[5] = makeTool("Indicator", menu_selector(GroupFinderEditorUI::onGroupIndicator));
 
                 if (std::any_of(items.begin(), items.end(), [](auto const& item) { return !item; }))
                     return nullptr;
@@ -989,6 +1062,7 @@ class $modify(GroupFinderEditorUI, EditorUI) {
     void onSearchTargets(CCObject*) { openGroupInput(SearchMode::Targets); }
     void onMultiSearch(CCObject*) { openFinderMenu(this, SearchMode::Both, true); }
     void onBrowseResults(CCObject*) { openFinderMenu(this, SearchMode::Both, false, true); }
+    void onGroupIndicator(CCObject*) { openGroupIndicatorMenu(); }
 
     void onPreviousMatch(CCObject*) {
         if (s_matches.empty()) {
