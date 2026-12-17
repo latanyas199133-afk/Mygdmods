@@ -331,7 +331,6 @@ namespace {
             return;
         }
         s_activeEditor = ui;
-        s_currentGroupLabel = std::to_string(groupID);
         s_matches.clear();
         s_matchIndex = 0;
         auto objects = ui->m_editorLayer->m_objects;
@@ -386,10 +385,7 @@ namespace {
             return;
         }
         s_activeEditor = ui;
-        s_currentGroupLabel.clear();
         for (size_t i = 0; i < groupIDs.size(); ++i) {
-            if (i) s_currentGroupLabel += ", ";
-            s_currentGroupLabel += std::to_string(groupIDs[i]);
         }
         s_matches.clear();
         s_matchIndex = 0;
