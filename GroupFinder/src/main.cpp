@@ -800,18 +800,8 @@ namespace {
             m_mode = mode;
             m_multi = multi;
             this->setTitle("Recently Used IDs");
-            addGroupFinderInfoButton(this,
-                multi ? "Recent Multi-Group IDs" :
-                mode == SearchMode::Members ? "Recent Member IDs" :
-                mode == SearchMode::Targets ? "Recent Trigger IDs" : "Recent Find All IDs",
-                multi ? "Shows your four most recently used multi-group ID lists. Select one to search it again." :
-                mode == SearchMode::Members ? "Shows your four most recently searched IDs for finding group members." :
-                mode == SearchMode::Targets ? "Shows your four most recently searched IDs for finding targeting triggers." :
-                "Shows your four most recently searched IDs for Find All.");
-
-            auto caption = CCLabelBMFont::create(
-                multi ? "Tap a recent ID list to search it." : "Tap an ID to search it again.",
-                "goldFont.fnt");
+            // The recent-ID section uses a simple label; it does not need an info popup.
+            auto caption = CCLabelBMFont::create("Recently Used IDs", "goldFont.fnt");
             if (caption) {
                 caption->setScale(0.48f);
                 caption->setPosition(140.f, 202.f);
