@@ -4,8 +4,8 @@
 function(_groupfinder_configure_android_bindings)
     if (TARGET GeodeBindings)
         # Avoid the upstream bindings Unity-build collision.
-        set_target_properties(GeodeBindings PROPERTIES UNITY_BUILD OFF)
-        message(STATUS "Group Finder: disabled GeodeBindings Unity compilation")
+        set_target_properties(GeodeBindings PROPERTIES UNITY_BUILD ON)
+        message(STATUS "Group Finder: enabled GeodeBindings Unity compilation after filtering platform-incompatible sources")
 
         # The Android bindings build must not compile the Windows-only Cocos
         # file. It redeclares init() against the Win32 header in the Android
