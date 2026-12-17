@@ -21,3 +21,5 @@ A second Geometry Dash Geode mod project, targeting Android64 / Geometry Dash 2.
 ## Current state
 
 The starter mod adds a Level Manager button to the main menu. It performs no level deletion, level modification, or online requests yet. The three feature panels are still under development.
+
+Starter project branch: `level-manager-start`.
