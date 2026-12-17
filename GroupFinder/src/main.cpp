@@ -76,6 +76,32 @@ namespace {
             nullptr
         ));
     }
+    void showGroupFinderInfo(CCObject*) {
+        FLAlertLayer::create(
+            "Group Finder Info",
+            "FIND ALL: Finds group members and triggers targeting the ID.\n\n"
+            "MEMBERS: Finds objects assigned to the group ID.\n\n"
+            "TRIGGERS: Finds triggers that reference the group ID.\n\n"
+            "MULTI-GROUP: Search 1–10 IDs at once (comma-separated).\n\n"
+            "BROWSE RESULTS: Move between objects from your latest search.\n\n"
+            "RECENT IDs: Tap a saved ID to search again. Use the arrows to scroll through the recent IDs. "
+            "On the ID-entry screen, the left/right arrows decrease or increase the ID.",
+            "OK"
+        )->show();
+    }
+
+    void addGroupFinderInfoButton(CCNode* popup) {
+        if (!popup) return;
+        auto menu = CCMenu::create();
+        auto sprite = ButtonSprite::create("i", 28, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.55f);
+        auto item = CCMenuItemSpriteExtra::create(
+            sprite, popup, menu_selector(showGroupFinderInfo));
+        if (!menu || !item) return;
+        menu->addChild(item);
+        menu->setPosition({22.f, popup->getContentSize().height - 24.f});
+        popup->addChild(menu, 1000);
+    }
+
     void showSearchResults(EditorUI* ui, int groupID);
     void showMultiSearchResults(EditorUI* ui, const std::vector<int>& groupIDs);
     void jumpToMatch(size_t index);
@@ -96,6 +122,7 @@ namespace {
             m_mode = mode;
             m_multi = multi;
             m_navigation = navigation;
+            addGroupFinderInfoButton(this);
 
             const char* title = navigation ? "Browse Search Results" :
                 multi ? "Find Multiple Groups" :
@@ -603,6 +630,7 @@ namespace {
             return;
         }
         popup->m_delegate = &s_groupSearchDelegate;
+        addGroupFinderInfoButton(popup);
 
         // Explicitly preserve the saved value, or keep a genuinely empty field
         // on a first use so the first increase press produces ID 1.
@@ -749,6 +777,7 @@ namespace {
             m_mode = mode;
             m_multi = multi;
             this->setTitle("Recently Used IDs");
+            addGroupFinderInfoButton(this);
 
             auto caption = CCLabelBMFont::create(
                 multi ? "Tap a recent ID list to search it." : "Tap an ID to search it again.",
