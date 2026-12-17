@@ -368,8 +368,8 @@ namespace {
             if (triggers.empty()) report += "\nNone found";
             else if (triggers.size() > shown) report += fmt::format("\n+ {} more", triggers.size() - shown);
         }
-        report += "\n\nUse Prev / Next to browse matches.";
-        FLAlertLayer::create("Group Finder", report, "Close")->show();
+        // Search results are handled silently: jumpToGroupCenter() above
+        // selects the matches and moves the camera without interrupting editing.
     }
 
     void showMultiSearchResults(EditorUI* ui, const std::vector<int>& groupIDs) {
@@ -409,8 +409,8 @@ namespace {
         }
         if (groupIDs.size() > 5) report += fmt::format("\n+ {} more groups", groupIDs.size() - 5);
         report += fmt::format("\n\n{} unique matches", s_matches.size());
-        report += "\nUse Prev / Next to browse.";
-        FLAlertLayer::create("Group Finder", report, "Close")->show();
+        // Keep the multi-group search non-modal as well; the camera has
+        // already moved to the center of all matching objects.
     }
 
     class GroupSearchDelegate : public SetTextPopupDelegate {
