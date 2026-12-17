@@ -949,6 +949,7 @@ namespace {
     class GroupIndicatorPopup : public geode::Popup {
     protected:
         CCLabelBMFont* m_stateLabel = nullptr;
+        CCMenu* m_actionMenu = nullptr;
 
         bool init() {
             if (!Popup::init(230.f, 145.f)) return false;
@@ -964,24 +965,39 @@ namespace {
                 m_stateLabel->setScale(0.62f);
                 m_stateLabel->setPosition({115.f, 88.f});
                 m_mainLayer->addChild(m_stateLabel);
-                updateState();
             }
 
-            auto menu = CCMenu::create();
-            menu->setPosition({115.f, 43.f});
-            auto toggle = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create("Toggle", 100, true, "goldFont.fnt",
-                    "GJ_button_01.png", 24.f, 0.6f),
-                this, menu_selector(GroupIndicatorPopup::onToggle));
-            if (toggle) menu->addChild(toggle);
-            m_mainLayer->addChild(menu);
+            updateState();
             return true;
         }
 
         void updateState() {
-            if (!m_stateLabel) return;
-            m_stateLabel->setString(isGroupIndicatorEnabled()
-                ? "Indicator: ON" : "Indicator: OFF");
+            const bool enabled = isGroupIndicatorEnabled();
+            if (m_stateLabel) {
+                m_stateLabel->setString(enabled ? "Indicator: ON" : "Indicator: OFF");
+                m_stateLabel->setColor(enabled
+                    ? ccColor3B{110, 235, 130}
+                    : ccColor3B{245, 125, 125});
+            }
+
+            // Make the button describe the action it will perform, and use
+            // matching native GD button colors for the two states.
+            if (m_actionMenu) {
+                m_actionMenu->removeFromParentAndCleanup(true);
+                m_actionMenu = nullptr;
+            }
+            m_actionMenu = CCMenu::create();
+            if (!m_actionMenu) return;
+            m_actionMenu->setPosition({115.f, 43.f});
+            auto action = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create(
+                    enabled ? "Turn Off" : "Turn On",
+                    100, true, "goldFont.fnt",
+                    enabled ? "GJ_button_04.png" : "GJ_button_02.png",
+                    24.f, 0.6f),
+                this, menu_selector(GroupIndicatorPopup::onToggle));
+            if (action) m_actionMenu->addChild(action);
+            m_mainLayer->addChild(m_actionMenu);
         }
 
         void onToggle(CCObject*) {
