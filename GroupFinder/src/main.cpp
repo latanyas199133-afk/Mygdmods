@@ -800,7 +800,8 @@ namespace {
             m_mode = mode;
             m_multi = multi;
             this->setTitle("Recently Used IDs");
-            // The recent-ID section uses a simple label; it does not need an info popup.
+            addGroupFinderInfoButton(this, "Recently Used IDs",
+                "Shows the four most recently used group ID searches for this search type. Select an ID to search it again, or choose Enter ID to start a new search.");
             auto caption = CCLabelBMFont::create("Recently Used IDs", "goldFont.fnt");
             if (caption) {
                 caption->setScale(0.48f);
