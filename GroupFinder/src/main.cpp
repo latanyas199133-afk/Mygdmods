@@ -30,13 +30,12 @@ namespace {
     std::string s_currentGroupLabel;
     constexpr int kGroupLabelTag = 0x47464C;
 
-    void showGroupLabelAtPosition(CCNode* objectParent, CCPoint localPosition) {
-        if (!objectParent) return;
+    void showGroupLabelAtPosition(CCNode* objectLayer, CCPoint localPosition) {
+        if (!objectLayer) return;
 
-        // Attach the marker to the same transformed parent as a real matched
-        // object. This keeps its coordinates in the exact same space as the
-        // level objects, even while the editor camera pans or zooms.
-        if (auto* oldLabel = objectParent->getChildByTag(kGroupLabelTag))
+        // Keep the temporary marker on the editor's object layer rather than
+        // parenting it to a GameObject or an internal object sub-layer.
+        if (auto* oldLabel = objectLayer->getChildByTag(kGroupLabelTag))
             oldLabel->removeFromParentAndCleanup(true);
 
         auto* label = CCLabelBMFont::create(s_currentGroupLabel.c_str(), "bigFont.fnt");
@@ -46,7 +45,7 @@ namespace {
         label->setPosition(localPosition);
         label->setScale(0.38f);
         label->setZOrder(10000);
-        objectParent->addChild(label, 10000);
+        objectLayer->addChild(label, 10000);
         label->runAction(CCSequence::create(
             CCDelayTime::create(6.f),
             CCCallFunc::create(label, callfunc_selector(CCNode::removeFromParent)),
@@ -303,10 +302,11 @@ namespace {
     }
 
     void jumpToGroupCenter() {
-        if (!s_activeEditor || !s_activeEditor->m_editorLayer || s_matches.empty()) return;
+        if (!s_activeEditor || !s_activeEditor->m_editorLayer ||
+            !s_activeEditor->m_editorLayer->m_objectLayer || s_matches.empty()) return;
 
-        // Calculate the center in Cocos world space so matches with different
-        // parents can still be averaged correctly.
+        // Average matching object positions in world space, since matches may
+        // belong to different internal parents.
         double sumX = 0.0;
         double sumY = 0.0;
         size_t validCount = 0;
@@ -330,9 +330,7 @@ namespace {
             static_cast<float>(sumY / validCount)
         };
 
-        // Use the closest real match as the marker's parent. Its parent has
-        // the same camera transform as that object, avoiding offsets caused
-        // by attaching the marker to a different editor layer.
+        // Pick the closest real object as the camera anchor.
         size_t anchorIndex = s_matches.size();
         float bestDistance = std::numeric_limits<float>::max();
         for (size_t i = 0; i < s_matches.size(); ++i) {
@@ -349,14 +347,18 @@ namespace {
         if (anchorIndex >= s_matches.size()) return;
 
         auto* anchor = s_matches[anchorIndex];
-        auto* markerParent = anchor->getParent();
-        const CCPoint groupCenterLocal = markerParent->convertToNodeSpace(groupCenterWorld);
-        showGroupLabelAtPosition(markerParent, groupCenterLocal);
-
         if (selected && selected->count() > 0)
             s_activeEditor->changeSelectedObjects(selected, true);
+
+        // Move the camera first. Only then convert the fixed world-space group
+        // center into the editor object layer's current local coordinates.
         s_matchIndex = anchorIndex;
         s_activeEditor->centerCameraOnObject(anchor);
+        auto* objectLayer = s_activeEditor->m_editorLayer->m_objectLayer;
+        if (objectLayer) {
+            const CCPoint markerPosition = objectLayer->convertToNodeSpace(groupCenterWorld);
+            showGroupLabelAtPosition(objectLayer, markerPosition);
+        }
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
