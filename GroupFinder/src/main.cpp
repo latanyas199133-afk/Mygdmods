@@ -614,8 +614,8 @@ namespace {
         if (!multi && popup->m_input) {
             auto leftSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
             auto rightSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            // This frame faces right by default: flip the decrement arrow only.
-            if (leftSprite) leftSprite->setFlipX(true);
+            // This frame faces left by default: flip the increment arrow only.
+            if (rightSprite) rightSprite->setFlipX(true);
             if (leftSprite && rightSprite) {
                 auto controls = GroupIdArrowControls::create();
                 controls->m_input = popup->m_input;
