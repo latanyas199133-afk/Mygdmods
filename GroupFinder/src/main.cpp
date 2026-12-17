@@ -1028,7 +1028,8 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 std::array<geode::Ref<CCNode>, 6> items;
 
                 auto makeTool = [this](const char* label, cocos2d::SEL_MenuHandler callback) -> geode::Ref<CCNode> {
-                    auto sprite = ButtonSprite::create(label, 212, true, "goldFont.fnt", "GJ_button_01.png", 26.f, 0.62f);
+                    // Keep each button compact; spacing belongs between buttons, not inside them.
+                    auto sprite = ButtonSprite::create(label, 112, true, "goldFont.fnt", "GJ_button_01.png", 26.f, 0.62f);
                     if (!sprite) return nullptr;
                     auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
                     if (!item) return nullptr;
@@ -1045,9 +1046,20 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 if (std::any_of(items.begin(), items.end(), [](auto const& item) { return !item; }))
                     return nullptr;
 
-                // Let the EditorTab API lay out and center the buttons evenly
-                // within the New Objects tab; manual offsets misalign the row.
-                return alpha::editor_tabs::createEditButtonBar(items);
+                // Keep the buttons compact and add the requested space BETWEEN them.
+                auto bar = alpha::editor_tabs::createEditButtonBar(items);
+                if (auto* buttonMenu = typeinfo_cast<CCMenu*>(bar->getChildByID("button-menu"))) {
+                    auto layout = RowLayout::create()
+                        ->setGap(100.f)
+                        ->setGrowCrossAxis(true)
+                        ->setCrossAxisOverflow(false)
+                        ->setAutoScale(false)
+                        ->setAxisAlignment(AxisAlignment::Start)
+                        ->setCrossAxisAlignment(AxisAlignment::End);
+                    buttonMenu->setLayout(layout);
+                    buttonMenu->updateLayout();
+                }
+                return bar;
             },
             []() -> CCNode* {
                 auto icon = CCLabelBMFont::create("GF", "bigFont.fnt");
