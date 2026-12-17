@@ -351,13 +351,18 @@ namespace {
             }
         }
 
+        // Convert the label position into object-layer coordinates BEFORE
+        // moving the camera. centerCameraOnObject changes the editor world
+        // layer transform; converting the old world point afterward offsets
+        // the label by the camera movement, making it appear to follow the
+        // camera instead of staying over the searched group.
+        showGroupLabelAtWorldPosition(groupCenter);
+
         if (selected && selected->count() > 0)
             s_activeEditor->changeSelectedObjects(selected, true);
         s_matchIndex = anchorIndex;
         if (s_matches[anchorIndex])
             s_activeEditor->centerCameraOnObject(s_matches[anchorIndex]);
-
-        showGroupLabelAtWorldPosition(groupCenter);
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
