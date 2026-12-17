@@ -413,8 +413,6 @@ namespace {
         // switches to dark or light text for contrast.
         showGroupLabels(objectLayer, majorityColor, markerTextColor);
 
-        // Put a separate number directly over every matched object.
-        showGroupLabels(objectLayer, markerColor);
     }
 
     void showSearchResults(EditorUI* ui, int groupID) {
