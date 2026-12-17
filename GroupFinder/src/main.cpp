@@ -733,13 +733,14 @@ namespace {
                     m_arrowMenu->addChild(right);
                 }
             }
-            m_mainLayer->addChild(m_arrowMenu);
+            // Keep arrow controls above the scroll view so taps reach the buttons.
+            m_mainLayer->addChild(m_arrowMenu, 1000);
             return true;
         }
 
         void onScrollLeft(CCObject*) {
             m_scrollOffset = std::max(0.f, m_scrollOffset - 76.f);
-            updateScrollPosition(true);
+            updateScrollPosition(false);
         }
 
         void onScrollRight(CCObject*) {
@@ -747,7 +748,7 @@ namespace {
             const float maxOffset = entries.size() > 2
                 ? 76.f * static_cast<float>(entries.size() - 2) : 0.f;
             m_scrollOffset = std::min(maxOffset, m_scrollOffset + 76.f);
-            updateScrollPosition(true);
+            updateScrollPosition(false);
         }
 
         void onChoose(CCObject* sender) {
