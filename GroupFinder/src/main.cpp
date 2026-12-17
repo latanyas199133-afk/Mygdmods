@@ -33,7 +33,7 @@ namespace {
     std::string s_currentGroupLabel;
     constexpr int kGroupLabelTag = 0x47464C;
 
-    void showGroupLabels(CCNode* objectLayer, ccColor3B indicatorColor) {
+    void showGroupLabels(CCNode* objectLayer) {
         if (!objectLayer) return;
 
         // Show only the group number. There is deliberately no badge,
@@ -53,8 +53,14 @@ namespace {
             if (!label) continue;
             label->setAnchorPoint({0.5f, 0.5f});
             label->setScale(0.55f);
-            // The number itself carries the majority member color.
-            label->setColor(indicatorColor);
+            // Choose a readable text color from this object's own brightness.
+            // Relative luminance is calculated from its current RGB tint.
+            const auto objectTint = object->getColor();
+            const float brightness = (0.299f * objectTint.r +
+                0.587f * objectTint.g + 0.114f * objectTint.b) / 255.f;
+            label->setColor(brightness >= 0.5f
+                ? ccColor3B{20, 20, 20}
+                : ccColor3B{255, 255, 255});
 
             const auto objectSize = object->getContentSize();
             const float objectHalfHeight = objectSize.height * object->getScaleY() * 0.5f;
@@ -369,31 +375,8 @@ namespace {
         // green selection tint over the matched object.
         s_activeEditor->centerCameraOnObject(anchor);
 
-        // Count the exact current object tint for every unique group member.
-        // Trigger objects that merely target the group must not skew the result.
-        std::unordered_map<unsigned int, size_t> tintCounts;
-        std::unordered_map<unsigned int, ccColor3B> tintValues;
-        unsigned int majorityTint = 0;
-        size_t majorityCount = 0;
-        for (auto* object : s_colorReferenceObjects) {
-            if (!object) continue;
-            const auto tint = object->getColor();
-            const unsigned int key = (static_cast<unsigned int>(tint.r) << 16) |
-                (static_cast<unsigned int>(tint.g) << 8) | static_cast<unsigned int>(tint.b);
-            const size_t count = ++tintCounts[key];
-            tintValues[key] = tint;
-            // Strictly greater preserves a deterministic first-seen winner on ties.
-            if (count > majorityCount) {
-                majorityCount = count;
-                majorityTint = key;
-            }
-        }
-        // If the search contains only trigger targets and no group members,
-        // there is no honest majority member color; use a neutral badge.
-        const ccColor3B majorityColor = majorityCount
-            ? tintValues.at(majorityTint) : ccColor3B{128, 128, 128};
-        // The number uses the members' exact majority tint; no colored background is drawn.
-        showGroupLabels(objectLayer, majorityColor);
+        // Each number chooses black or white independently from its own object's brightness.
+        showGroupLabels(objectLayer);
 
     }
 
