@@ -1028,7 +1028,7 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 std::array<geode::Ref<CCNode>, 6> items;
 
                 auto makeTool = [this](const char* label, cocos2d::SEL_MenuHandler callback) -> geode::Ref<CCNode> {
-                    auto sprite = ButtonSprite::create(label, 100, true, "goldFont.fnt", "GJ_button_01.png", 30.f, 0.62f);
+                    auto sprite = ButtonSprite::create(label, 90, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.62f);
                     if (!sprite) return nullptr;
                     auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
                     if (!item) return nullptr;
@@ -1045,7 +1045,16 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 if (std::any_of(items.begin(), items.end(), [](auto const& item) { return !item; }))
                     return nullptr;
 
-                return alpha::editor_tabs::createEditButtonBar(items);
+                auto bar = alpha::editor_tabs::createEditButtonBar(items);
+                // Add a small horizontal gap between adjacent toolbar buttons.
+                if (bar && bar->m_buttonArray) {
+                    int index = 0;
+                    for (auto button : CCArrayExt<CCMenuItem>(bar->m_buttonArray)) {
+                        button->setPositionX(button->getPositionX() + index * 8.f);
+                        ++index;
+                    }
+                }
+                return bar;
             },
             []() -> CCNode* {
                 auto icon = CCLabelBMFont::create("GF", "bigFont.fnt");
