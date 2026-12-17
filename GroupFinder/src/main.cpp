@@ -624,9 +624,40 @@ namespace {
         EditorUI* m_editor = nullptr;
         SearchMode m_mode = SearchMode::Both;
         bool m_multi = false;
+        size_t m_scrollOffset = 0;
+        CCMenu* m_recentMenu = nullptr;
+        CCMenuItemSpriteExtra* m_upButton = nullptr;
+        CCMenuItemSpriteExtra* m_downButton = nullptr;
+
+        void refreshRecentButtons() {
+            if (!m_recentMenu) return;
+            m_recentMenu->removeAllChildrenWithCleanup(true);
+            auto entries = getRecentEntries(m_mode, m_multi);
+
+            // Show two wide, separated recent-ID buttons at a time.
+            for (size_t row = 0; row < 2; ++row) {
+                size_t index = m_scrollOffset + row;
+                if (index >= entries.size()) break;
+                const auto& fullLabel = entries[index];
+                std::string label = fullLabel.size() > 18
+                    ? fullLabel.substr(0, 17) + "…" : fullLabel;
+                auto button = ButtonSprite::create(label.c_str(), 150, true,
+                    "bigFont.fnt", "GJ_button_05.png", 24.f, 0.42f);
+                auto item = CCMenuItemSpriteExtra::create(
+                    button, this, menu_selector(RecentGroupIdsPopup::onChoose));
+                if (!item) continue;
+                item->setTag(static_cast<int>(index + 1));
+                item->setPosition(-12.f, row == 0 ? 8.f : -48.f);
+                m_recentMenu->addChild(item);
+            }
+
+            if (m_upButton) m_upButton->setEnabled(m_scrollOffset > 0);
+            if (m_downButton)
+                m_downButton->setEnabled(m_scrollOffset + 2 < entries.size());
+        }
 
         bool init(EditorUI* editor, SearchMode mode, bool multi) {
-            if (!Popup::init(280.f, 240.f)) return false;
+            if (!Popup::init(280.f, 250.f)) return false;
             m_editor = editor;
             m_mode = mode;
             m_multi = multi;
@@ -637,43 +668,60 @@ namespace {
                 "goldFont.fnt");
             if (caption) {
                 caption->setScale(0.48f);
-                caption->setPosition(140.f, 195.f);
+                caption->setPosition(140.f, 202.f);
                 m_mainLayer->addChild(caption);
             }
 
-            auto entries = getRecentEntries(mode, multi);
             auto menu = CCMenu::create();
-            menu->setPosition(140.f, 116.f);
-
-            // Manual entry sits above a compact horizontal row of four recent IDs.
+            menu->setPosition(140.f, 155.f);
             auto enter = CCMenuItemSpriteExtra::create(
                 ButtonSprite::create("Enter ID", 92, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.52f),
                 this, menu_selector(RecentGroupIdsPopup::onChoose));
             if (enter) {
                 enter->setTag(0);
-                enter->setPosition(0.f, 43.f);
+                enter->setPosition(0.f, 0.f);
                 menu->addChild(enter);
             }
-
-            for (size_t i = 0; i < 4; ++i) {
-                std::string fullLabel = i < entries.size() ? entries[i] : "—";
-                // Multi-group lists can be long; keep the four-button row compact
-                // while retaining the complete saved value for the click action.
-                std::string label = fullLabel.size() > 5
-                    ? fullLabel.substr(0, 4) + "…" : fullLabel;
-                auto button = ButtonSprite::create(label.c_str(), 48, true,
-                    "bigFont.fnt", "GJ_button_05.png", 24.f, 0.42f);
-                // GJ_button_05.png is Geometry Dash's grey button background.
-                auto item = CCMenuItemSpriteExtra::create(
-                    button, this, menu_selector(RecentGroupIdsPopup::onChoose));
-                if (!item) continue;
-                item->setTag(static_cast<int>(i + 1));
-                item->setPosition(-78.f + static_cast<float>(i) * 52.f, -20.f);
-                if (i >= entries.size()) item->setEnabled(false);
-                menu->addChild(item);
-            }
             m_mainLayer->addChild(menu);
+
+            m_recentMenu = CCMenu::create();
+            m_recentMenu->setPosition(152.f, 92.f);
+            m_mainLayer->addChild(m_recentMenu);
+
+            auto scrollMenu = CCMenu::create();
+            scrollMenu->setPosition(252.f, 100.f);
+            m_upButton = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Up", 42, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f),
+                this, menu_selector(RecentGroupIdsPopup::onScrollUp));
+            m_downButton = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Down", 42, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f),
+                this, menu_selector(RecentGroupIdsPopup::onScrollDown));
+            if (m_upButton) {
+                m_upButton->setPosition(0.f, 8.f);
+                scrollMenu->addChild(m_upButton);
+            }
+            if (m_downButton) {
+                m_downButton->setPosition(0.f, -48.f);
+                scrollMenu->addChild(m_downButton);
+            }
+            m_mainLayer->addChild(scrollMenu);
+            refreshRecentButtons();
             return true;
+        }
+
+        void onScrollUp(CCObject*) {
+            if (m_scrollOffset > 0) {
+                --m_scrollOffset;
+                refreshRecentButtons();
+            }
+        }
+
+        void onScrollDown(CCObject*) {
+            auto entries = getRecentEntries(m_mode, m_multi);
+            if (m_scrollOffset + 2 < entries.size()) {
+                ++m_scrollOffset;
+                refreshRecentButtons();
+            }
         }
 
         void onChoose(CCObject* sender) {
