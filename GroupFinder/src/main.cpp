@@ -626,7 +626,7 @@ namespace {
         bool m_multi = false;
 
         bool init(EditorUI* editor, SearchMode mode, bool multi) {
-            if (!Popup::init(340.f, 270.f)) return false;
+            if (!Popup::init(280.f, 240.f)) return false;
             m_editor = editor;
             m_mode = mode;
             m_multi = multi;
@@ -637,17 +637,17 @@ namespace {
                 "goldFont.fnt");
             if (caption) {
                 caption->setScale(0.48f);
-                caption->setPosition(170.f, 222.f);
+                caption->setPosition(140.f, 195.f);
                 m_mainLayer->addChild(caption);
             }
 
             auto entries = getRecentEntries(mode, multi);
             auto menu = CCMenu::create();
-            menu->setPosition(170.f, 130.f);
+            menu->setPosition(140.f, 116.f);
 
             // Manual entry sits above a compact horizontal row of four recent IDs.
             auto enter = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create("Enter ID", "goldFont.fnt", "GJ_button_01.png", 0.6f),
+                ButtonSprite::create("Enter ID", 92, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.52f),
                 this, menu_selector(RecentGroupIdsPopup::onChoose));
             if (enter) {
                 enter->setTag(0);
@@ -661,14 +661,14 @@ namespace {
                 // while retaining the complete saved value for the click action.
                 std::string label = fullLabel.size() > 8
                     ? fullLabel.substr(0, 7) + "…" : fullLabel;
-                auto button = ButtonSprite::create(label.c_str(), "bigFont.fnt",
-                    "GJ_button_05.png", 0.52f);
+                auto button = ButtonSprite::create(label.c_str(), 48, true,
+                    "bigFont.fnt", "GJ_button_05.png", 24.f, 0.42f);
                 // GJ_button_05.png is Geometry Dash's grey button background.
                 auto item = CCMenuItemSpriteExtra::create(
                     button, this, menu_selector(RecentGroupIdsPopup::onChoose));
                 if (!item) continue;
                 item->setTag(static_cast<int>(i + 1));
-                item->setPosition(-105.f + static_cast<float>(i) * 70.f, -20.f);
+                item->setPosition(-78.f + static_cast<float>(i) * 52.f, -20.f);
                 if (i >= entries.size()) item->setEnabled(false);
                 menu->addChild(item);
             }
