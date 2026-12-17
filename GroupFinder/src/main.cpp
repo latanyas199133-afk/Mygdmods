@@ -5,6 +5,7 @@
 #include <array>
 #include <string>
 #include <sstream>
+#include <limits>
 #include <set>
 #include <unordered_map>
 #include <unordered_set>
@@ -95,6 +96,48 @@ namespace {
         }
     }
 
+    void jumpToGroupCenter() {
+        if (!s_activeEditor || s_matches.empty()) return;
+
+        // Select every result, then use the result nearest the group's average
+        // position as the camera anchor. This keeps the camera near the visual
+        // center even though the game's public API centers on a GameObject.
+        double sumX = 0.0;
+        double sumY = 0.0;
+        size_t validCount = 0;
+        for (auto* object : s_matches) {
+            if (!object) continue;
+            auto p = object->getPosition();
+            sumX += p.x;
+            sumY += p.y;
+            ++validCount;
+        }
+        if (!validCount) return;
+
+        const float centerX = static_cast<float>(sumX / validCount);
+        const float centerY = static_cast<float>(sumY / validCount);
+        size_t anchorIndex = 0;
+        float bestDistance = std::numeric_limits<float>::max();
+        auto selected = CCArray::create();
+        for (size_t i = 0; i < s_matches.size(); ++i) {
+            auto* object = s_matches[i];
+            if (!object) continue;
+            selected->addObject(object);
+            auto p = object->getPosition();
+            const float dx = p.x - centerX;
+            const float dy = p.y - centerY;
+            const float distance = dx * dx + dy * dy;
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                anchorIndex = i;
+            }
+        }
+        if (selected && selected->count() > 0)
+            s_activeEditor->changeSelectedObjects(selected, true);
+        s_matchIndex = anchorIndex;
+        s_activeEditor->centerCameraOnObject(s_matches[anchorIndex]);
+    }
+
     void showSearchResults(EditorUI* ui, int groupID) {
         if (!ui || !ui->m_editorLayer || !ui->m_editorLayer->m_objects) {
             FLAlertLayer::create("Group Finder", "Could not access the current editor object list.", "OK")->show();
@@ -120,7 +163,7 @@ namespace {
                 if (std::find(s_matches.begin(), s_matches.end(), trigger) == s_matches.end())
                     s_matches.push_back(trigger);
         }
-        if (!s_matches.empty()) s_matchIndex = s_matches.size() - 1;
+        if (!s_matches.empty()) jumpToGroupCenter();
         const char* modeName = s_searchMode == SearchMode::Members ? "MEMBERS" :
             s_searchMode == SearchMode::Targets ? "TARGETS" : "MEMBERS + TARGETS";
         std::string report = fmt::format("GROUP {}  |  {}\n", groupID, modeName);
@@ -178,7 +221,7 @@ namespace {
             }
             if (matchedAnyGroup && seenMatches.insert(object).second) s_matches.push_back(object);
         }
-        if (!s_matches.empty()) s_matchIndex = s_matches.size() - 1;
+        if (!s_matches.empty()) jumpToGroupCenter();
         std::string report = "MULTI-GROUP SEARCH";
         for (size_t i = 0; i < std::min<size_t>(5, groupIDs.size()); ++i) {
             int id = groupIDs[i];
@@ -251,7 +294,9 @@ class $modify(GroupFinderEditorUI, EditorUI) {
         menu->setID("group-finder-menu"_spr);
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         const bool compact = winSize.width < 620.f;
-        menu->setPosition({winSize.width / 2.f, compact ? 58.f : 42.f});
+        // Keep the controls against the top edge instead of over the central
+        // editor canvas where users tap to place objects.
+        menu->setPosition({winSize.width / 2.f, winSize.height - (compact ? 54.f : 38.f)});
         auto addButton = [this, menu, compact](const char* label, float x, float y,
                                                cocos2d::SEL_MenuHandler callback) {
             auto sprite = ButtonSprite::create(label, 68, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.62f);
@@ -261,12 +306,12 @@ class $modify(GroupFinderEditorUI, EditorUI) {
             button->setPosition({x, y});
         };
         if (compact) {
-            addButton("Groups", -112.f, 17.f, menu_selector(GroupFinderEditorUI::onSearchBoth));
-            addButton("Members", 0.f, 17.f, menu_selector(GroupFinderEditorUI::onSearchMembers));
-            addButton("Targets", 112.f, 17.f, menu_selector(GroupFinderEditorUI::onSearchTargets));
-            addButton("Multi", -112.f, -17.f, menu_selector(GroupFinderEditorUI::onMultiSearch));
-            addButton("Prev", 0.f, -17.f, menu_selector(GroupFinderEditorUI::onPreviousMatch));
-            addButton("Next", 112.f, -17.f, menu_selector(GroupFinderEditorUI::onNextMatch));
+            addButton("Groups", -112.f, -13.f, menu_selector(GroupFinderEditorUI::onSearchBoth));
+            addButton("Members", 0.f, -13.f, menu_selector(GroupFinderEditorUI::onSearchMembers));
+            addButton("Targets", 112.f, -13.f, menu_selector(GroupFinderEditorUI::onSearchTargets));
+            addButton("Multi", -112.f, -43.f, menu_selector(GroupFinderEditorUI::onMultiSearch));
+            addButton("Prev", 0.f, -43.f, menu_selector(GroupFinderEditorUI::onPreviousMatch));
+            addButton("Next", 112.f, -43.f, menu_selector(GroupFinderEditorUI::onNextMatch));
         } else {
             addButton("Groups", -210.f, 0.f, menu_selector(GroupFinderEditorUI::onSearchBoth));
             addButton("Members", -126.f, 0.f, menu_selector(GroupFinderEditorUI::onSearchMembers));
