@@ -134,11 +134,11 @@ namespace {
                 navigation ? "Browse Search Results" : multi ? "Find Multiple Groups" :
                 mode == SearchMode::Members ? "Find Group Members" :
                 mode == SearchMode::Targets ? "Find Targeting Triggers" : "Find Group Objects",
-                navigation ? "Use Previous and Next to move through the objects found by your last search." :
-                multi ? "Search several group IDs at once. Enter up to 10 IDs separated by commas." :
-                mode == SearchMode::Members ? "Find every object assigned to the entered group ID." :
-                mode == SearchMode::Targets ? "Find triggers that target the entered group ID." :
-                "Find both objects assigned to the group ID and triggers that target it.");
+                navigation ? "Moves between the results from your most recent search." :
+                multi ? "Searches up to 10 group IDs at once." :
+                mode == SearchMode::Members ? "Finds objects assigned to the entered group ID." :
+                mode == SearchMode::Targets ? "Finds triggers that reference the entered group ID in a target field." :
+                "Finds objects assigned to the group ID and triggers that target it.");
 
             const char* title = navigation ? "Browse Search Results" :
                 multi ? "Find Multiple Groups" :
@@ -650,10 +650,10 @@ namespace {
             multi ? "Find Multiple Groups" :
             mode == SearchMode::Members ? "Find Group Members" :
             mode == SearchMode::Targets ? "Find Targeting Triggers" : "Find Group Objects",
-            multi ? "Enter up to 10 group IDs separated by commas, then press Search to find them." :
-            mode == SearchMode::Members ? "Enter one group ID to find every object assigned to that group. Use the arrows to change the ID." :
-            mode == SearchMode::Targets ? "Enter one group ID to find triggers whose target fields reference it. Use the arrows to change the ID." :
-            "Enter one group ID to find its members and triggers targeting it. Use the arrows to change the ID.");
+            multi ? "Enter up to 10 group IDs to search for objects and triggers connected to those IDs." :
+            mode == SearchMode::Members ? "Enter a group ID to find objects assigned to that group." :
+            mode == SearchMode::Targets ? "Enter a group ID to find triggers that target that group." :
+            "Enter a group ID to find its assigned objects and targeting triggers.");
 
         // Explicitly preserve the saved value, or keep a genuinely empty field
         // on a first use so the first increase press produces ID 1.
@@ -804,10 +804,10 @@ namespace {
                 multi ? "Recent Multi-Group IDs" :
                 mode == SearchMode::Members ? "Recent Member IDs" :
                 mode == SearchMode::Targets ? "Recent Trigger IDs" : "Recent Find All IDs",
-                multi ? "Choose one of your four most recently used multi-group ID lists to search again." :
-                mode == SearchMode::Members ? "Choose one of your four most recently searched group IDs to find its assigned objects again." :
-                mode == SearchMode::Targets ? "Choose one of your four most recently searched group IDs to find targeting triggers again." :
-                "Choose one of your four most recently searched group IDs to find its members and targeting triggers again.");
+                multi ? "Shows your four most recently used multi-group ID lists. Select one to search it again." :
+                mode == SearchMode::Members ? "Shows your four most recently searched IDs for finding group members." :
+                mode == SearchMode::Targets ? "Shows your four most recently searched IDs for finding targeting triggers." :
+                "Shows your four most recently searched IDs for Find All.");
 
             auto caption = CCLabelBMFont::create(
                 multi ? "Tap a recent ID list to search it." : "Tap an ID to search it again.",
