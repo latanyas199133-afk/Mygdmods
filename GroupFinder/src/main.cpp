@@ -625,24 +625,22 @@ namespace {
         SearchMode m_mode = SearchMode::Both;
         bool m_multi = false;
         size_t m_scrollOffset = 0;
+        // All four controls share ONE CCMenu. Separate overlapping menus
+        // could intercept touches before the arrow callbacks were reached.
         CCMenu* m_recentMenu = nullptr;
-        CCMenu* m_scrollMenu = nullptr;
-        CCMenuItemSpriteExtra* m_leftButton = nullptr;
-        CCMenuItemSpriteExtra* m_rightButton = nullptr;
 
         void refreshRecentButtons() {
-            if (!m_recentMenu || !m_scrollMenu) return;
+            if (!m_recentMenu) return;
             m_recentMenu->removeAllChildrenWithCleanup(true);
             auto entries = getRecentEntries(m_mode, m_multi);
 
-            // Keep the original compact button size. Browse two entries
-            // horizontally; the arrows move the visible window left/right.
+            // Two fixed-size recent-ID slots, with a horizontal window over
+            // the four saved entries.
             for (size_t column = 0; column < 2; ++column) {
                 size_t index = m_scrollOffset + column;
-const bool hasEntry = index < entries.size();
+                const bool hasEntry = index < entries.size();
                 std::string label = hasEntry ? entries[index] : "";
                 if (label.size() > 5) label = label.substr(0, 4) + "...";
-                // Use the same visible button skin for populated and empty slots.
                 auto button = ButtonSprite::create(label.c_str(), 48, true,
                     "bigFont.fnt", "GJ_button_05.png", 24.f, 0.42f);
                 auto item = CCMenuItemSpriteExtra::create(
@@ -654,13 +652,32 @@ const bool hasEntry = index < entries.size();
                 m_recentMenu->addChild(item);
             }
 
-            // Keep the recent-ID row and arrow controls present even when
-            // the history is empty or the visible window reaches an end.
+            // Keep the actual arrow sprites in the SAME menu as the ID
+            // buttons so their touch targets cannot be masked by another menu.
+            auto leftArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            auto rightArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            if (leftArrow) leftArrow->setScale(0.58f);
+            if (rightArrow) {
+                rightArrow->setScale(0.58f);
+                rightArrow->setFlipX(true);
+            }
+            if (leftArrow) {
+                auto left = CCMenuItemSpriteExtra::create(
+                    leftArrow, this, menu_selector(RecentGroupIdsPopup::onScrollLeft));
+                if (left) {
+                    left->setPosition(-91.f, 0.f);
+                    m_recentMenu->addChild(left);
+                }
+            }
+            if (rightArrow) {
+                auto right = CCMenuItemSpriteExtra::create(
+                    rightArrow, this, menu_selector(RecentGroupIdsPopup::onScrollRight));
+                if (right) {
+                    right->setPosition(91.f, 0.f);
+                    m_recentMenu->addChild(right);
+                }
+            }
             m_recentMenu->setVisible(true);
-            m_scrollMenu->setVisible(true);
-            // Keep arrow buttons visible and full-strength at both ends.
-            if (m_leftButton) m_leftButton->setEnabled(true);
-            if (m_rightButton) m_rightButton->setEnabled(true);
         }
 
         bool init(EditorUI* editor, SearchMode mode, bool multi) {
@@ -694,31 +711,6 @@ const bool hasEntry = index < entries.size();
             m_recentMenu = CCMenu::create();
             m_recentMenu->setPosition(140.f, 100.f);
             m_mainLayer->addChild(m_recentMenu);
-
-            m_scrollMenu = CCMenu::create();
-            m_scrollMenu->setPosition(140.f, 100.f);
-            // Use Geometry Dash's actual arrow sprite as the clickable
-            // button itself (no text glyph and no blank rectangular button).
-            auto leftArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            auto rightArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            if (leftArrow) leftArrow->setScale(0.58f);
-            if (rightArrow) {
-                rightArrow->setScale(0.58f);
-                rightArrow->setFlipX(true);
-            }
-            m_leftButton = leftArrow ? CCMenuItemSpriteExtra::create(
-                leftArrow, this, menu_selector(RecentGroupIdsPopup::onScrollLeft)) : nullptr;
-            m_rightButton = rightArrow ? CCMenuItemSpriteExtra::create(
-                rightArrow, this, menu_selector(RecentGroupIdsPopup::onScrollRight)) : nullptr;
-            if (m_leftButton) {
-                m_leftButton->setPosition(-91.f, 0.f);
-                m_scrollMenu->addChild(m_leftButton);
-            }
-            if (m_rightButton) {
-                m_rightButton->setPosition(91.f, 0.f);
-                m_scrollMenu->addChild(m_rightButton);
-            }
-            m_mainLayer->addChild(m_scrollMenu);
             refreshRecentButtons();
             return true;
         }
@@ -731,7 +723,7 @@ const bool hasEntry = index < entries.size();
         }
 
         void onScrollRight(CCObject*) {
-            auto entries = getRecentEntries(m_mode, m_multi);
+            const auto entries = getRecentEntries(m_mode, m_multi);
             if (m_scrollOffset + 2 < entries.size()) {
                 ++m_scrollOffset;
                 refreshRecentButtons();
@@ -747,6 +739,7 @@ const bool hasEntry = index < entries.size();
                 openNativeGroupIdInput(m_editor, m_mode, m_multi);
                 return;
             }
+            if (tag < 1) return;
             auto entries = getRecentEntries(m_mode, m_multi);
             size_t index = static_cast<size_t>(tag - 1);
             if (index >= entries.size()) return;
