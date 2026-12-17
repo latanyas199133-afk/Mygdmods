@@ -639,16 +639,16 @@ namespace {
             // horizontally; the arrows move the visible window left/right.
             for (size_t column = 0; column < 2; ++column) {
                 size_t index = m_scrollOffset + column;
-                if (index >= entries.size()) break;
-                const auto& fullLabel = entries[index];
-                std::string label = fullLabel.size() > 5
-                    ? fullLabel.substr(0, 4) + "…" : fullLabel;
+const bool hasEntry = index < entries.size();
+                std::string label = hasEntry ? entries[index] : "Empty";
+                if (label.size() > 5) label = label.substr(0, 4) + "...";
                 auto button = ButtonSprite::create(label.c_str(), 48, true,
-                    "bigFont.fnt", "GJ_button_05.png", 24.f, 0.42f);
+                    "bigFont.fnt", hasEntry ? "GJ_button_05.png" : "GJ_button_04.png", 24.f, 0.42f);
                 auto item = CCMenuItemSpriteExtra::create(
                     button, this, menu_selector(RecentGroupIdsPopup::onChoose));
                 if (!item) continue;
-                item->setTag(static_cast<int>(index + 1));
+                item->setTag(hasEntry ? static_cast<int>(index + 1) : -1);
+                item->setEnabled(hasEntry);
                 item->setPosition(column == 0 ? -38.f : 38.f, 0.f);
                 m_recentMenu->addChild(item);
             }
@@ -696,12 +696,17 @@ namespace {
 
             m_scrollMenu = CCMenu::create();
             m_scrollMenu->setPosition(140.f, 100.f);
-            m_leftButton = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create("←", 32, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f),
-                this, menu_selector(RecentGroupIdsPopup::onScrollLeft));
-            m_rightButton = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create("→", 32, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f),
-                this, menu_selector(RecentGroupIdsPopup::onScrollRight));
+            auto leftArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            auto rightArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            if (leftArrow) leftArrow->setScale(0.65f);
+            if (rightArrow) {
+                rightArrow->setScale(0.65f);
+                rightArrow->setFlipX(true);
+            }
+            m_leftButton = leftArrow ? CCMenuItemSpriteExtra::create(
+                leftArrow, this, menu_selector(RecentGroupIdsPopup::onScrollLeft)) : nullptr;
+            m_rightButton = rightArrow ? CCMenuItemSpriteExtra::create(
+                rightArrow, this, menu_selector(RecentGroupIdsPopup::onScrollRight)) : nullptr;
             if (m_leftButton) {
                 m_leftButton->setPosition(-91.f, 0.f);
                 m_scrollMenu->addChild(m_leftButton);
