@@ -76,27 +76,38 @@ namespace {
             nullptr
         ));
     }
-    void showGroupFinderInfo(CCObject*) {
-        FLAlertLayer::create(
-            "Group Finder Info",
-            "FIND ALL: Finds group members and triggers targeting the ID.\n\n"
-            "MEMBERS: Finds objects assigned to the group ID.\n\n"
-            "TRIGGERS: Finds triggers that reference the group ID.\n\n"
-            "MULTI-GROUP: Search 1–10 IDs at once (comma-separated).\n\n"
-            "BROWSE RESULTS: Move between objects from your latest search.\n\n"
-            "RECENT IDs: Tap a saved ID to search again. Use the arrows to scroll through the recent IDs. "
-            "On the ID-entry screen, the left/right arrows decrease or increase the ID.",
-            "OK"
-        )->show();
-    }
+    class GroupFinderInfoHandler : public CCNode {
+    public:
+        static GroupFinderInfoHandler* create() {
+            auto ret = new GroupFinderInfoHandler();
+            ret->autorelease();
+            return ret;
+        }
+
+        void onInfo(CCObject*) {
+            FLAlertLayer::create(
+                "Group Finder Info",
+                "FIND ALL: Finds group members and triggers targeting the ID.\\n\\n"
+                "MEMBERS: Finds objects assigned to the group ID.\\n\\n"
+                "TRIGGERS: Finds triggers that reference the group ID.\\n\\n"
+                "MULTI-GROUP: Search 1–10 IDs at once (comma-separated).\\n\\n"
+                "BROWSE RESULTS: Move between objects from your latest search.\\n\\n"
+                "RECENT IDs: Tap a saved ID to search again. Use the arrows to scroll through the recent IDs. "
+                "On the ID-entry screen, the left/right arrows decrease or increase the ID.",
+                "OK"
+            )->show();
+        }
+    };
 
     void addGroupFinderInfoButton(CCNode* popup) {
         if (!popup) return;
+        auto handler = GroupFinderInfoHandler::create();
         auto menu = CCMenu::create();
         auto sprite = ButtonSprite::create("i", 28, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.55f);
         auto item = CCMenuItemSpriteExtra::create(
-            sprite, popup, menu_selector(showGroupFinderInfo));
+            sprite, handler, menu_selector(GroupFinderInfoHandler::onInfo));
         if (!menu || !item) return;
+        popup->addChild(handler);
         menu->addChild(item);
         menu->setPosition({22.f, popup->getContentSize().height - 24.f});
         popup->addChild(menu, 1000);
