@@ -945,6 +945,11 @@ namespace {
         bool init() {
             if (!Popup::init(230.f, 145.f)) return false;
             this->setTitle("Group Indicator");
+            addGroupFinderInfoButton(
+                this,
+                "Group Indicator",
+                "Turn the group number indicators on or off. When enabled, matching objects show their group number in the editor."
+            );
 
             m_stateLabel = CCLabelBMFont::create("", "bigFont.fnt");
             if (m_stateLabel) {
