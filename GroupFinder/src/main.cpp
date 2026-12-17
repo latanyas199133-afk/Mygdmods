@@ -653,9 +653,10 @@ namespace {
                 m_recentMenu->addChild(item);
             }
 
-            const bool hasEntries = !entries.empty();
-            m_recentMenu->setVisible(hasEntries);
-            m_scrollMenu->setVisible(hasEntries);
+            // Keep the recent-ID row and arrow controls present even when
+            // the history is empty or the visible window reaches an end.
+            m_recentMenu->setVisible(true);
+            m_scrollMenu->setVisible(true);
             if (m_leftButton) m_leftButton->setEnabled(m_scrollOffset > 0);
             if (m_rightButton)
                 m_rightButton->setEnabled(m_scrollOffset + 2 < entries.size());
@@ -696,10 +697,10 @@ namespace {
             m_scrollMenu = CCMenu::create();
             m_scrollMenu->setPosition(140.f, 100.f);
             m_leftButton = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create("<", 32, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f),
+                ButtonSprite::create("←", 32, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f),
                 this, menu_selector(RecentGroupIdsPopup::onScrollLeft));
             m_rightButton = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create(">", 32, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f),
+                ButtonSprite::create("→", 32, true, "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f),
                 this, menu_selector(RecentGroupIdsPopup::onScrollRight));
             if (m_leftButton) {
                 m_leftButton->setPosition(-91.f, 0.f);
