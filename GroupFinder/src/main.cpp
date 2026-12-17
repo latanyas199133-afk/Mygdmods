@@ -28,6 +28,173 @@ namespace {
     std::vector<GameObject*> s_matches;
     size_t s_matchIndex = 0;
 
+
+    class GroupFinderMenuPopup : public geode::Popup, public TextInputDelegate {
+    protected:
+        EditorUI* m_editor = nullptr;
+        SearchMode m_mode = SearchMode::Both;
+        bool m_multi = false;
+        bool m_navigation = false;
+        CCTextInputNode* m_input = nullptr;
+        CCLabelBMFont* m_status = nullptr;
+
+        bool init(EditorUI* editor, SearchMode mode, bool multi, bool navigation) {
+            if (!Popup::init(340.f, navigation ? 220.f : 250.f)) return false;
+            m_editor = editor;
+            m_mode = mode;
+            m_multi = multi;
+            m_navigation = navigation;
+
+            const char* title = navigation ? "Browse Search Results" :
+                multi ? "Find Multiple Groups" :
+                mode == SearchMode::Members ? "Find Group Members" :
+                mode == SearchMode::Targets ? "Find Targeting Triggers" : "Find Group Objects";
+            this->setTitle(title);
+
+            auto description = CCLabelBMFont::create(
+                navigation ? "Move through the objects found by your last search." :
+                multi ? "Enter up to 10 group IDs, separated by commas." :
+                mode == SearchMode::Members ? "Find every editor object assigned to this group ID." :
+                mode == SearchMode::Targets ? "Find triggers whose target fields reference this group ID." :
+                "Find both group members and triggers that target this group ID.",
+                "goldFont.fnt"
+            );
+            if (description) {
+                description->setScale(0.48f);
+                description->setWidth(290.f);
+                description->setAlignment(kCCTextAlignmentCenter);
+                description->setPosition(170.f, navigation ? 155.f : 177.f);
+                m_mainLayer->addChild(description);
+            }
+
+            if (navigation) {
+                m_status = CCLabelBMFont::create("", "bigFont.fnt");
+                if (m_status) {
+                    m_status->setScale(0.65f);
+                    m_status->setPosition(170.f, 112.f);
+                    m_mainLayer->addChild(m_status);
+                    updateStatus();
+                }
+                auto menu = CCMenu::create();
+                menu->setPosition(170.f, 65.f);
+                auto previous = CCMenuItemSpriteExtra::create(
+                    ButtonSprite::create("Previous", 90, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.55f),
+                    this, menu_selector(GroupFinderMenuPopup::onPrevious)
+                );
+                auto next = CCMenuItemSpriteExtra::create(
+                    ButtonSprite::create("Next", 90, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.55f),
+                    this, menu_selector(GroupFinderMenuPopup::onNext)
+                );
+                if (previous) { previous->setPosition(-65.f, 0.f); menu->addChild(previous); }
+                if (next) { next->setPosition(65.f, 0.f); menu->addChild(next); }
+                m_mainLayer->addChild(menu);
+            } else {
+                m_input = CCTextInputNode::create(270.f, 30.f,
+                    multi ? "e.g. 2, 15, 40" : "Enter a group ID", "bigFont.fnt");
+                if (m_input) {
+                    m_input->setPosition(170.f, 112.f);
+                    m_input->setDelegate(this);
+                    m_mainLayer->addChild(m_input);
+                }
+
+                auto menu = CCMenu::create();
+                menu->setPosition(170.f, 58.f);
+                auto search = CCMenuItemSpriteExtra::create(
+                    ButtonSprite::create("Search", 110, true, "goldFont.fnt", "GJ_button_01.png", 24.f, 0.65f),
+                    this, menu_selector(GroupFinderMenuPopup::onSearch)
+                );
+                if (search) menu->addChild(search);
+                m_mainLayer->addChild(menu);
+            }
+            return true;
+        }
+
+        void updateStatus() {
+            if (!m_status) return;
+            if (s_matches.empty()) {
+                m_status->setString("No active results");
+            } else {
+                m_status->setString(fmt::format("Match {} of {}", s_matchIndex + 1, s_matches.size()).c_str());
+            }
+        }
+
+        void onSearch(CCObject*) {
+            if (!m_input) return;
+            std::string raw = m_input->getString().c_str();
+            if (!m_multi) {
+                try {
+                    size_t used = 0;
+                    int id = std::stoi(raw, &used);
+                    if (used != raw.size() || id <= 0 || id > 99999) throw std::invalid_argument("id");
+                    showSearchResults(m_editor, id);
+                } catch (...) {
+                    FLAlertLayer::create("Invalid Group ID", "Enter a whole number from 1 to 99999.", "OK")->show();
+                }
+                return;
+            }
+
+            std::replace(raw.begin(), raw.end(), ';', ',');
+            std::stringstream stream(raw);
+            std::set<int> ids;
+            std::string token;
+            bool invalid = false;
+            while (std::getline(stream, token, ',')) {
+                auto first = token.find_first_not_of(" \\t\\r\\n");
+                if (first == std::string::npos) continue;
+                auto last = token.find_last_not_of(" \\t\\r\\n");
+                token = token.substr(first, last - first + 1);
+                try {
+                    size_t used = 0;
+                    int id = std::stoi(token, &used);
+                    if (used != token.size() || id <= 0 || id > 99999) invalid = true;
+                    else ids.insert(id);
+                } catch (...) { invalid = true; }
+            }
+            if (invalid || ids.empty() || ids.size() > 10) {
+                FLAlertLayer::create("Invalid Group IDs",
+                    "Enter 1–10 whole-number group IDs from 1 to 99999, separated by commas.", "OK")->show();
+                return;
+            }
+            std::vector<int> values(ids.begin(), ids.end());
+            showMultiSearchResults(m_editor, values);
+        }
+
+        void onPrevious(CCObject*) {
+            if (s_matches.empty()) {
+                FLAlertLayer::create("Group Finder", "Search for a group first.", "OK")->show();
+                return;
+            }
+            jumpToMatch(s_matchIndex == 0 ? s_matches.size() - 1 : s_matchIndex - 1);
+            updateStatus();
+        }
+
+        void onNext(CCObject*) {
+            if (s_matches.empty()) {
+                FLAlertLayer::create("Group Finder", "Search for a group first.", "OK")->show();
+                return;
+            }
+            jumpToMatch((s_matchIndex + 1) % s_matches.size());
+            updateStatus();
+        }
+
+    public:
+        static GroupFinderMenuPopup* create(EditorUI* editor, SearchMode mode, bool multi = false, bool navigation = false) {
+            auto ret = new GroupFinderMenuPopup();
+            if (ret->init(editor, mode, multi, navigation)) {
+                ret->autorelease();
+                return ret;
+            }
+            delete ret;
+            return nullptr;
+        }
+    };
+
+    void openFinderMenu(EditorUI* editor, SearchMode mode, bool multi = false, bool navigation = false) {
+        auto popup = GroupFinderMenuPopup::create(editor, mode, multi, navigation);
+        if (popup) popup->show();
+        else FLAlertLayer::create("Group Finder", "Could not open this menu.", "OK")->show();
+    }
+
     class MultiSearchDelegate;
     MultiSearchDelegate* s_multiSearchDelegate = nullptr;
 
@@ -309,8 +476,7 @@ class $modify(GroupFinderEditorUI, EditorUI) {
                 addTool("Members", menu_selector(GroupFinderEditorUI::onSearchMembers));
                 addTool("Triggers", menu_selector(GroupFinderEditorUI::onSearchTargets));
                 addTool("Multi-Group", menu_selector(GroupFinderEditorUI::onMultiSearch));
-                addTool("Previous", menu_selector(GroupFinderEditorUI::onPreviousMatch));
-                addTool("Next", menu_selector(GroupFinderEditorUI::onNextMatch));
+                addTool("Browse Results", menu_selector(GroupFinderEditorUI::onBrowseResults));
 
                 auto tab = alpha::editor_tabs::EditorTab::create(nodes, alpha::editor_tabs::BUILD);
                 if (tab) {
@@ -333,22 +499,14 @@ class $modify(GroupFinderEditorUI, EditorUI) {
 
     void openGroupInput(SearchMode mode) {
         s_searchMode = mode;
-        auto popup = SetIDPopup::create(
-            1, 1, 99999, "Find Group ID", "Search", false, 1, 0.f, true, true
-        );
-        if (!popup) {
-            FLAlertLayer::create("Group Finder", "Could not open the group ID input.", "OK")->show();
-            return;
-        }
-        popup->m_delegate = this;
-        s_waitingForGroupSearch = true;
-        popup->show();
+        openFinderMenu(this, mode);
     }
 
     void onSearchBoth(CCObject*) { openGroupInput(SearchMode::Both); }
     void onSearchMembers(CCObject*) { openGroupInput(SearchMode::Members); }
     void onSearchTargets(CCObject*) { openGroupInput(SearchMode::Targets); }
-    void onMultiSearch(CCObject*);
+    void onMultiSearch(CCObject*) { openFinderMenu(this, SearchMode::Both, true); }
+    void onBrowseResults(CCObject*) { openFinderMenu(this, SearchMode::Both, false, true); }
 
     void onPreviousMatch(CCObject*) {
         if (s_matches.empty()) {
@@ -367,21 +525,5 @@ class $modify(GroupFinderEditorUI, EditorUI) {
         jumpToMatch((s_matchIndex + 1) % s_matches.size());
     }
 
-    void setIDPopupClosed(SetIDPopup* popup, int value) {
-        EditorUI::setIDPopupClosed(popup, value);
-        if (!s_waitingForGroupSearch) return;
-        s_waitingForGroupSearch = false;
-        if (value > 0) showSearchResults(this, value);
-    }
 };
 
-void GroupFinderEditorUI::onMultiSearch(CCObject*) {
-    if (!s_multiSearchDelegate) s_multiSearchDelegate = new MultiSearchDelegate();
-    auto popup = SetTextPopup::create("", "Example: 2, 15, 40", 100, "Find Multiple Groups", "Search", false, 0.f);
-    if (!popup) {
-        FLAlertLayer::create("Group Finder", "Could not open the multi-group input.", "OK")->show();
-        return;
-    }
-    popup->m_delegate = s_multiSearchDelegate;
-    popup->show();
-}
