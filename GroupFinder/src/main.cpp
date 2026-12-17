@@ -640,10 +640,11 @@ namespace {
             for (size_t column = 0; column < 2; ++column) {
                 size_t index = m_scrollOffset + column;
 const bool hasEntry = index < entries.size();
-                std::string label = hasEntry ? entries[index] : "Empty";
+                std::string label = hasEntry ? entries[index] : "";
                 if (label.size() > 5) label = label.substr(0, 4) + "...";
+                // Use the same visible button skin for populated and empty slots.
                 auto button = ButtonSprite::create(label.c_str(), 48, true,
-                    "bigFont.fnt", hasEntry ? "GJ_button_05.png" : "GJ_button_04.png", 24.f, 0.42f);
+                    "bigFont.fnt", "GJ_button_05.png", 24.f, 0.42f);
                 auto item = CCMenuItemSpriteExtra::create(
                     button, this, menu_selector(RecentGroupIdsPopup::onChoose));
                 if (!item) continue;
@@ -657,9 +658,9 @@ const bool hasEntry = index < entries.size();
             // the history is empty or the visible window reaches an end.
             m_recentMenu->setVisible(true);
             m_scrollMenu->setVisible(true);
-            if (m_leftButton) m_leftButton->setEnabled(m_scrollOffset > 0);
-            if (m_rightButton)
-                m_rightButton->setEnabled(m_scrollOffset + 2 < entries.size());
+            // Keep arrow buttons visible and full-strength at both ends.
+            if (m_leftButton) m_leftButton->setEnabled(true);
+            if (m_rightButton) m_rightButton->setEnabled(true);
         }
 
         bool init(EditorUI* editor, SearchMode mode, bool multi) {
@@ -696,17 +697,30 @@ const bool hasEntry = index < entries.size();
 
             m_scrollMenu = CCMenu::create();
             m_scrollMenu->setPosition(140.f, 100.f);
-            auto leftArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            auto rightArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            if (leftArrow) leftArrow->setScale(0.65f);
-            if (rightArrow) {
-                rightArrow->setScale(0.65f);
-                rightArrow->setFlipX(true);
+            // Draw arrow glyphs with the system font instead of relying on
+            // a sprite frame that may not be loaded in every editor scene.
+            auto leftArrowButton = ButtonSprite::create("", 32, true,
+                "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f);
+            auto rightArrowButton = ButtonSprite::create("", 32, true,
+                "goldFont.fnt", "GJ_button_01.png", 20.f, 0.42f);
+            if (leftArrowButton) {
+                auto arrow = CCLabelTTF::create("←", "Arial", 18.f);
+                if (arrow) {
+                    arrow->setPosition(leftArrowButton->getContentSize() / 2.f);
+                    leftArrowButton->addChild(arrow, 5);
+                }
             }
-            m_leftButton = leftArrow ? CCMenuItemSpriteExtra::create(
-                leftArrow, this, menu_selector(RecentGroupIdsPopup::onScrollLeft)) : nullptr;
-            m_rightButton = rightArrow ? CCMenuItemSpriteExtra::create(
-                rightArrow, this, menu_selector(RecentGroupIdsPopup::onScrollRight)) : nullptr;
+            if (rightArrowButton) {
+                auto arrow = CCLabelTTF::create("→", "Arial", 18.f);
+                if (arrow) {
+                    arrow->setPosition(rightArrowButton->getContentSize() / 2.f);
+                    rightArrowButton->addChild(arrow, 5);
+                }
+            }
+            m_leftButton = leftArrowButton ? CCMenuItemSpriteExtra::create(
+                leftArrowButton, this, menu_selector(RecentGroupIdsPopup::onScrollLeft)) : nullptr;
+            m_rightButton = rightArrowButton ? CCMenuItemSpriteExtra::create(
+                rightArrowButton, this, menu_selector(RecentGroupIdsPopup::onScrollRight)) : nullptr;
             if (m_leftButton) {
                 m_leftButton->setPosition(-91.f, 0.f);
                 m_scrollMenu->addChild(m_leftButton);
