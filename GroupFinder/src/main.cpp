@@ -539,6 +539,32 @@ namespace {
 
     GroupSearchDelegate s_groupSearchDelegate;
 
+    class GroupIdArrowControls : public CCNode {
+    public:
+        CCTextInputNode* m_input = nullptr;
+
+        void onDecrease(CCObject*) {
+            changeBy(-1);
+        }
+
+        void onIncrease(CCObject*) {
+            changeBy(1);
+        }
+
+        void changeBy(int amount) {
+            if (!m_input) return;
+            int value = 1;
+            const auto current = m_input->getString();
+            try {
+                size_t used = 0;
+                int parsed = std::stoi(current.c_str(), &used);
+                if (used == current.size()) value = parsed;
+            } catch (...) {}
+            value = std::clamp(value + amount, 1, 99999);
+            m_input->setString(std::to_string(value));
+        }
+    };
+
     void openNativeGroupIdInput(EditorUI* editor, SearchMode mode, bool multi) {
         if (!editor) return;
         s_activeEditor = editor;
@@ -566,6 +592,36 @@ namespace {
             return;
         }
         popup->m_delegate = &s_groupSearchDelegate;
+
+        // Add native sprite arrow controls beside the single-ID input.
+        // Keep SetTextPopup itself so its Android keyboard handling is unchanged.
+        if (!multi && popup->m_input) {
+            auto leftSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            auto rightSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_02_001.png");
+            if (leftSprite && rightSprite) {
+                auto controls = GroupIdArrowControls::create();
+                controls->m_input = popup->m_input;
+                popup->addChild(controls, 20);
+
+                auto left = CCMenuItemSpriteExtra::create(
+                    leftSprite, controls, menu_selector(GroupIdArrowControls::onDecrease));
+                auto right = CCMenuItemSpriteExtra::create(
+                    rightSprite, controls, menu_selector(GroupIdArrowControls::onIncrease));
+                auto menu = CCMenu::create(left, right, nullptr);
+                if (menu) {
+                    menu->setPosition({0.f, 0.f});
+                    popup->addChild(menu, 21);
+                    const auto inputWorld = popup->m_input->getParent()->convertToWorldSpace(
+                        popup->m_input->getPosition());
+                    const auto inputPos = popup->convertToNodeSpace(inputWorld);
+                    const float halfWidth = popup->m_input->getContentSize().width * 0.5f;
+                    left->setPosition({inputPos.x - halfWidth - 17.f, inputPos.y});
+                    right->setPosition({inputPos.x + halfWidth + 17.f, inputPos.y});
+                    left->setScale(0.58f);
+                    right->setScale(0.58f);
+                }
+            }
+        }
         popup->show();
     }
 
