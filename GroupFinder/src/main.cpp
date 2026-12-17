@@ -644,7 +644,7 @@ namespace {
             menu->setPosition({0.f, 0.f});
             m_recentContainer->addChild(menu);
 
-            constexpr float slotSpacing = 56.f;
+            constexpr float slotSpacing = 76.f;
             for (size_t i = 0; i < 4; ++i) {
                 const bool hasEntry = i < entries.size();
                 std::string label = hasEntry ? entries[i] : "";
@@ -656,10 +656,10 @@ namespace {
                 if (!item) continue;
                 item->setTag(hasEntry ? static_cast<int>(i + 1) : -1);
                 item->setEnabled(hasEntry);
-                item->setPosition(26.f + slotSpacing * static_cast<float>(i), 23.f);
+                item->setPosition(38.f + slotSpacing * static_cast<float>(i), 23.f);
                 menu->addChild(item);
             }
-            m_recentContainer->setContentSize({224.f, 46.f});
+            m_recentContainer->setContentSize({304.f, 46.f});
             const float maxOffset = entries.size() > 2
                 ? slotSpacing * static_cast<float>(entries.size() - 2) : 0.f;
             m_scrollOffset = std::clamp(m_scrollOffset, 0.f, maxOffset);
@@ -698,11 +698,11 @@ namespace {
             m_recentContainer = CCNode::create();
             m_recentContainer->setAnchorPoint({0.f, 0.f});
             m_recentContainer->setContentSize({224.f, 46.f});
-            m_recentScroll = cocos2d::extension::CCScrollView::create({112.f, 46.f}, m_recentContainer);
+            m_recentScroll = cocos2d::extension::CCScrollView::create({152.f, 46.f}, m_recentContainer);
             if (!m_recentScroll) return false;
             m_recentScroll->setDirection(cocos2d::extension::kCCScrollViewDirectionHorizontal);
             m_recentScroll->setBounceable(false);
-            m_recentScroll->setPosition({84.f, 77.f});
+            m_recentScroll->setPosition({64.f, 77.f});
             m_mainLayer->addChild(m_recentScroll);
             refreshRecentButtons();
 
@@ -736,15 +736,15 @@ namespace {
         }
 
         void onScrollLeft(CCObject*) {
-            m_scrollOffset = std::max(0.f, m_scrollOffset - 56.f);
+            m_scrollOffset = std::max(0.f, m_scrollOffset - 76.f);
             updateScrollPosition(true);
         }
 
         void onScrollRight(CCObject*) {
             const auto entries = getRecentEntries(m_mode, m_multi);
             const float maxOffset = entries.size() > 2
-                ? 56.f * static_cast<float>(entries.size() - 2) : 0.f;
-            m_scrollOffset = std::min(maxOffset, m_scrollOffset + 56.f);
+                ? 76.f * static_cast<float>(entries.size() - 2) : 0.f;
+            m_scrollOffset = std::min(maxOffset, m_scrollOffset + 76.f);
             updateScrollPosition(true);
         }
 
