@@ -744,7 +744,8 @@ namespace {
         void onScrollLeft(CCObject*) {
             if (!m_recentScroll) return;
             // Use the live offset so arrow presses stay correct even after
-            // the user has dragged the row manually.
+            // the user has dragged the row manually; offsets are negative when
+            // the content has moved toward the later recent-ID buttons.
             m_scrollOffset = std::max(0.f, -m_recentScroll->getContentOffset().x - 76.f);
             updateScrollPosition(true);
         }
