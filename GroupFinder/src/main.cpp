@@ -563,7 +563,8 @@ namespace {
 
         void changeBy(int amount) {
             if (!m_input) return;
-            int value = 1;
+            // An empty input starts at zero so the first increase produces ID 1.
+            int value = 0;
             const auto current = m_input->getString();
             try {
                 size_t used = 0;
@@ -607,7 +608,8 @@ namespace {
         // Keep SetTextPopup itself so its Android keyboard handling is unchanged.
         if (!multi && popup->m_input) {
             auto leftSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            auto rightSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_02_001.png");
+            auto rightSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+            if (rightSprite) rightSprite->setFlipX(true);
             if (leftSprite && rightSprite) {
                 auto controls = GroupIdArrowControls::create();
                 controls->m_input = popup->m_input;
