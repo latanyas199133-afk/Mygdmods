@@ -604,12 +604,18 @@ namespace {
         }
         popup->m_delegate = &s_groupSearchDelegate;
 
+        // Explicitly preserve the saved value, or keep a genuinely empty field
+        // on a first use so the first increase press produces ID 1.
+        if (!multi && popup->m_input)
+            popup->m_input->setString(previousInput);
+
         // Add native sprite arrow controls beside the single-ID input.
         // Keep SetTextPopup itself so its Android keyboard handling is unchanged.
         if (!multi && popup->m_input) {
             auto leftSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
             auto rightSprite = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-            if (rightSprite) rightSprite->setFlipX(true);
+            // This frame faces right by default: flip the decrement arrow only.
+            if (leftSprite) leftSprite->setFlipX(true);
             if (leftSprite && rightSprite) {
                 auto controls = GroupIdArrowControls::create();
                 controls->m_input = popup->m_input;
