@@ -19,10 +19,9 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         with:
           path: LevelManager
-          # Geode 5.0.0's bindings header contains a duplicate init()
-          # declaration. Nightly includes the corrected header. The mod.json
-          # minimum runtime requirement remains 5.0.0.
-          sdk: nightly
+          # "given" installs the exact SDK version declared in mod.json,
+          # preserving the Geode 5.0.0 minimum/runtime target.
+          sdk: given
           target: Android64
           build-config: Release
           use-cpm-cache: true
