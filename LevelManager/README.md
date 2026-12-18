@@ -17,6 +17,7 @@ A second Geometry Dash Geode mod project, targeting Android64 / Geometry Dash 2.
 - Restore must be tested, including across game restarts, before removal is enabled.
 - No automatic deletion and no permanent deletion without a separate explicit confirmation.
 - If any safety precondition fails, skip the level and explain why.
+- No saved levels may be deleted or modified during current development.
 
 ## Current state
 
@@ -26,9 +27,11 @@ Starter project branch: `level-manager-start`.
 
 ## Build status and blocker
 
-The Android64 GitHub Actions build currently fails before compiling the mod source. The failure is in the GeodeBindings target: generated bindings compile `CCFileUtilsWin32.cpp` for Android, which includes `CCFileUtilsWin32.h`; Clang then reports duplicate declarations of `CCFileUtils::init()` at header lines 50 and 58. This is an SDK/bindings build blocker, not evidence of a Level Manager source-code failure.
+The latest inspected Android64 workflow run (run 50183773646, December 17, 2026) failed during CMake configuration, before compiling mod source. The workflow selected the Geode nightly SDK, which resolved to SDK 6.1.0, while `mod.json` declares Geode 5.0.0. CMake stopped with: "Mod local.level-manager is made for Geode version 5.0.0 but you have 6.1.0 SDK installed."
 
-No installable `.geode` artifact has been produced. The build configuration must be corrected and a successful Android64 build confirmed before feature work can be called build-verified. No in-game test has been performed. The CI workflow now uses the corrected Geode nightly SDK header while retaining the mod's 5.0.0 minimum runtime requirement.
+The workflow has now been changed to use the build action's `sdk: given` mode. According to the action's documented behavior, this installs the exact SDK version declared in `mod.json`; this keeps the declared Geode version at 5.0.0 instead of silently raising the minimum runtime. A new workflow run must confirm whether this resolves configuration and whether compilation succeeds.
+
+No installable `.geode` artifact has been confirmed. No in-game test has been performed. The cleaner remains read-only and no saved levels are touched.
 
 ## Development milestones
 
