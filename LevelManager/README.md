@@ -27,11 +27,17 @@ Starter project branch: `level-manager-start`.
 
 ## Build status and blocker
 
-The latest inspected Android64 workflow run (run 50183773646, December 17, 2026) failed during CMake configuration, before compiling mod source. The workflow selected the Geode nightly SDK, which resolved to SDK 6.1.0, while `mod.json` declares Geode 5.0.0. CMake stopped with: "Mod local.level-manager is made for Geode version 5.0.0 but you have 6.1.0 SDK installed."
+The latest Android64 workflow run (run 50316929761, December 18, 2026) confirms that the SDK-selection fix worked: CMake configured and the build began compiling. The workflow then failed while compiling the Geode bindings, before the Level Manager source was compiled.
 
-The workflow has now been changed to use the build action's `sdk: given` mode. According to the action's documented behavior, this installs the exact SDK version declared in `mod.json`; this keeps the declared Geode version at 5.0.0 instead of silently raising the minimum runtime. A new workflow run must confirm whether this resolves configuration and whether compilation succeeds.
+Exact compiler error:
+`Geode/cocos/platform/win32/CCFileUtilsWin32.h:58:18: error: class member cannot be redeclared`
+The same header declares `bool init();` at line 50 and `virtual bool init();` at line 58. The failing translation unit is the generated GeodeBindings unity source, which includes `CCFileUtilsWin32.cpp`. This is a conflict inside the SDK/bindings build, not an error reported from Level Manager's `src/main.cpp`.
 
-No installable `.geode` artifact has been confirmed. No in-game test has been performed. The cleaner remains read-only and no saved levels are touched.
+The workflow uses `sdk: given`, which selects the SDK version declared in `mod.json`. The declared minimum remains Geode 5.0.0; Geometry Dash remains 2.2081; target remains Android64. Do not raise the minimum runtime or patch third-party SDK headers as a workaround without proving compatibility and identifying a supported upstream fix.
+
+Current blocker: Android64 compilation of Geode's generated bindings fails on the duplicate `CCFileUtilsWin32::init` declaration. No installable `.geode` artifact has been confirmed. No in-game test has been performed. The Level Manager source has not yet been reached by the compiler.
+
+The starter mod remains non-destructive. The Empty Level Cleaner is read-only; no saved levels are touched.
 
 ## Development milestones
 
