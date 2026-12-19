@@ -19,11 +19,11 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         with:
           path: LevelManager
-          # "given" installs the exact SDK version declared in mod.json,
-          # preserving the Geode 5.0.0 minimum/runtime target.
+          # Use the SDK version declared in mod.json.
           sdk: given
           target: Android64
           build-config: Release
+          configure-args: -DCMAKE_PROJECT_GeodeBindings_INCLUDE=${{ github.workspace }}/LevelManager/cmake/ExcludeWin32Bindings.cmake
           use-cpm-cache: true
           use-lto: true
       - name: Upload installable Geode package
