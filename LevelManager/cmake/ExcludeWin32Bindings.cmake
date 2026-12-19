@@ -1,0 +1,32 @@
+# This file is loaded immediately after project(GeodeBindings).
+# Defer target edits until GeodeBindings has been created by the SDK.
+function(_levelmanager_configure_android_bindings)
+    if (NOT TARGET GeodeBindings)
+        message(WARNING "Level Manager: GeodeBindings target was not created")
+        return()
+    endif()
+
+    if (ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android")
+        get_target_property(_levelmanager_binding_sources GeodeBindings SOURCES)
+        if (_levelmanager_binding_sources)
+            set(_levelmanager_filtered_sources "")
+            set(_levelmanager_removed_win32 FALSE)
+            foreach(_source IN LISTS _levelmanager_binding_sources)
+                if (_source MATCHES "(^|[/\\\\])CCFileUtilsWin32\\.cpp$")
+                    set(_levelmanager_removed_win32 TRUE)
+                else()
+                    list(APPEND _levelmanager_filtered_sources "${_source}")
+                endif()
+            endforeach()
+
+            if (_levelmanager_removed_win32)
+                set_property(TARGET GeodeBindings PROPERTY SOURCES "${_levelmanager_filtered_sources}")
+                message(STATUS "Level Manager: excluded Windows-only CCFileUtilsWin32.cpp from Android bindings")
+            else()
+                message(WARNING "Level Manager: CCFileUtilsWin32.cpp was not found in GeodeBindings sources")
+            endif()
+        endif()
+    endif()
+endfunction()
+
+cmake_language(DEFER DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}" CALL _levelmanager_configure_android_bindings)
