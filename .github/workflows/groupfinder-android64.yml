@@ -35,7 +35,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/group-finder-v')
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/group-finder-v')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -47,6 +47,11 @@ jobs:
             echo "Expected exactly one .geode package, found ${#packages[@]}"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" "${packages[0]}" \
-            --title "Group Finder ${GITHUB_REF_NAME#group-finder-v}" \
-            --notes "Group Finder for Geometry Dash 2.2081 (Android64). Install the attached .geode package with Geode. Source code: https://github.com/latanyas199133-afk/Mygdmods/tree/main/GroupFinder"
+          TAG="$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            TAG="group-finder-v1.4.1"
+          fi
+          gh release create "$TAG" "${packages[0]}" \
+            --target "$GITHUB_SHA" \
+            --title "Group Finder 1.4.1" \
+            --notes "Group Finder 1.4.1 for Geometry Dash 2.2081 (Android64). Install the attached .geode package with Geode. Source code: https://github.com/latanyas199133-afk/Mygdmods/tree/main/GroupFinder"
